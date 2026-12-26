@@ -29,9 +29,21 @@ the `hub_stations.html` report.
 ## Derivation from regional train data only
 
 One of the basic tasks of the data derivation is to determine whether a hop corresponds to a line section or not.
-Unlike what we do for long-distance trains, we include all regional rail trips to make sure we don't miss a single
-station. Sometimes only a train in the very early or late hours stops at all stations and thus testifies to their
-order.
+Sometimes only a train in the very early or late hours stops at all stations and thus testifies to their order, which 
+is why (unlike for the long-distance part) we include trips that have a unique stopping pattern, as long as they run on 
+sufficiently many days. 
+
+Pragmatic definitions: 
+ - Regional routes are route_type 106 and 109, except the S-Bahn Berlin and Hamburg, because those have so many stops 
+   they crowd out the graph. (Also they mostly have their own tracks, thus don't interfere with other rail services.) 
+ - Stopping sequences that occur only in a single trip are to be included as valuable (usually off-hours) input data.
+ - But trips that occur only on less than 10 (configurable) specific dates (instead of a weekly pattern) should be 
+   excluded to remove extreme cases and clutter. This is decided per stop pattern of a route: its trips are excluded
+   if none of them has a weekly pattern and together they run on fewer than 10 dates. (Delfi publishes many regular
+   trips as lists of a few dates each; applied per trip, the rule would exclude 42% of the regional trips.)
+ - The 10-date rule does not apply to route cores: they are computed from all trips of their route, as everywhere.
+ - The hub stations offered by the viewer are the regional hub stations (see [pipeline/spec.md](pipeline/spec.md)).
+
 
 Heuristics:
 
@@ -62,10 +74,21 @@ consistent" rule much.
 
 ## Derivation of the long-distance network
 
-To keep everything easier to follow, we first filter all the long-distance trips: group them by stopping pattern and 
-only include groups with at least N trips on at least M days.
+Most parts of the rail network observe the rule "all direct trains between two stops A and B take the same path, only
+with different stopping patterns". And for many of the remaining cases, the two alternative paths can be disambiguated by
+mentioning an intermediate station on one of the possible alternative paths. (If the trip doesn't stop there, mention
+the station in parentheses or explicitly "non-stop via X".) There are only very few direct high-speed lines with no
+intermediate stop, and we can refer to those by saying "via NBS".
+
+Filtering of edge cases:
+ - We include every hop by a 101 or 102 type route that has a minimal number of daily trips for a minimum number of 
+   days in the timetable period. (My suggestion: at least 3 days per number of months in the timetable period that have 
+   at least 6 trips each.)  
 
 ### Step 1: derive the super-network of long-distance stations only.
+
+TODO: before implementing this, check if it actually makes sense given the code that we already have and the experience 
+of using it.
 
 This uses a similar algorithm as above: fill in stations between hops using other trips. But we use trips of
 long-distance trains only. Unlike the regional network, trains will often have alternate paths through the network,

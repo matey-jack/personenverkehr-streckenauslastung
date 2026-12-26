@@ -51,8 +51,6 @@ pipeline writes.
 
 # Data Model and Term Definitions
 
-TODO: this partially supersedes information in later level 1 sections and those need to be adapted.
-
 ## Infrastructure terms
 
 - A **station** is a node in the network where at least one trip stops.
@@ -71,7 +69,7 @@ would not be a junction, but a stopping station, and the two lines would be just
 (Our internal model of lines differs from the numbering of railway lines in that our lines always end at junctions or
 junction stations. Whereas official railway line numbers usually have the main line keeping its number on both sides
 of the junction and only the branch line having a different number. We are approximating this instead by basing
-operational timetables on routes, not lines.)
+operational timetables on paths, not lines. The timetable shows all trains for each line that is part of the path.)
 
 ## Timetable terms
 
@@ -110,17 +108,37 @@ normalize in a different way, for example putting the current station first, whe
 at specific station. In user-facing communication we also sometimes just use "route" when displaying the route core
 information.)
 
+## Building the network graph from the timetable data
+
+see [pipeline/spec.md](pipeline/spec.md). Some basic concepts are repeated here. 
+
+For regional trains, the work is mostly filtering the hops down to line sections. Most of this is automatic, but we 
+might need to add some data files to manually resolve edge cases. 
+TODO: specify the data format for this and how the network-derivation algorithm could create a template file where only 
+the decision "redundant line section or not" needs to be added. (Or maybe a third option "exclude the trips which use 
+this, because they are weird".)
+
+For long-distance trains, we will have more "redundant" line sections, that is an actual line segment A to B which 
+exists in the network graph in addition to another line A to B with intermediate stops. (In the regional network this 
+is rare, mostly happening when regional trains use high-speed routes.) Anyway, this won't be new for long-distance 
+trains, but what is new are two other things:
+ - the need to manually add junctions where lines meet without any station there (aka no trip ever stopping there). 
+   See todo.md. Move this here, once implemented.
+ - the need to manually specify a path for a trip that has a large hop whose travel time could fit several paths to the 
+   network graph. (Actually this will apply to a group of trips of a route that make the same hop). We have not yet 
+   specified the data format for this. As above, the network-generation algorithm should output a template of this to 
+   fill out. 
+
 # Data Model for the Graphical Timetable
 
 (Für die deutschen Leser: 'line' ist eine Strecke, nicht eine Linie. Letztere heißen 'route' im GTFS.)
 
-The line is the actual physical infrastructure which has all the stations where trains can stop, whether a trip does
-stop there or not. Our timetables are line-based and since the GTFS dataset doesn't give us any line information, we'll
-derive that from the trip data.
+TODO: merge with the matching section of web/spec.md or redistribute information from both, so the fundamental stuff is 
+here and the presentation details are there.
 
 Graphical Timetable:
 
-- the scope is one route between the end stations of its route core.
+- the scope is one core route between the end stations of its route core.
 - the timetable includes all other routes running on those lines or parts of them.
 - for now, we start with routes that don't share track with long-distance trains, so there is much less guessing about
   the behavior of trains between stops.
@@ -134,8 +152,3 @@ Graphical Timetable:
 - the first only needs to work for single- and double-tracked lines. We'll allow-list selectable routes manually at
   first. For now, the trips of the S-Bahn in Berlin and Hamburg are left out entirely: they run on tracks of their
   own beside the main lines.
-
-First task: design the algorithm / ruleset to reconstruct the line data (sequence of all possible stops, at least all
-that GTFS allows us to see) from the trip data given one route that defines the scope of this specific timetable.
-This includes finding all the other relevant routes, including those that have only non-core trips running on that line.
-(That is, trips which end at other stations than the route core.)
