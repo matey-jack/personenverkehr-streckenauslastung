@@ -59,12 +59,9 @@ one-offs and construction timetables, but also regular trips that Delfi publishe
 So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
 "trip day" under "Timetable terms" in [../spec.md](../spec.md)).
 
-## Reconstructing lines
+## Trips along a line
 
-What the five testing routes of [spec.md](spec.md), "The old test page for showing the derived infrastructure data", show about its rules:
-
-- Trips that take another way between two stations of a line are common around junctions. Without the rule for detours, the RB33 line gets Werder (Havel), Potsdam Golm and Potsdam Park Sanssouci between Pirschheide and Charlottenhof, and the RE2 line gets Flughafen BER and Lichtenberg. The numbers of the rule matter little: with a factor of 1.2 and 2 minutes per stop the lines are the same.
-- Trains stand before a terminus: RB33 takes much longer over its last hop into Potsdam Hbf than the trains passing through. That is why the rule for detours allows the 3 minutes for the stop at the end of a hop as well.
-- Some trip always stops at both of two neighbouring stations, so no pair is ordered by travel time only, and no trip goes against the order of a line.
-- The S-Bahn of Berlin would add 18 stations to the RE2 line between Königs Wusterhausen and Jungfernheide, among them those of the Ringbahn.
+- Trips that take another way between two stations of a line are common around junctions: between Pirschheide and Charlottenhof on the RB33 line, some trips run via Werder (Havel) and Potsdam Golm.
+- Trains stand before a terminus: RB33 takes much longer over its last hop into Potsdam Hbf than the trains passing through.
+- The S-Bahn of Berlin has 18 more stations between Königs Wusterhausen and Jungfernheide than the RE2 line, among them those of the Ringbahn.
 - A station where no route core stops is often served only at the edge of the day: the only train stopping at every station of the RE2 line leaves Cottbus at 03:42.

@@ -11,8 +11,14 @@ import java.nio.file.Path
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The route types of the regional network (see todo.md, "Reconstructing lines, regional part"). */
+/** The route types of the regional network (see pipeline/spec.md, "Derivation from regional train data only"). */
 internal val regionalRouteTypes = listOf(106, 109)
+
+/**
+ * The agencies whose trips are left out of the regional network (see pipeline/spec.md, "Derivation from
+ * regional train data only").
+ */
+internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
 
 /** The seconds at which one trip arrives at and departs from each of its stops, and its days. */
 internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, val days: Long) {
@@ -36,8 +42,8 @@ internal class LoadedTrip(
 internal class StopPattern(val routeId: String, val stations: List<String>, val trips: List<TimedTrip>)
 
 /**
- * The stop patterns of [trips] that the 10-date rule keeps (see todo.md, "Reconstructing lines,
- * regional part"): those with a trip that has a weekly pattern, and those whose trips together run
+ * The stop patterns of [trips] that the 10-date rule keeps (see pipeline/spec.md, "Derivation from
+ * regional train data only"): those with a trip that has a weekly pattern, and those whose trips together run
  * on at least [minDates] dates.
  */
 internal fun stopPatterns(trips: List<LoadedTrip>, minDates: Int): List<StopPattern> =
@@ -49,8 +55,9 @@ internal fun stopPatterns(trips: List<LoadedTrip>, minDates: Int): List<StopPatt
  * The rule for consistent spans (see pipeline/spec.md, "Derivation from regional train data only"): a span
  * between the two ends of a hop is consistent if its median travel time is at most [factor] times
  * that of the hop plus [stopAllowanceSecs] for each stop between the ends, plus [extraSecs].
+ * The defaults here are the only place that sets these values; the `network` step can override them with -P options.
  */
-class SpanRule(val factor: Double = 1.33, val stopAllowanceSecs: Long = 180, val extraSecs: Long = 120) {
+class SpanRule(val factor: Double = 1.33, val stopAllowanceSecs: Long = 180, val extraSecs: Long = 90) {
     fun isConsistent(spanSecs: Long, hopSecs: Long, stopsBetween: Int) =
         spanSecs <= factor * hopSecs + stopAllowanceSecs * stopsBetween + extraSecs
 
@@ -296,8 +303,8 @@ internal class RegionalInput(
 )
 
 /**
- * Loads the trips of the regional routes that run on at least one day (see todo.md,
- * "Reconstructing lines, regional part"), with their stops mapped to stations as for the hub stations.
+ * Loads the trips of the regional routes that run on at least one day (see pipeline/spec.md,
+ * "Derivation from regional train data only"), with their stops mapped to stations as for the hub stations.
  * Trips without an arrival or departure time at some stop are left out.
  */
 internal fun loadRegionalTrips(railDir: Path): RegionalInput {
@@ -605,12 +612,19 @@ fun main(args: Array<String>) {
         "usage: Network <rail-parquet-dir> <out-json> <services-json> <warnings-csv> " +
             "<stop-allowance-secs> <detour-factor> <extra-allowance-secs> <min-dates> <path-candidates>"
     }
+    // An empty argument means that the option is not given.
+    fun option(i: Int) = args[i].ifEmpty { null }
+    val defaults = SpanRule()
     network(
         Path.of(args[0]),
         Path.of(args[1]),
         Path.of(args[2]),
         Path.of(args[3]),
-        SpanRule(args[5].toDouble(), args[4].toLong(), args[6].toLong()),
+        SpanRule(
+            option(5)?.toDouble() ?: defaults.factor,
+            option(4)?.toLong() ?: defaults.stopAllowanceSecs,
+            option(6)?.toLong() ?: defaults.extraSecs,
+        ),
         args[7].toInt(),
         args[8].toInt(),
     )

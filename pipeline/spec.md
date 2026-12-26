@@ -42,17 +42,17 @@ Pragmatic definitions:
    if none of them has a weekly pattern and together they run on fewer than 10 dates. (Delfi publishes many regular
    trips as lists of a few dates each; applied per trip, the rule would exclude 42% of the regional trips.)
  - The 10-date rule does not apply to route cores: they are computed from all trips of their route, as everywhere.
- - The hub stations offered by the viewer are the regional hub stations (see [pipeline/spec.md](pipeline/spec.md)).
-
+ - Trips without an arrival or departure time at some stop are left out, so every hop and span has a travel time.
 
 Heuristics:
 
 - Start by collecting all hops of regional train trips and note how many trip-days are having that hop and the median 
   travel time for the hop. 
 - A hop of a regional train is not a line section if there is another trip (of any route) which has a span between the
-  hop's end points and the travel times are consistent: the median travel time of the span is at most 1.33 times
-  that of the hop, plus 3 minutes per extra stop, plus 2 minutes. (With these values, most of the remaining warnings
-  are real detours or real pairs of lines; they may be tuned further.)
+  hop's end points and the travel times are consistent: the median travel time of the span is at most that of the hop
+  times a factor, plus an allowance per extra stop, plus a fixed extra allowance. The three values are the defaults of
+  `SpanRule` in `Network.kt`. (With them, most of the remaining warnings are real detours or real pairs of lines; they
+  may be tuned further.)
   + Print warnings for anything suspicious during this round; print the median travel time and occurrence count (in 
     trip-days) for all the hops involved.
 - All other hops define line sections.
@@ -71,6 +71,48 @@ don't have to get it right on the first try. We can tune the rules or add rules 
 
 The lack of alternative train paths on short routes also means that we do not expect to have to use the "travel time is
 consistent" rule much.
+
+### Finding the path of a trip
+
+TODO(Robert): maybe I should check that algorithm and write my own explanation of it.
+
+The path of a stop pattern or route core is the paths of its hops in order.
+
+- A hop that is a line section takes that section.
+- For any other hop, the candidates are the few shortest ways through the network, by the sum of the median travel times
+  of their sections. Those that the rule for consistent travel times allows are kept, with the stations passed counting
+  as extra stops.
+- Of these, the hop takes the one whose estimated time matches its median travel time best. The estimate is the sum of
+  the section medians minus a saving for each station passed without stopping, but at least half of that sum. (Otherwise,
+  ways of many one-minute sections come out about as fast as a direct section.) The saving is measured from the
+  consistent spans: the median of what they take longer than their hop, per extra stop.
+- The median travel time of the hop is that of the stop pattern, so that two routes running non-stop between the same
+  stations on different lines each get their own line.
+
+The **coverage** of a route is where its trips run: for each line used by the path of one of its stop patterns, the range
+from the first to the last station used.
+
+### Loops, rings and warnings
+
+A **loop** is a line whose two ends are the same junction. A **ring** is a closed chain of stopping stations without any
+junction, so it does not touch the rest of the network at all, and its start is arbitrary. Both can be real (a balloon
+loop, an isolated circular line), but more likely come from a missing section or a station split into two IDs. (Something
+like Berlin's Ringbahn is neither: several junctions split it into plain lines.)
+
+The kinds of warnings are listed in `WarningKind` in `Network.kt`. What they usually mean:
+
+- **parallel-lines**: often duplicate station IDs, see [gtfs_findings.md](gtfs_findings.md).
+- **unconnectable**: expected only for route cores, whose trips may be left out of the network by the 10-date rule.
+- **ambiguous**: the two best ways use different lines and match the hop about equally well (within `AMBIGUITY_SECS` or
+  the fraction given by `AMBIGUITY_DIVISOR` in `Paths.kt`). The report lists the way taken first.
+- **reversal**: most come from non-stop hops that stayed line sections, which send the path back over a stop
+  (Urbach – Schorndorf).
+
+### Output files
+
+The network and the services on it are separate files, because they change for different reasons and the timetable will
+later extend only the services. Their formats are described in the KDoc of `NetworkFile` and `ServicesFile`. They say
+"node" rather than "station", because junctions that are not stations will be added.
 
 ## Derivation of the long-distance network
 
@@ -97,9 +139,8 @@ A-D which is another direct line section with no intermediate stations. (There m
 them from the data.)
 
 Even on this level, routing might not have an obvious solution. We need to find the edge cases, manually resolve them,
-and define a data format to store those resolutions. In the simplest form, a mini-app in the HTML page just has a text
-log of the decisions at the bottom of the page. And an upload/download button for those. Later the same data format
-will be consumed by our data processing pipeline. That is, we commit the resolution file as part of the project.
+and commit the resolutions as data files (see [../spec.md](../spec.md), "Building the network graph from the timetable
+data").
 
 A pathing problem for a very long hop usually resolves to a path using existing line sections. (So we need to save
 which ones.)
@@ -123,7 +164,7 @@ The two kinds of resolutions are the same as above:
 ## Ideas on meaningfully grouping the Routes (via their route cores)
 
 - A route (core) is "connected" to the stations where it starts, stops or ends.
-- The "rank" of a station is the number of routes starting or ending there.
+- The "rank" of a station is the number of route cores (including candidates) starting or ending there.
   Berlin Hauptbahnhof gets a capital bonus: its rank is 20. (This is to signify its importance despite having mostly
   through traffic, as part of Berlin's multi-station through-running route concept.)
 - A station is a "hub station" if
@@ -143,7 +184,7 @@ station comes after all hub stations.
 
 **Regional hub stations** are found by the same rules, but only from the route cores of the routes in the regional
 network: the routes of its route types and agencies that keep at least one trip under its 10-date rule (see
-[../todo.md](../todo.md), "Reconstructing lines, regional part").
+"Derivation from regional train data only").
 
 An overview page lists the hub stations in this order.
 With each hub station we list the routes starting or ending there, and below those the routes merely stopping
@@ -152,40 +193,3 @@ The route is listed by route short name, route type, start and end station.
 As a navigation aid, the station names in routes are clickable.
 
 And below all the hub stations we list all isolated routes.
-
-# The old test page for showing the derived infrastructure data
-
-NOTE: this section only describes the "lines.html" report.
-
-Routes we use for testing, with the ID of their route core:
-
-- RE50 Erfurt – Meiningen: `2233941_106`
-- RE21 Erfurt – Gera: `7149172_106`
-- RE6 Hennigsdorf – Wittenberge: `de:VBB:12070424|R-Bahn|RE6:_106`
-- RB33 Potsdam – Jüterbog: `4740564_106`
-- RE2 Cottbus – Nauen: `de:VBB:11000000|R-Bahn|RE2:DB_106`
-
-A test page lists the reconstructed line of each of them, and at each station the times of the timed trains and what
-stops there: the route cores with a trip using the line there, and the routes where only other trips do. Below the
-line it lists the warnings, with the strong ones set apart, then all these route cores, and then the additional
-routes: those of which only other trips use the line. Both lists are sorted by name. Tabs switch between the agencies
-of the testing routes.
-
-The "timed trains" show how long real trains take along the line. Each is the "median trip" of some trips of one
-route with the same stops in the same order: the fastest of them that at least half of their trip days do not exceed
-in travel time. A train is timed on its longest stretch of stops between which it uses the line and keeps one
-direction. Its column is headed by its name and the time of day at which it leaves its first station of the stretch,
-and gives the minutes after that at which it arrives at each station, and also those at which it leaves again if it
-stands there for two minutes or more.
-
-- The first timed train is that of the route core, in the direction in which the line is listed.
-- If it leaves stations untimed, the next one is the train with the most stops on the line that stops at one of them.
-- Up to two more follow as long as stations are untimed: each time the train that stops at the most of them.
-- Trains of route cores are picked first, because their trips are the typical ones: another train is only picked if
-  no train of a route core stops at an untimed station.
-- Among the trains of route cores, and among the others, a train running against the listed direction is only picked
-  if no train in the listed direction stops at an untimed station.
-- Among equal trains, the one with the smaller route name comes first.
-
-Relevant routes of one line that share their route_short_name get the suffixes `-1`, `-2`, … on it, in the order of
-their route_id. The suffix of a route core follows it: `S8-2a`.

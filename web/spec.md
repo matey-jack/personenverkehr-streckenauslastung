@@ -6,10 +6,10 @@ The pages of the frontend. The aim, the architecture and the terms used here are
 
 Graphical timetable for lines between two major stations. Those will include all passenger trains which pass there, even
 if they don't stop on any station on the line. (Although we'll add the latter only in a later version.) For simplicity, 
-start and end of the timetable are chosen by selecting a core route, so the timetable will follow the path of the core 
-route's trips through the network graph. If the trip is more than three hours, we stop at the last junction or junction 
+start and end of the timetable are chosen by selecting a route core, so the timetable will follow the path of the route 
+core's trips through the network graph. If the trip is more than three hours, we stop at the last junction or junction 
 station that fits in the three-hour window and add UI for paging. This should then advance by approximately 90 minutes 
-by starting the display with the last junction (station) of the core route's first 90 minutes. 
+by starting the display with the last junction (station) of the route core's first 90 minutes. 
 
 Standard German timetable pattern: stations on the horizontal axis; time on the vertical passing from top down.
 On double-tracked lines we only show trains in one direction (buttons to select the direction), whereas for
@@ -29,6 +29,37 @@ Things to be designed:
 - it still leaves us the work of picking a representative day... unless we prepare the data in a way that the user can
   pick. But the date picker should show at least a color code for how many trips there are on the line compared to the
   median over all days.
+
+# Network viewer
+
+An interactive page to validate the derived network: the user selects a set of hub stations, and the page shows the
+network of the regional route cores that are connected to them.
+
+- Sidebar: the regional hub stations (see [../pipeline/spec.md](../pipeline/spec.md)), searchable, multi-select.
+- The network is drawn as SVG using the station coordinates: the lines, or parts of them, used by the paths of the shown
+  route cores.
+- All junctions and terminals on the shown lines are labeled nodes. A route core that ends at a stopping station just ends
+  there, unlabeled: the graph shows the end, and the name of the route core includes its end stations.
+- The drawing is fitted to the shown nodes and path ends whenever these change, with a short animated transition.
+- Mode toggle: straight lines between junctions, terminals and path ends, or one segment per line section with the stops
+  as small dots.
+- On the side, a list of all shown routes in natural order of their names (RE3 before RE16). Clicking one highlights it
+  and dims the rest: the paths of its route cores bold, the rest of its coverage thin. The route cores are drawn over the
+  coverage, which may miss one whose stop sequence the 10-date rule leaves out.
+- Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
+  at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
+  section, otherwise for all sections of the straight piece. Short names are listed once each; different routes with the
+  same short name get the suffixes `-1`, `-2`, … in the order of their IDs.
+
+## Structure
+
+- `src/data/`: the types of the pipeline's two network files, which mirror its Kotlin classes without repeating their
+  documentation; a decoder from columns to rows; the reverse index from line sections to the route cores and routes there,
+  which is cheaper to compute than to download. Shared by all pages.
+- `src/geo/`: the projection into kilometres, equirectangular with the x axis scaled by cos 51°, once on loading.
+- `src/network/`: the network viewer. Later `src/timetable/`, with hash routing between the pages (`#/network`,
+  `#/timetable/…`).
+- In development, Vite serves `pipeline/data/network/` as its public folder; the build copies it into the site.
 
 # Visualizing the long-distance network
 

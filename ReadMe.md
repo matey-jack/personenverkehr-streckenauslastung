@@ -8,6 +8,7 @@ The project has two parts, each in a folder of its own:
 - [pipeline/](pipeline/ReadMe.md): Kotlin programs that read the published timetable (GTFS), derive the network and
   timetables from it and write them as data files, plus HTML reports to check them.
 - `web/`: the frontend that shows the data written by the pipeline: the network viewer and later the timetable pages.
+  So far, it only has a [spec](web/spec.md).
 
 ## Way of working
 

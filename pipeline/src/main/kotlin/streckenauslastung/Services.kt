@@ -31,7 +31,7 @@ internal class Services(
 
 /**
  * Finds the paths of the stop [patterns] and of the route cores on the [network] (see
- * plan-regional-network.md, "Derivation"), the coverage of the routes and the regional hub stations.
+ * pipeline/spec.md, "Finding the path of a trip"), the coverage of the routes and the regional hub stations.
  * The routes are those with a stop pattern; their route cores are computed from all their trips of [input].
  */
 internal fun deriveServices(

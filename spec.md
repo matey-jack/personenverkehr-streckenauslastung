@@ -138,7 +138,7 @@ here and the presentation details are there.
 
 Graphical Timetable:
 
-- the scope is one core route between the end stations of its route core.
+- the scope is one route core, between its two end stations.
 - the timetable includes all other routes running on those lines or parts of them.
 - for now, we start with routes that don't share track with long-distance trains, so there is much less guessing about
   the behavior of trains between stops.

@@ -31,7 +31,7 @@ internal enum class PathOutcome(val text: String) {
 internal class HopPath(val outcome: PathOutcome, val way: Way?, val candidates: List<Way>)
 
 /**
- * Finds the paths of hops through the lines of [network] (see plan-regional-network.md, "Derivation"):
+ * Finds the paths of hops through the lines of [network] (see pipeline/spec.md, "Finding the path of a trip"):
  * a hop that is a line section takes it; for any other hop, the [maxCandidates] shortest simple ways
  * are searched on the graph of the line ends and the two ends of the hop, and of those that [rule]
  * allows, the one whose estimated time matches the hop best is taken.

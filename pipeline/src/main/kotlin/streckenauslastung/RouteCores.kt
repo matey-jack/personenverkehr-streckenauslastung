@@ -39,10 +39,9 @@ internal class RouteCore(
     val stationIds: List<String>,
     val stationNames: List<String>,
     val tripDays: Long,
-    val intermediateStops: Distribution = Distribution(emptyMap()),
-    val travelSecs: Distribution = Distribution(emptyMap()),
+    val intermediateStops: Distribution,
+    val travelSecs: Distribution,
 ) {
-    val stations = stationIds.toSet()
     val firstStation get() = stationNames.first()
     val lastStation get() = stationNames.last()
 }

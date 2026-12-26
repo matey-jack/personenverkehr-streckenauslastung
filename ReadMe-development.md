@@ -18,6 +18,15 @@ This applies to Claude Code sessions as well.
 - Libraries and tools: always the latest stable version. Dependabot (`.github/dependabot.yml`) opens a weekly PR with all minor and patch updates of each part, and a separate PR for each major update.
 - GitHub Actions: also kept up to date by Dependabot, in one weekly PR.
 
+## Which document has what
+
+- [spec.md](spec.md), [pipeline/spec.md](pipeline/spec.md), [web/spec.md](web/spec.md): aim, terms, rules and algorithms. A rule that both parts need is in the first one.
+- `todo.md`: open work only. Finished items are deleted; rules that outlive them go to a spec.
+- [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md): facts about the data set. [glossary-and-world-facts.md](glossary-and-world-facts.md): facts about the railway world.
+- [pipeline/hub_stations.md](pipeline/hub_stations.md): why we have the hub stations page, and ideas for a page of the long-distance network.
+- File formats are described in the KDoc of the code that writes them, and the values of tunable parameters are only in the code: documents name the variable instead of repeating them.
+- Code comments refer to sections of these documents by heading: search for a heading before renaming it.
+
 ## Specs
 
 - A definition enters a spec when Robert asks for it, concisely; it may be labelled provisional.

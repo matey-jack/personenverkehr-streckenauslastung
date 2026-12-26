@@ -11,20 +11,14 @@ Make sure to include all terms, even those defined outside the "definitions" sec
 
 ## Reconstructing lines, regional part
 
-Validate this the following way:
+The `network` step of the pipeline derives the network and the services on it (see [pipeline/spec.md](pipeline/spec.md)).
+What is left is to validate them with an interactive network viewer (see [web/spec.md](web/spec.md), "Network viewer"):
 
-- derive the entire network (considering regional trains only) and store it as Json
-- then create an interactive network viewer where the user selects a set of hub stations and the app shows the network
-  for all (the core parts of) the regional routes that touch those stations.
-- visualize that network as SVG using the station-coordinates
-  + (the SVG content needs to be recentered whenever new stations enter or leave it)
-- the visualization should contain all junctions and terminals as labeled nodes.
-- route core ends should not be labeled stations; this information can be seen from the graph, because the route path 
-  ends at a point between junctions and the route core name includes the name of the end stations.
-- optionally lines are just straight SVG lines, or they can be shown as line segments between all the stops.
-- On the side of this, show a list of all routes and when clicking on one of them, highlight it in the graph.
-- Also, when hovering over a line, show a tooltip with all the route cores passing there, and below a separator all
-  the other routes with at least one trip passing there.
+1. Review the warnings on the real data: join duplicate station IDs in `stationParts`, tune the rules. Findings go to
+   `pipeline/gtfs_findings.md`.
+2. Frontend scaffold: see below; the decoder and indexes, with tests against the JSON written from `mini_gtfs`.
+3. Viewer: hub selection, drawing, fitting, labels.
+4. Viewer: route list with highlighting, tooltip, mode toggle.
 
 ### Frontend project
 
@@ -34,8 +28,9 @@ reads it change in one commit, and the Pages workflow deploys both. (A repositor
 published and versioned between the two.)
 
 To set up with the frontend: its `ReadMe.md`, `ReadMe-development.md` and a `CLAUDE.md` pointing to the latter, as in
-`pipeline/`; its `.gitignore`; an `npm` entry in `.github/dependabot.yml`; a Stop hook for its checks beside
-`gradle-check.sh`, each running only when files of its own part changed.
+`pipeline/`; an `npm` entry in `.github/dependabot.yml`; a Stop hook for its checks beside `gradle-check.sh`, each
+running only when files of its own part changed; a job in `tests.yml` running `npm ci`, `npm run check` (types, lint) and
+`npm test`; in `pages.yml`, the `network` step and `npm run build`, with the app going to `site/app/`.
 
 Stack: Vite with strict TypeScript as a static site on GitHub Pages; Preact (optionally with Signals) for both HTML 
 and SVG; Vitest and biome. (I used this stack in a previous app to my great satisfaction.)
@@ -63,7 +58,7 @@ Ironically, the data format for this will be exactly (or very close) to what Cla
 
 - [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
   networks still fill lines.
-- Path finding for trains (which stations are passed without stopping).
+- Path finding for long-distance trains (which stations are passed without stopping).
 - Train-physics model and fitting of acceleration, braking, maximum speed and buffer times.
 - Input file formats for path hints, train parameters and exact line data.
 - Graphical timetable visualization and critical-point (Zugfolgezeit) summary.
