@@ -112,13 +112,22 @@ information.)
 
 see [pipeline/spec.md](pipeline/spec.md). Some basic concepts are repeated here. 
 
+An "ambiguous hop" in a trip is one that could define a separate line section or simply skip stops while running 
+on a sequence of line sections defined by other trips.
+(If those other trips belong to the same line, it's actually highly likely that the latter is the case. In other 
+cases, we use the run-time comparisons to decide.) 
+If an ambiguous hop is erroneously added to the network graph as a line section, we call it a "ghost section".
+If the ambiguous hop is an actual line section, we call that a "parallel line section". 
+
+
+
 For regional trains, the work is mostly filtering the hops down to line sections. Most of this is automatic, but we 
 might need to add some data files to manually resolve edge cases. 
 TODO: specify the data format for this and how the network-derivation algorithm could create a template file where only 
-the decision "redundant line section or not" needs to be added. (Or maybe a third option "exclude the trips which use 
+the decision "parallel line section or not" needs to be added. (Or maybe a third option "exclude the trips which use 
 this, because they are weird".)
 
-For long-distance trains, we will have more "redundant" line sections, that is an actual line segment A to B which 
+For long-distance trains, we will have more parallel line sections, that is an actual line segment A to B which 
 exists in the network graph in addition to another line A to B with intermediate stops. (In the regional network this 
 is rare, mostly happening when regional trains use high-speed routes.) Anyway, this won't be new for long-distance 
 trains, but what is new are two other things:
