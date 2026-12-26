@@ -39,10 +39,6 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### Tooltip
-
-- The tooltip on a piece: route cores, separator, other routes, each name once.
-
 ### Zoom
 
 This needs planning before implementation: add zooming and panning to the SVG. Decide first of mouse wheel should zoom 
@@ -59,6 +55,10 @@ Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled
 selecting a hub station further north on it, it is drawn further.
 
 After this, the viewer is complete, and the review of the warnings on the real data (see [../todo.md](../todo.md)) can use it.
+
+### find out why some routes stretch beyond the graph and if we want it like that.
+
+or should we adapt the definition of how far the graph stretches to include all segments of all contained routes?
 
 ### POSTPONE: straight mode
 

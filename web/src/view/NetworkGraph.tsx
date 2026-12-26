@@ -1,4 +1,4 @@
-import { useSignal } from '@preact/signals'
+import { type Signal, useSignal } from '@preact/signals'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { RegionalNetwork } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
@@ -7,6 +7,7 @@ import type { Highlight } from '../network/highlight.ts'
 import { layOutSegments, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import { addHub, selectedHubs } from '../state.ts'
+import { type Hovered, Tooltip } from './Tooltip.tsx'
 
 /** Around the outermost stations, in pixels. */
 const MARGIN = 24
@@ -24,6 +25,10 @@ interface GraphProps {
 export function NetworkGraph(props: GraphProps) {
   const container = useRef<HTMLDivElement>(null)
   const size = useSignal<Size | null>(null)
+  const hovered = useSignal<Hovered | null>(null)
+  const hideTooltip = () => {
+    hovered.value = null
+  }
   useLayoutEffect(() => {
     if (!container.current) return
     const observer = new ResizeObserver(([entry]) => {
@@ -35,29 +40,45 @@ export function NetworkGraph(props: GraphProps) {
   }, [size])
 
   return (
-    <div class="graph" ref={container}>
-      {size.value && <Drawing {...props} size={size.value} />}
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only hides the tooltip.
+    <div class="graph" ref={container} onMouseMove={hideTooltip} onMouseLeave={hideTooltip}>
+      {size.value && (
+        <>
+          <Drawing {...props} size={size.value} hovered={hovered} />
+          <Tooltip network={props.network} hovered={hovered} size={size.value} />
+        </>
+      )}
     </div>
   )
 }
 
-function Drawing({ network, shown, highlight, size }: GraphProps & { size: Size }) {
+interface DrawingProps extends GraphProps {
+  size: Size
+  hovered: Signal<Hovered | null>
+}
+
+function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const { nodes } = network
   // Not only the nodes and path ends: on a curved line, the stops between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
   const transform = fitInto(points, size, MARGIN)
   const stations = shown.stations.toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
   return (
-    <svg width={size.width} height={size.height} class={highlight ? 'dimmed' : undefined}>
-      <title>Network of the regional routes stopping at the selected hub stations</title>
+    // Not a title element, which the browser would show as a second tooltip.
+    // biome-ignore lint/a11y/useSemanticElements: there is no group element in SVG that could have a size.
+    <svg
+      width={size.width}
+      height={size.height}
+      class={highlight ? 'dimmed' : undefined}
+      role="group"
+      aria-label="Network of the regional routes stopping at the selected hub stations"
+    >
       <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
-        {layOutSegments(network, shown.ranges).map((piece) => (
-          <PieceOfLine key={`${piece.sections.line}-${piece.sections.from}`} piece={piece} />
-        ))}
+        <Pieces class="line" pieces={layOutSegments(network, shown.ranges)} hovered={hovered} />
         {highlight && (
           <>
-            <HighlightedPieces class="coverage" pieces={layOutSegments(network, highlight.coverage)} />
-            <HighlightedPieces class="path" pieces={layOutSegments(network, highlight.paths)} />
+            <Pieces class="coverage" pieces={layOutSegments(network, highlight.coverage)} hovered={hovered} />
+            <Pieces class="path" pieces={layOutSegments(network, highlight.paths)} hovered={hovered} />
           </>
         )}
       </g>
@@ -74,25 +95,35 @@ function Drawing({ network, shown, highlight, size }: GraphProps & { size: Size 
   )
 }
 
-const endsOf = ({ start, end }: Piece) => ({ x1: start.x, y1: start.y, x2: end.x, y2: end.y })
-
-/** Drawn over the shown lines, whose hover targets stay reachable. */
-function HighlightedPieces({ class: className, pieces }: { class: string; pieces: Piece[] }) {
-  return (
-    <g class={`highlight ${className}`}>
-      {pieces.map((piece) => (
-        <line key={`${piece.sections.line}-${piece.sections.from}`} {...endsOf(piece)} />
-      ))}
-    </g>
-  )
+interface PiecesProps {
+  /** Of the visible lines. */
+  class: string
+  pieces: Piece[]
+  hovered: Signal<Hovered | null>
 }
 
-function PieceOfLine({ piece }: { piece: Piece }) {
-  const ends = endsOf(piece)
+function Pieces({ class: className, pieces, hovered }: PiecesProps) {
   return (
     <g>
-      <line class="line" {...ends} />
-      <line class="hover-target" {...ends} />
+      {pieces.map(({ sections, start, end }) => {
+        const ends = { x1: start.x, y1: start.y, x2: end.x, y2: end.y }
+        return (
+          <g key={`${sections.line}-${sections.from}`}>
+            <line class={className} {...ends} />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information. */}
+            <line
+              class="hover-target"
+              {...ends}
+              onMouseMove={(event) => {
+                event.stopPropagation() // Everywhere else, the graph hides the tooltip.
+                const graph = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
+                if (graph)
+                  hovered.value = { sections, mouse: { x: event.clientX - graph.x, y: event.clientY - graph.y } }
+              }}
+            />
+          </g>
+        )
+      })}
     </g>
   )
 }

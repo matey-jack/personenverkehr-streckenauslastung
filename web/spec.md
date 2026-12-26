@@ -38,7 +38,8 @@ Behavior:
  - A hub station whose route cores are all shown already is drawn paler and can't be clicked: it would add nothing.
  - Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
    at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
-   section, otherwise for all sections of the straight piece. Short names are listed once each.
+   section, otherwise for all sections of the straight piece. Names are listed once each; one
+   that is on both sides of the separator is listed only above it.
 
 ## Overly long routes
 

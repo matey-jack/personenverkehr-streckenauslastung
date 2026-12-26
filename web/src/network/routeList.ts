@@ -1,4 +1,5 @@
 import type { RegionalNetwork } from '../data/model.ts'
+import { compareNames } from './names.ts'
 
 /** An entry of the list of the shown routes. */
 export interface ListedRoute {
@@ -8,9 +9,7 @@ export interface ListedRoute {
   ends: string[]
 }
 
-const collator = new Intl.Collator('de', { numeric: true })
-
-/** The routes of the route cores in the natural order of their names, so RE3 before RE16. */
+/** The routes of the route cores in the natural order of their names. */
 export function listRoutes({ nodes, routes, routeCores }: RegionalNetwork, shownCores: number[]): ListedRoute[] {
   const shownRoutes = [...new Set(shownCores.map((core) => routeCores[core].route))]
   const isUnique = (name: string) => shownRoutes.filter((route) => routes[route].shortName === name).length === 1
@@ -25,5 +24,5 @@ export function listRoutes({ nodes, routes, routeCores }: RegionalNetwork, shown
       const { shortName } = routes[route]
       return { route, shortName, ends: isUnique(shortName) ? [] : endsOf(route) }
     })
-    .sort((a, b) => collator.compare(a.shortName, b.shortName) || collator.compare(a.ends.join(), b.ends.join()))
+    .sort((a, b) => compareNames(a.shortName, b.shortName) || compareNames(a.ends.join(), b.ends.join()))
 }

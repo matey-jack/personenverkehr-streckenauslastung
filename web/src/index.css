@@ -181,6 +181,7 @@ button {
 
 .graph {
   flex: 1;
+  position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -262,16 +263,13 @@ button {
   fill: #ccd8ea;
 }
 
-.highlight {
+.path {
   stroke: var(--highlight);
-  pointer-events: none;
-}
-
-.highlight.path {
   stroke-width: 5;
 }
 
-.highlight.coverage {
+.coverage {
+  stroke: var(--highlight);
   stroke-width: 2;
 }
 
@@ -281,4 +279,31 @@ button {
 
 .hub-button[aria-disabled="false"]:hover .hub {
   fill: var(--accent-light);
+}
+
+.tooltip {
+  position: absolute;
+  max-width: 16rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: #fff;
+  font-size: 0.875rem;
+  /* The mouse can get over it when moving fast. */
+  pointer-events: none;
+}
+
+.tooltip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tooltip hr {
+  margin: 0.25rem 0;
+  border: none;
+  border-top: 1px solid var(--border);
 }
