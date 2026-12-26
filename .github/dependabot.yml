@@ -17,9 +17,18 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # As for Gradle.
-      npm-minor-and-patch:
-        update-types: [minor, patch]
+      # One PR per week for each group, including major updates. A package belongs to the first group
+      # that matches it.
+      vite:
+        # Vitest and the Vite plugins have Vite as a peer dependency, so a major update of Vite needs
+        # theirs in the same PR.
+        patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "@preact/preset-vite"]
+      typescript:
+        patterns: ["typescript", "@types/*"]
+      biome:
+        patterns: ["@biomejs/*"]
+      preact:
+        patterns: ["preact", "@preact/*"]
 
   - package-ecosystem: github-actions
     directory: /

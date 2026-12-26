@@ -39,10 +39,6 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### 2. Stop hook
-
-- A Stop hook beside `gradle-check.sh`, running only when files of `web/` or the two data files changed.
-
 ### 3. Data
 
 - Steps 1 and 2 of the design, with the first tests (then remove `passWithNoTests` from `vite.config.ts`) on both

@@ -16,7 +16,9 @@ This applies to Claude Code sessions as well.
 
 ## Dependency versions
 
-- Libraries and tools: always the latest stable version. Dependabot (`.github/dependabot.yml`) opens a weekly PR with all minor and patch updates of each part, and a separate PR for each major update.
+- Libraries and tools: always the latest stable version. Dependabot (`.github/dependabot.yml`) opens weekly PRs. 
+For the pipeline: one with all minor and patch updates, and a separate one for each major update. 
+For the frontend: one for each group of packages that belong together, including their major updates.
 - GitHub Actions: also kept up to date by Dependabot, in one weekly PR.
 
 ## Which document has what

@@ -82,7 +82,9 @@ in [spec.md](spec.md), "Overly long routes".
 Before committing, run `npm run check` (types, formatting, lint) and `npm test`. `npm run format` fixes most findings of
 Biome.
 
-GitHub Actions runs both, and the build, on every push and pull request (`../.github/workflows/tests.yml`).
+GitHub Actions runs both, and the build, on every push and pull request (`../.github/workflows/tests.yml`). When Claude
+Code finishes a turn in which files of `web/` or the two data files changed, a Stop hook
+(`../.claude/hooks/web-check.sh`) runs them too, without the build, and has Claude fix any failure.
 
 ## Deployment
 
