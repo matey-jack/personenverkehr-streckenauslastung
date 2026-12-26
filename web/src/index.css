@@ -1,6 +1,7 @@
 :root {
   --accent: #1f5fbf;
   --accent-light: #dbe8fa;
+  --highlight: #c2410c;
   --border: #8a8a8a;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
@@ -127,10 +128,60 @@ button {
   background: #fff;
 }
 
+/* Sidebar */
+
+.viewer {
+  flex: 1;
+  display: flex;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.route-list {
+  flex: none;
+  width: 14rem;
+  overflow-y: auto;
+}
+
+.route-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-button {
+  width: 100%;
+  padding: 0.125rem 0.5rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-button:hover {
+  background: var(--accent-light);
+}
+
+.route-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.route-button[aria-pressed="true"] {
+  background: var(--highlight);
+  color: #fff;
+}
+
+.route-list small {
+  display: block;
+}
+
 /* Graph */
 
 .graph {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -188,6 +239,40 @@ button {
 .hub-button[aria-pressed="true"] .hub {
   fill: var(--accent);
   stroke: var(--accent);
+}
+
+/* Everything that is not on the highlighted route. */
+.dimmed .line {
+  stroke: #ddd;
+}
+
+.dimmed .stop:not(.on-route) {
+  fill: #ccc;
+}
+
+.dimmed :is(.junction, .terminal):not(.on-route) {
+  stroke: #ccc;
+}
+
+.dimmed .hub-button .hub:where(:not(.on-route)) {
+  stroke: #ccd8ea;
+}
+
+:where(.dimmed) .hub-button[aria-pressed="true"] .hub:where(:not(.on-route)) {
+  fill: #ccd8ea;
+}
+
+.highlight {
+  stroke: var(--highlight);
+  pointer-events: none;
+}
+
+.highlight.path {
+  stroke-width: 5;
+}
+
+.highlight.coverage {
+  stroke-width: 2;
 }
 
 .hub-button:focus-visible .hub {

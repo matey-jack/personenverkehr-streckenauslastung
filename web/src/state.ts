@@ -1,6 +1,8 @@
 import { computed, signal } from '@preact/signals'
 import { loadNetwork } from './data/load.ts'
 import type { RegionalNetwork } from './data/model.ts'
+import { highlightRoute } from './network/highlight.ts'
+import { listRoutes } from './network/routeList.ts'
 import { selectNetwork } from './network/select.ts'
 
 type Loading =
@@ -15,6 +17,20 @@ export const selectedHubs = signal<number[]>([])
 export const shown = computed(() =>
   loading.value.status === 'loaded' && selectedHubs.value.length > 0
     ? selectNetwork(loading.value.network, selectedHubs.value)
+    : null,
+)
+
+/** The routes of the shown route cores, in the order of the list. */
+export const shownRoutes = computed(() =>
+  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routeCores) : [],
+)
+
+/** Always one of the shown routes, or null. */
+export const highlightedRoute = signal<number | null>(null)
+
+export const highlight = computed(() =>
+  loading.value.status === 'loaded' && shown.value && highlightedRoute.value !== null
+    ? highlightRoute(loading.value.network, highlightedRoute.value, selectedHubs.value, shown.value.ranges)
     : null,
 )
 
@@ -33,8 +49,14 @@ export function addHub(node: number) {
 
 export function removeHub(node: number) {
   selectedHubs.value = selectedHubs.value.filter((hub) => hub !== node)
+  if (!shownRoutes.value.some(({ route }) => route === highlightedRoute.value)) highlightedRoute.value = null
 }
 
 export function clearHubs() {
   selectedHubs.value = []
+  highlightedRoute.value = null
+}
+
+export function toggleHighlight(route: number) {
+  highlightedRoute.value = highlightedRoute.value === route ? null : route
 }

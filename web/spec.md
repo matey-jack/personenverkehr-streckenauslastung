@@ -26,9 +26,11 @@ Main area:
   as small dots.
 
 Sidebar:
-- A list of all shown routes in natural order of their names (RE3 before RE16). Clicking one highlights it
-  and dims the rest: the paths of its route cores bold, the rest of its coverage thin. The route cores are drawn over the
-  coverage, which may miss one whose stop sequence the 10-date rule leaves out.
+- A list of all shown routes in natural order of their names (RE3 before RE16). Routes with the same short name are told
+  apart by the end stations of their route cores. Clicking one highlights it, until it is clicked again, and dims the
+  rest: the paths of its route cores bold, the rest of its coverage thin. The route cores are drawn over the coverage,
+  which may miss one whose stop sequence the 10-date rule leaves out. The highlighted route may leave the shown network,
+  but the drawing is not fitted to it.
 
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 

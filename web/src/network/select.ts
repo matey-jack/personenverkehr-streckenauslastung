@@ -1,4 +1,7 @@
-import type { RegionalNetwork, Run } from '../data/model.ts'
+import type { Line, LineSection, RegionalNetwork, Run } from '../data/model.ts'
+
+/** How far from the selected hub stations a route is drawn, as the crow flies. */
+export const MAX_HUB_DISTANCE_KM = 150
 
 /** What is shown of the network for a set of selected hub stations. */
 export interface ShownNetwork {
@@ -48,11 +51,16 @@ function connectedRouteCores({ routeCores }: RegionalNetwork, hubs: Set<number>)
 }
 
 function usedRanges({ lines }: RegionalNetwork, routeCores: Set<number>) {
+  return rangesWhere(lines, (section) => section.routeCores.some((core) => routeCores.has(core)))
+}
+
+/** The longest possible ranges of sections that fulfil the condition. */
+export function rangesWhere(lines: Line[], condition: (section: LineSection, line: number, i: number) => boolean) {
   const ranges: Run[] = []
   lines.forEach(({ sections }, line) => {
     let current: Run | null = null
     sections.forEach((section, i) => {
-      if (!section.routeCores.some((core) => routeCores.has(core))) {
+      if (!condition(section, line, i)) {
         current = null
       } else if (current) {
         current.to = i + 1

@@ -1,7 +1,8 @@
-import { loading, selectedHubs, shown } from './state.ts'
+import { highlight, loading, selectedHubs, shown, shownRoutes } from './state.ts'
 import { HubPills } from './view/HubPills.tsx'
 import { HubSearch } from './view/HubSearch.tsx'
 import { NetworkGraph } from './view/NetworkGraph.tsx'
+import { RouteList } from './view/RouteList.tsx'
 
 export function App() {
   const state = loading.value
@@ -20,7 +21,12 @@ export function App() {
             The network can't be shown: {state.message}
           </p>
         )}
-        {network && shown.value && <NetworkGraph network={network} shown={shown.value} />}
+        {network && shown.value && (
+          <div class="viewer">
+            <RouteList routes={shownRoutes.value} />
+            <NetworkGraph network={network} shown={shown.value} highlight={highlight.value} />
+          </div>
+        )}
       </main>
     </>
   )

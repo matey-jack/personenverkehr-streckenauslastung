@@ -16,7 +16,7 @@ The steps from the data to the drawing are pure functions, tested without a brow
    on each section.
 2. **Project** (`src/geo/`): kilometres, once on loading.
 3. **Select** (`src/network/`): from the selected hub stations to what is shown: the route cores stopping at one of them,
-   their paths cut at `MAX_HUB_DISTANCE_KM` (start with 150) with the arrows, their routes, the used ranges of lines, the
+   their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
    nodes (junctions, terminals and hub stations) and the path ends.
 4. **Lay out**: from that and the mode to pieces of line, each with its geometry and the sections it stands for.
    - Segment mode: one piece per section.
@@ -38,16 +38,6 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
   ends of its route core. This also notices when the pipeline changes the format without the frontend.
 
 ## Increments
-
-### Sidebar with the routes
-
-- The list of the shown routes, naturally sorted (`Intl.Collator` with `numeric`). Routes with the same short name are
-  told apart by the end stations of their route cores.
-- Clicking a route highlights it: the paths of its route cores bold, over the rest of its coverage thin, everything else
-  dimmed. Clicking it again ends this. The coverage may leave the shown network, up to the distance at which paths are
-  cut; the drawing is not fitted to it.
-
-Done when: this works for a route whose coverage is larger than its route cores.
 
 ### Tooltip
 
