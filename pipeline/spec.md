@@ -10,7 +10,7 @@ We filter all routes by the route_type, keeping only types 100 to 199, see
 We then filter all trips, keeping only ones relating to the retained route_ids.
 And then similarly filter stop_times, stops, and so on.
 
-Fun fact: I really had to run this only one time. Thereafter I worked from the filtered data only.
+Fun fact: I really had to run this only one time. Thereafter, I worked from the filtered data only.
 
 # Heuristics to derive infrastructure data from timetable information
 
@@ -18,7 +18,10 @@ Fun fact: I really had to run this only one time. Thereafter I worked from the f
 - A **span** is a trip segment with more than two stops.
 
 Note that from a single trip or even from all the trips of a single route, we won't know if a hop actually corresponds
-to a line section.
+to a line section. All our network derivations are based on one simple principle: we assume that a hop from a 
+(sufficiently regular) trip is a line section if there is no trip with similar travel time between the hop's ends 
+having some intermediate stops. This means that we can get the set of all line sections simply by filtering down the 
+set of all hops of eligible trips.  
 
 For all the derivations that follow, first apply the station deduplication and the station fixes that are also used for 
 the `hub_stations.html` report.

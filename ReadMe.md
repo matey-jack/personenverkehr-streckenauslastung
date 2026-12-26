@@ -11,6 +11,7 @@ The project has two parts, each in a folder of its own:
 
 ## Way of working
 
-I am always writing the spec and docs first, often using present tense even for things that are not implemented yet. There's `todo.md` which breaks the things to implement into increments that I'll test and review individually.
+I am always writing the spec and docs first, often using present tense even for things that are not implemented yet. 
+There's `todo.md` which breaks the things to implement into increments that I'll test and review individually.
 
 The rules for working on the code (for example: no merges) are described in [ReadMe-development.md](ReadMe-development.md).
