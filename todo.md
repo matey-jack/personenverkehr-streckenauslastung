@@ -16,9 +16,7 @@ What is left is to validate them with an interactive network viewer (see [web/sp
 
 1. Review the warnings on the real data: join duplicate station IDs in `stationParts`, tune the rules. Findings go to
    `pipeline/gtfs_findings.md`.
-2. Frontend scaffold: see below; the decoder and indexes, with tests against the JSON written from `mini_gtfs`.
-3. Viewer: hub selection, drawing, fitting, labels.
-4. Viewer: route list with highlighting, tooltip, mode toggle.
+2. Build the viewer: see [web/todo.md](web/todo.md).
 
 ### Frontend project
 
@@ -26,11 +24,6 @@ The viewer starts a frontend of its own in `web/`, beside `pipeline/`, which the
 the same network and timetable data. In one repository, the data format, the pipeline that writes it and the app that
 reads it change in one commit, and the Pages workflow deploys both. (A repository of its own would need the data
 published and versioned between the two.)
-
-To set up with the frontend: its `ReadMe.md`, `ReadMe-development.md` and a `CLAUDE.md` pointing to the latter, as in
-`pipeline/`; an `npm` entry in `.github/dependabot.yml`; a Stop hook for its checks beside `gradle-check.sh`, each
-running only when files of its own part changed; a job in `tests.yml` running `npm ci`, `npm run check` (types, lint) and
-`npm test`; in `pages.yml`, the `network` step and `npm run build`, with the app going to `site/app/`.
 
 Stack: Vite with strict TypeScript as a static site on GitHub Pages; Preact (optionally with Signals) for both HTML 
 and SVG; Vitest and biome. (I used this stack in a previous app to my great satisfaction.)

@@ -1,6 +1,7 @@
 # Development
 
-Notes on how we work on the code, in the whole repository. Each part adds its own: [pipeline/ReadMe-development.md](pipeline/ReadMe-development.md).
+Notes on how we work on the code, in the whole repository. Each part adds its own: [pipeline/ReadMe-development.md](pipeline/ReadMe-development.md) and
+[web/ReadMe-development.md](web/ReadMe-development.md).
 
 ## Git: no merges
 

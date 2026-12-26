@@ -57,7 +57,7 @@ Sidebar:
 
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
-   graph. (The rational for this is organic growth of the graph, no accidentally adding remote stations.)
+   graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
  - Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
    at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
    section, otherwise for all sections of the straight piece. Short names are listed once each; different routes with 
