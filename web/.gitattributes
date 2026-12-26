@@ -1,0 +1,2 @@
+# Line endings as in ../.editorconfig, also in checkouts on Windows: Biome checks them.
+* text=auto eol=lf

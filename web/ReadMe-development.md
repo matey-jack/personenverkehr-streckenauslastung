@@ -39,8 +39,7 @@ To write the files again, run `./gradlew network` in `pipeline/`.
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
 - Neither names of nodes nor short names of routes are unique. Use the index as the key.
-- The suffix of a route core is `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, … The tooltip's
-  suffixes for different routes with the same short name look the same as the latter.
+- The suffix of a route core is `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
 
 ## How much data there is
@@ -66,16 +65,19 @@ So everything can be decoded and indexed on loading, and one SVG element per pie
 
 The large extents come from a few international trains with route type 106 and the short name DRF: those of European
 Sleeper (Bruxelles – Milano and Bruxelles – Praha, 42 trip days each) and WESTbahn (München/Stuttgart – Wien). Their
-non-stop hops also make very long line sections, up to 507 km (Deventer – Berlin Gesundbrunnen).
+non-stop hops also make very long line sections, up to 507 km (Deventer – Berlin Gesundbrunnen). How the viewer deals with them is
+in [spec.md](spec.md), "Overly long routes".
 
-## Vite setup
+## Setup
 
-Tried out with Vite 8.4:
-
-- `publicDir` may point outside of the project (`../pipeline/data/network`). The files are then served in development
-  and copied into the build.
-- There is only one public folder, so the icon can't be in `public/` any more. Vite bundles it when `index.html` refers
-  to it by its path in `src/`.
-- The site is deployed to a subfolder, so `base` has to be `'./'`, and the data files are fetched relative to
-  `import.meta.env.BASE_URL`.
+- The public folder of Vite is `../pipeline/data/network`: the data files are served in development and copied into the
+  build. There can be only one, so there is no `public/` folder here. Other files, like the icon, are in `src/` and
+  referred to by their path, so that Vite bundles them.
+- The site is deployed to a subfolder, so `base` is `'./'`. Fetch the data files relative to `import.meta.env.BASE_URL`.
 - `strict` is the default of the TypeScript version we use, so it is on without being set.
+- Files have LF line endings, also on Windows (`.gitattributes`), because Biome checks them.
+
+## Checks
+
+Before committing, run `npm run check` (types, formatting, lint) and `npm test`. `npm run format` fixes most findings of
+Biome.

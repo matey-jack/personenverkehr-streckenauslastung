@@ -1,0 +1,19 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  padding: 0.5rem 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}

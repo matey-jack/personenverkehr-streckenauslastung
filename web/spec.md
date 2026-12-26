@@ -38,15 +38,21 @@ Behavior:
 
 ## Overly long routes
 
-European Sleeper and WESTbahn trains count as regional in the data, which stretches the Dresden map to 751 km and some 
-others also very wide. We should filter most of those in the pipeline, but just in case those heuristics fail, the 
-frontend should have a reasonable way to filter them based on graph-based criteria. For example:
-- remove routes that have very long hops geographically (comparing the geo-coordinates of stations)
+European Sleeper and WESTbahn trains count as regional in the data, which stretches the Dresden map to 751 km and some
+others also very wide. We should filter most of those in the pipeline, but just in case those heuristics fail, the
+frontend limits the graph to the surroundings of the selected hub stations:
 
-As a validation measure, route cores that stop at one of the stations shown in the graph, but have been filtered out, 
-should be listed by name and abbridged stop order below the graph. The abbridged stop order is the first and last stop 
-as well as any intermediate stops that are hubs in the graph. (If it doesn't stop at a hub, list all stations on the 
-graph where it passes). List those stations in order of the route.
+- The path of a route core is drawn only as far as its stations are within `MAX_HUB_DISTANCE_KM` of at least one selected
+  hub station, as the crow flies. This applies to all route cores, so long regional routes are cut as well.
+- Where a path is cut, an arrow starts at the last station within the distance. It points in the geographic direction of
+  the route core's last stop on that side (the destination) and is labeled with its name. Route cores cut at the same
+  station with the same destination share an arrow.
+- The arrows have a fixed length on the screen, and the drawing is fitted without the destinations.
+- The coverage of a highlighted route is cut at the same distance, but without arrows.
+
+As a validation measure, the route cores that have been cut are listed by name and abridged stop order below the graph.
+The abridged stop order is the first and last stop as well as any intermediate stops that are hubs in the graph. (If it
+doesn't stop at a hub, list all stations on the graph where it passes). List those stations in order of the route.
 
 # Visualizing the long-distance network
 
