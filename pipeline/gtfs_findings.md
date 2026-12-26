@@ -35,6 +35,14 @@ see [route_types_stats.txt](route_types_stats.txt)
 Regional routes usually carry a prefix like RE, RB, RS, or S (106, 109). 
 But the long-distance routes mostly don't. Only some have ICE, IC, or EN or a diverse set of other prefixes. 
 
+## Trains with a regional route type that are not regional
+
+- European Sleeper and WESTbahn have route type 106 and the short name DRF. Their non-stop hops, such as Köln – Aarau, would become line sections of the regional network. The same goes for a steam special Schorndorf – Erfurt of "Nebenbahn Gaildorf-Untergröningen", except that it runs on too few dates.
+- The short name does not tell them apart: DRF is also the car shuttle to Sylt.
+- IC17, IC35, IC56 and IC87 of "DB Fernverkehr (Codesharing)" have type 106 too, but many of their trips stop like regional trains. They stay in: without IC87, a false line section Bondorf – Horb appears.
+- The longest trips of the other regional routes are those of RE8 (356 km) and RE3 (349 km).
+- `./gradlew specialRoutes` lists the regional routes with unusual names. Beyond the agencies above, it shows no long-distance trains, but regional trains of neighbouring countries, tram-trains and museum railways. The longest is the Harz-Berlin-Express (HBX, 252 km).
+
 ## Route names
 
 - Between Erfurt and Gera two routes are called RB21: one of Erfurter Bahn that stops everywhere, and one of Erfurter Bahn Express that stops like a regional express. `routeNameFixes` in `TripGroups.kt` names the express one RE21.

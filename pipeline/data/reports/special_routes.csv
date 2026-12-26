@@ -1,0 +1,72 @@
+route_short_name,route_type,agency,excluded,num_trips,num_trip_days,km,num_stops,first_station,last_station,route_id
+DRF,106,European Sleeper,true,78,126,1103,16,Praha hl.n.,Bruxelles Midi,7145168_106
+DRF,106,WESTbahn,true,11,500,584,18,Wien Westbahnhof,Stuttgart Hbf,7137740_106
+DRF,106,Nebenbahn Gaildorf-Untergröningen,true,6,14,339,12,Schorndorf,Erfurt Hbf,7138190_106
+HBX,106,DB Regio AG Südost,false,17,88,252,23,Lichtenberg Bhf (Berlin),"Goslar, Bahnhof",de:nasa:15|RZug|HBX:DBRegio_106
+RR,106,Ceske Drahy,true,14,200,166,25,Praha hl.n.,Bayerisch Eisenstein,7144677_106
+EX,106,vlexx1,false,2,2,131,15,Mainz Hbf,"Wissembourg, Bahnhof",161822_106
+2,106,Österreichische Bundesbahnen,false,13,307,119,19,Linz/Donau Hbf,Freilassing,162258_106
+51,106,Österreichische Bundesbahnen,false,44,1863,107,15,Linz/Donau Hbf,Simbach (Inn),7058720_106
+R,106,Österreichische Bundesbahnen,false,4,84,105,23,Mallnitz-Obervellach,Freilassing,6409293_106
+3,106,Österreichische Bundesbahnen,false,5,218,102,21,Salzburg Hbf,Saalfelden,162260_106
+E,109,Albtal-Verkehrs-Gesellschaft,false,15,246,97,72,Öhringen-Cappel,Karlsruhe Albtalbahnhof,7142468_109
+50,106,Österreichische Bundesbahnen,false,60,2553,94,17,Passau Hbf,Linz/Donau Hbf,7058719_106
+1,109,THURBO,false,1,50,82,37,Schaffhausen,St. Gallen(CH),7123754_109
+Os,106,Ceske Drahy,true,50,1361,81,26,Bayerisch Eisenstein,Plzen hl.n.,162812_106
+Sp,106,Ceske Drahy,true,4,33,78,15,Plzen hl.n.,Bayerisch Eisenstein,7144678_106
+1,109,Österreichische Bundesbahnen,false,25,1016,76,35,Lindau Inselbahnhof,Schruns,2230917_109
+SAB,106,Schwäbische Alb-Bahn,false,47,684,73,20,Ulm Hbf,Gammertingen Bahnhof,7137848_106
+13,106,THURBO,false,4,100,72,10,St. Gallen(CH),Zürich HB,5587122_106
+75,106,THURBO,false,17,310,69,6,Winterthur,Konstanz Bahnhof,5690013_106
+3,109,Österreichische Bundesbahnen,false,93,3808,68,28,Schwarzach-St.Veit,Freilassing,162260_109
+T9,106,trilex - Die Länderbahn GmbH DLB1,false,2,10,67,26,Mikulasovice dolni nadrazi,Liberec,7149626_106
+FEX,109,Albtal-Verkehrs-Gesellschaft,false,10,56,64,27,Bad Herrenalb,Menzingen (Baden),7142163_109
+1,106,Österreichische Bundesbahnen,false,64,2739,63,26,Lindau Inselbahnhof,Bludenz,2230917_106
+9,109,SBB,false,130,2821,61,23,Uster,Schaffhausen,7123777_109
+HSB,106,Harzer Schmalspurbahn,false,84,1119,60,33,Nordhausen Nord,Quedlinburg,7141753_106
+DRB,106,Nebenbahn Gaildorf-Untergröningen,true,12,12,53,7,Stuttgart Hbf,Entringen Bahnhof,7151361_106
+L2,106,trilex - Die Länderbahn GmbH DLB1,false,2,67,52,16,Liberec,Ceska Lipa strelnice,7149791_106
+R,106,SNCB,false,129,3053,45,15,Hergenrath,Liège-Saint-Lambert,162220_106
+T7,106,Die Länderbahn GmbH,false,6,30,44,20,Chomutov,"Cranzahl, Bahnhof",7142450_106
+L7,106,trilex - Die Länderbahn GmbH DLB1,false,50,1743,43,17,Seifhennersdorf Bahnhof,Liberec,7149623_106
+1,106,THURBO,false,32,1600,42,5,Herisau,Konstanz Bahnhof,7123754_106
+P,106,BayernBahn Betriebs-GmbH,false,4,4,38,8,Gunzenhausen,Nördlingen,7137768_106
+48,106,SBB,false,1,50,37,4,Zürich HB,Schaffhausen,7138004_106
+145,106,vogtlandbahn - Die Länderbahn GmbH DLB,false,20,342,37,11,Karlovy Vary dolni n.,Kraslice,7143798_106
+DRF,106,AUTOZUG Sylt,false,23,1053,36,2,Niebüll Autoverladung,Westerland(Sylt) Autoverladung,7137737_106
+RT4,109,KVG Tram,false,170,3309,35,28,Wolfhagen Bahnhof,Kassel Holländische Straße,de:nvv:RT4:_109
+LEER,109,S-Bahn Hannover,false,2,2,35,2,Hannover Hbf,Celle Bahnhof,7146851_109
+6,109,Österreichische Bundesbahnen,false,35,794,34,13,Innsbruck Hbf,Mittenwald,7137717_109
+RT1,109,KVG Tram,false,192,3488,34,24,Hofgeismar-Hümme Bahnhof,Kassel Holländische Straße,de:nvv:RT1:_109
+U28,106,DB Regio AG Südost,false,90,1356,34,12,Sebnitz Bahnhof,Decin hl.n.,162649_106
+NRB,106,CFL1,false,1,1,34,11,Luxembourg,Wasserbillig,7150841_106
+6,106,Österreichische Bundesbahnen,false,13,198,33,12,Mittenwald,Innsbruck Westbahnhof,7137717_106
+36,109,THURBO,false,37,1835,32,12,Waldshut Bahnhof,Bülach,7137726_109
+2,109,Österreichische Bundesbahnen,false,24,747,31,15,Straßwalchen,Freilassing,162258_109
+RT5,109,KVG Tram,false,55,1924,29,17,Kassel Auestadion,Melsungen Bahnhof,de:nvv:RT5:_109
+FEX,106,DB Regio AG Nordost,false,161,6726,28,3,Schönefeld (bei Berlin),Gesundbrunnen Bhf (Berlin),de:VBB:11000000|R-Bahn|FEX:_106
+7,109,THURBO,false,17,464,25,9,Romanshorn,St. Margrethen SG,956667_109
+DRB,106,Ulmer Eisenbahnfreunde,false,4,4,24,7,Karlsruhe Hbf,Bad Herrenalb,7143745_106
+U28,106,Ceske Drahy,true,106,2037,23,12,Sebnitz(Gr),Rumburk,7140217_106
+65,109,THURBO,false,56,1098,23,10,Bülach,Schaffhausen,7123756_109
+N65,109,THURBO,false,7,91,23,9,Schaffhausen,Bülach,7123759_109
+P,106,Wanderbahn im Regental,false,4,4,22,10,Gotteszell,"Viechtach, Bahnhof/ZOB",7138471_106
+27,109,SBB,false,39,1900,22,8,Waldshut Bahnhof,Wettingen,7137722_109
+DRB,106,SDG Sächsische Dampfeisenbahngesellschaft mbH,false,36,690,22,13,Freital S-Bahnhof Hainsberg,Kurort Kipsdorf Bahnhof,7137736_106
+14,109,THURBO,false,284,5930,21,10,Weinfelden,Konstanz Bahnhof,4438731_109
+N14,109,THURBO,false,4,33,20,9,Konstanz Bahnhof,Weinfelden,7123758_109
+N71,109,THURBO,false,1,15,19,12,Kreuzlingen,Romanshorn,5587121_109
+7,106,Österreichische Bundesbahnen,false,18,499,17,4,St. Margrethen SG,Lindau Inselbahnhof,4200135_106
+140,106,vogtlandbahn - Die Länderbahn GmbH DLB,false,4,28,17,3,Sokolov,Karlovy Vary dolni n.,7143799_106
+DWE,106,Dessau-Wörlitzer Eisenbahn,false,12,98,16,6,Dessau Hbf,Wörlitz,7143275_106
+SEV3,109,S-Bahn Hannover,false,1,1,16,6,Hannover Hbf,Lehrte,7149815_109
+P,106,Brohltalbahn,false,14,54,15,9,Kempenich Engeln Bf,Brohl-Lützing Brohl Bahnhof,7137770_106
+MBB,106,Mecklenburgische Bäderbahn Molli,false,26,566,14,8,"Kühlungsborn, West",Bad Doberan Bahnhof,7137750_106
+KTB,106,Kandertalbahn,false,6,6,12,7,Haltingen Bahnhof,Kandern Bahnhof,7137749_106
+4,109,Montafoner Bahn,false,29,1419,12,9,Bludenz,Schruns,6409295_109
+44,109,THURBO,false,19,594,12,3,Weinfelden,Konstanz Bahnhof,7123755_109
+DRB,106,Sächsisch-Oberlausitzer Eisenbahngesellschaft,false,62,436,11,9,Zittau Bahnhof,Kurort Jonsdorf Bahnhof,7137733_106
+P,106,Kasbachtalbahn,false,18,288,7,3,Kalenborn(Westerw),Linz (Rhein) Bahnhof,7137769_106
+E,109,Albtal-Verkehrs-Gesellschaft,false,11,172,7,14,Neureut Kirchfeld,Karlsruhe Rheinhafen,3205762_109
+REX,106,Österreichische Bundesbahnen,false,1,21,2,2,"Lindau, Reutin Bahnhof",Lindau Inselbahnhof,162274_106
+Chiemsee,106,Chiemseebahn,false,18,19,2,2,Prien am Chiemsee,"Stock Hafen Bahnhof, Prien a. Chiemsee",7149332_106

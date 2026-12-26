@@ -9,7 +9,13 @@ import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.system.exitProcess
 
 /** The route types of the regional network (see pipeline/spec.md, "Derivation from regional train data only"). */
 internal val regionalRouteTypes = listOf(106, 109)
@@ -19,6 +25,25 @@ internal val regionalRouteTypes = listOf(106, 109)
  * regional train data only").
  */
 internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
+
+/**
+ * The agencies whose trains have a regional route type, but are no regional trains (see pipeline/spec.md,
+ * "Derivation from regional train data only"). The `specialRoutes` step helps to keep this list up to date.
+ */
+internal val agenciesNotRegional = setOf(
+    "European Sleeper",
+    "WESTbahn",
+    "Nebenbahn Gaildorf-Untergröningen", // steam specials, one of them Schorndorf – Erfurt
+)
+
+/** The foreign agencies whose regional trains are left out, to focus on the German part of the network. */
+internal val foreignAgencies = setOf("Ceske Drahy")
+
+/** All agencies left out of the regional network. */
+internal val excludedAgencies = agenciesOnOwnTracks + agenciesNotRegional + foreignAgencies
+
+/** A regional trip longer than this is taken for a long-distance train that is missing in [agenciesNotRegional]. */
+internal const val MAX_REGIONAL_TRIP_KM = 450
 
 /** The seconds at which one trip arrives at and departs from each of its stops, and its days. */
 internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, val days: Long) {
@@ -305,9 +330,9 @@ internal class RegionalInput(
 /**
  * Loads the trips of the regional routes that run on at least one day (see pipeline/spec.md,
  * "Derivation from regional train data only"), with their stops mapped to stations as for the hub stations.
- * Trips without an arrival or departure time at some stop are left out.
+ * Trips without an arrival or departure time at some stop are left out, and so are those of the agencies [without].
  */
-internal fun loadRegionalTrips(railDir: Path): RegionalInput {
+internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAgencies): RegionalInput {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
 
     fun secsList(array: java.sql.Array): List<Long>? =
@@ -317,7 +342,7 @@ internal fun loadRegionalTrips(railDir: Path): RegionalInput {
     var untimed = 0
     val stations = HashMap<String, StationInfo>()
     val routes = HashMap<String, RouteInfo>()
-    val excluded = agenciesOnOwnTracks.joinToString { "'${it.replace("'", "''")}'" }
+    val excluded = without.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
     openDuckDb().use { db ->
         createTripGroupTable(db, railDir)
         db.forEachRow("""
@@ -346,7 +371,7 @@ internal fun loadRegionalTrips(railDir: Path): RegionalInput {
             LEFT JOIN weekly w USING (service_id)
             LEFT JOIN added a USING (service_id)
             WHERE r.route_type IN (${regionalRouteTypes.joinToString()})
-              AND coalesce(ag.agency_name, '') NOT IN ($excluded)
+              AND (coalesce(ag.agency_name, '') IN ($excluded)) IS NOT TRUE
             ORDER BY t.route_id, t.trip_id
         """) { rs ->
             val all = (rs.getArray(2).array as Array<*>).map { it.toString() }
@@ -391,6 +416,33 @@ internal fun loadRegionalTrips(railDir: Path): RegionalInput {
     val regional = trips.map { it.routeId }.toSet()
     return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed)
 }
+
+/** The distance between two stations as the crow flies, in kilometres; 0 if one of them has no coordinates. */
+private fun km(a: StationInfo?, b: StationInfo?): Double {
+    val (latA, lonA) = (a?.lat ?: return 0.0) to (a.lon ?: return 0.0)
+    val (latB, lonB) = (b?.lat ?: return 0.0) to (b.lon ?: return 0.0)
+
+    fun haversine(degrees: Double) = sin(Math.toRadians(degrees) / 2).pow(2)
+    val cosines = cos(Math.toRadians(latA)) * cos(Math.toRadians(latB))
+    return 2 * 6371 * asin(sqrt(haversine(latB - latA) + cosines * haversine(lonB - lonA)))
+}
+
+/** The length of a trip stopping at [stations]: the sum of the distances between its stops as the crow flies. */
+internal fun tripKm(stations: List<String>, infos: Map<String, StationInfo>): Double =
+    stations.map { infos[it] }.filter { it?.lat != null && it.lon != null }.zipWithNext(::km).sum()
+
+/** An error message for each stop pattern of [input] whose trips are longer than [maxKm], the longest first. */
+internal fun overlongTrips(input: RegionalInput, maxKm: Int): List<String> =
+    input.trips.groupBy { it.routeId to it.stations }
+        .map { (key, trips) -> Triple(key, trips.size, tripKm(key.second, input.stations)) }
+        .filter { (_, _, km) -> km > maxKm }
+        .sortedByDescending { (_, _, km) -> km }
+        .map { (key, trips, km) ->
+            val (routeId, stations) = key
+            val route = input.routes.getValue(routeId)
+            val ends = listOf(stations.first(), stations.last()).joinToString(" – ") { input.stations[it]?.name ?: it }
+            "${route.shortName} of ${route.agency} (route $routeId), $ends: ${km.roundToInt()} km, $trips trips"
+        }
 
 /** The parameters the network is derived with. */
 @Serializable
@@ -521,6 +573,8 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
  * Derives the regional network from the rail data in [railDir] and writes it to [outFile] (see
  * [NetworkFile]), the routes on it to [servicesFile] (see [ServicesFile]) and the warnings about both to
  * [warningsFile] (see [warningsCsv]). [pathCandidates] is the number of ways searched per hop.
+ *
+ * If there are trips longer than [maxTripKm], it prints them as errors and returns false without writing anything.
  */
 fun network(
     railDir: Path,
@@ -530,11 +584,18 @@ fun network(
     rule: SpanRule = SpanRule(),
     minDates: Int = 10,
     pathCandidates: Int = 5,
-) {
+    maxTripKm: Int = MAX_REGIONAL_TRIP_KM,
+): Boolean {
+    val input = loadRegionalTrips(railDir)
+    val overlong = overlongTrips(input, maxTripKm)
+    if (overlong.isNotEmpty()) {
+        for (trips in overlong) System.err.println("ERROR: regional trips longer than $maxTripKm km: $trips")
+        System.err.println("Nothing written. Add long-distance trains to agenciesNotRegional in Network.kt.")
+        return false
+    }
     for (f in listOf(outFile, servicesFile, warningsFile)) {
         f.toAbsolutePath().parent?.let { Files.createDirectories(it) }
     }
-    val input = loadRegionalTrips(railDir)
     val patterns = stopPatterns(input.trips, minDates)
 
     fun name(id: String) = input.stations[id]?.name ?: id
@@ -542,7 +603,7 @@ fun network(
     val source = NetworkSource(
         gtfsMetadata(railDir),
         regionalRouteTypes,
-        agenciesOnOwnTracks.toList(),
+        excludedAgencies.toList(),
         minDates,
         rule.factor,
         rule.stopAllowanceSecs,
@@ -605,6 +666,7 @@ fun network(
     for ((kind, ofKind) in warnings.groupBy { it.kind }) {
         println("  %,6d %s: %s".format(ofKind.size, kind.label, kind.text))
     }
+    return true
 }
 
 fun main(args: Array<String>) {
@@ -615,7 +677,7 @@ fun main(args: Array<String>) {
     // An empty argument means that the option is not given.
     fun option(i: Int) = args[i].ifEmpty { null }
     val defaults = SpanRule()
-    network(
+    val written = network(
         Path.of(args[0]),
         Path.of(args[1]),
         Path.of(args[2]),
@@ -628,4 +690,5 @@ fun main(args: Array<String>) {
         args[7].toInt(),
         args[8].toInt(),
     )
+    if (!written) exitProcess(1)
 }

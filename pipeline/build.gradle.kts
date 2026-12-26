@@ -123,6 +123,17 @@ registerStep(
 }
 
 registerStep(
+    "specialRoutes",
+    "streckenauslastung.SpecialRoutesKt",
+    "Exploration: list the routes with a regional route type, but an unusual name, to find those that are not regional.",
+) {
+    listOf(
+        (findProperty("rail") ?: "data/rail").toString(),
+        (findProperty("out") ?: "data/reports/special_routes.csv").toString(),
+    )
+}
+
+registerStep(
     "network",
     "streckenauslastung.NetworkKt",
     "Derive the regional rail network and the routes on it, write them as JSON, with a report of the warnings.",

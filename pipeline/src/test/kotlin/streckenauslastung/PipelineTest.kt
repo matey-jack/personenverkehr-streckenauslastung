@@ -5,6 +5,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.toPath
@@ -12,6 +15,8 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PipelineTest {
     private val gtfs: Path = javaClass.getResource("/mini_gtfs/routes.txt")!!.toURI().toPath().parent
@@ -244,7 +249,7 @@ class PipelineTest {
         val out = tmp.resolve("network.json")
         val warnings = tmp.resolve("network_warnings.csv")
         val servicesOut = tmp.resolve("services.json")
-        network(tmp.resolve("rail"), out, servicesOut, warnings)
+        assertTrue(network(tmp.resolve("rail"), out, servicesOut, warnings))
         val services = Json.decodeFromString<ServicesFile>(servicesOut.readText())
         assertEquals(listOf("RE1"), services.routes.shortName)
         assertEquals(listOf(listOf(0, 0, 2)), services.routes.coverage)
@@ -260,6 +265,52 @@ class PipelineTest {
         assertEquals(listOf(listOf(480L, 660L)), file.lines.medianSecs)
         assertEquals(listOf(listOf(578L, 578L)), file.lines.tripDays)
         assertEquals(listOf("kind,stations,station_ids,involved"), warnings.readLines())
+    }
+
+    @Test
+    fun `network writes nothing if a trip is too long`(@TempDir tmp: Path) {
+        filterRail(gtfs, tmp.resolve("rail"))
+        val out = tmp.resolve("network.json")
+
+        // The trips of RE1 are 26 km long.
+        fun run(maxTripKm: Int) =
+            network(tmp.resolve("rail"), out, tmp.resolve("s.json"), tmp.resolve("w.csv"), maxTripKm = maxTripKm)
+        assertFalse(run(25))
+        assertFalse(out.exists())
+        val errors = overlongTrips(loadRegionalTrips(tmp.resolve("rail")), 25)
+        assertEquals(2, errors.size)
+        assertContains(errors, "RE1 of DB Regio (route R1), Aheim Hbf – Cstadt: 26 km, 2 trips")
+        assertTrue(run(26 + 1))
+    }
+
+    @Test
+    fun `loadRegionalTrips leaves out the given agencies`(@TempDir tmp: Path) {
+        filterRail(gtfs, tmp)
+        assertEquals(3, loadRegionalTrips(tmp).trips.size)
+        assertEquals(3, loadRegionalTrips(tmp, without = emptySet()).trips.size)
+        assertEquals(0, loadRegionalTrips(tmp, without = setOf("DB Regio")).trips.size)
+    }
+
+    @Test
+    fun `specialRoutes lists only the routes with an unusual prefix`(@TempDir tmp: Path) {
+        val header = "route_short_name,route_type,agency,excluded,num_trips,num_trip_days,km,num_stops," +
+            "first_station,last_station,route_id"
+
+        fun report(shortName: String, agency: String): List<String> {
+            val source = Files.createDirectories(tmp.resolve("gtfs-$shortName"))
+            for (file in gtfs.listDirectoryEntries()) Files.copy(file, source.resolve(file.name))
+            source.resolve("routes.txt").let { it.writeText(it.readText().replace(",RE1,", ",$shortName,")) }
+            source.resolve("agency.txt").let { it.writeText(it.readText().replace("DB Regio", agency)) }
+            filterRail(source, tmp.resolve("rail-$shortName"))
+            val out = tmp.resolve("$shortName.csv")
+            specialRoutes(tmp.resolve("rail-$shortName"), out)
+            return out.readLines()
+        }
+        assertEquals(listOf(header), report("RE1", "DB Regio"))
+        assertEquals(
+            listOf(header, "REX1,106,WESTbahn,true,3,867,26,3,Aheim Hbf,Cstadt,R1"),
+            report("REX1", "WESTbahn"),
+        )
     }
 
     @Test

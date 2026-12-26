@@ -36,6 +36,12 @@ sufficiently many days.
 Pragmatic definitions: 
  - Regional routes are route_type 106 and 109, except the S-Bahn Berlin and Hamburg, because those have so many stops 
    they crowd out the graph. (Also they mostly have their own tracks, thus don't interfere with other rail services.) 
+ - Some long-distance trains and one museum railway's specials also have a regional route type. They are left out by a
+   list of agencies, `agenciesNotRegional` in `Network.kt`. As a safeguard for a new timetable, the `network` step fails
+   without writing anything if any other regional trip is longer than `MAX_REGIONAL_TRIP_KM`, summing up the distances
+   between its stops as the crow flies.
+ - The trains of Ceske Drahy are left out as well (`foreignAgencies`), to focus on the German part of the network. Trains
+   of German agencies are kept on their whole way, also abroad.
  - Stopping sequences that occur only in a single trip are to be included as valuable (usually off-hours) input data.
  - But trips that occur only on less than 10 (configurable) specific dates (instead of a weekly pattern) should be 
    excluded to remove extreme cases and clutter. This is decided per stop pattern of a route: its trips are excluded
