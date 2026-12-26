@@ -43,6 +43,11 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 - The tooltip on a piece: route cores, separator, other routes, each name once.
 
+### Zoom
+
+This needs planning before implementation: add zooming and panning to the SVG. Decide first of mouse wheel should zoom 
+or only Ctrl+mouse wheel. 
+
 ### Overly long routes
 
 - Cut the paths in step 3 of the design, and draw the arrows with their labels.
