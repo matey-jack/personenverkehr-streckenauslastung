@@ -108,7 +108,7 @@ normalize in a different way, for example putting the current station first, whe
 at specific station. In user-facing communication we also sometimes just use "route" when displaying the route core
 information.)
 
-## Building the network graph from the timetable data
+# Building the network graph from the timetable data
 
 see [pipeline/spec.md](pipeline/spec.md). Some basic concepts are repeated here. 
 
@@ -119,13 +119,10 @@ cases, we use the run-time comparisons to decide.)
 If an ambiguous hop is erroneously added to the network graph as a line section, we call it a "ghost section".
 If the ambiguous hop is an actual line section, we call that a "parallel line section". 
 
-
+## Fine-tuning with added information
 
 For regional trains, the work is mostly filtering the hops down to line sections. Most of this is automatic, but we 
 might need to add some data files to manually resolve edge cases. 
-TODO: specify the data format for this and how the network-derivation algorithm could create a template file where only 
-the decision "parallel line section or not" needs to be added. (Or maybe a third option "exclude the trips which use 
-this, because they are weird".)
 
 For long-distance trains, we will have more parallel line sections, that is an actual line segment A to B which 
 exists in the network graph in addition to another line A to B with intermediate stops. (In the regional network this 
@@ -136,9 +133,51 @@ trains, but what is new are two other things:
  - the need to manually specify a path for a trip that has a large hop whose travel time could fit several paths to the 
    network graph. (Actually this will apply to a group of trips of a route that make the same hop). We have not yet 
    specified the data format for this. As above, the network-generation algorithm should output a template of this to 
-   fill out. 
+   fill out. TODO: we need a new term for a hop that is ambigous, because it can resolve to several paths along 
+   existing line sections that would all roughly accomodate its travel time. (And we should base the travel-time 
+   comparison on trains of the same type, at least sub-urban vs regional vs long-distance.)
 
-# Data Model for the Graphical Timetable
+### Data format for manually resolving ambiguous hops
+
+TODO: specify the data format for this and how the network-derivation algorithm could create a template file where only
+the decision "parallel line section or not" needs to be added. (Or maybe a third option "exclude the trips which use
+this, because they are weird".)
+
+### Data format for manually added junctions
+
+In the GTFS-derived data, lines always branch off at stations, which is an acceptable approximation for regional lines
+where the distance from the station to the actual physical junction is not large. On long-distance lines this causes
+large inaccuracies, because the distances and thus errors are so much bigger.
+
+Since all line segments in our derived network originate from a hop in the GTFS timetable, all junctions that we add
+will replace at least two hop-based line segments with at least one junction and three new segments. For example, hops
+Leipzig–Erfurt and Halle–Erfurt are replaced with the new junction Planena and the sections Halle–Planena,
+Leipzig–Planena, and Planena–Erfurt. 
+
+All new sections inserted this way need a length property, since we don't have
+travel time information to estimate the position of the junction. In the general case, there can be more hops that are
+replaced together by several junctions, including existing stations, and more than two sections. The Mannheim-Stuttgart
+line is a good example of this. 
+
+An important case is also that a hop like Aschaffenburg to Würzburg or Karlsruhe to
+Mannheim is replaced by turning an existing station on a regional line into a junction and connecting it with a new
+junction on a "direct line". This allows the pathing algorithm to use the combination of regional and direct line
+instead of having to guess whether the hop defines its own line section or not.
+
+Data format:
+- a separate json5 file for each subnetwork which includes the following parts.
+- declaration of GTFS stations to connect to: station ID plus a short name to be used in the remainder of the file.
+- declaration of new junctions: a name and geo-coordinates. The name must be globally unique among junctions (across 
+  all the json5 files), so that the program can use `Abzweig $name` as an ID that will automatically be different from 
+  any station names. 
+- list of hops that are to be replaced or re-routed via the new junctions. This data will also be accessed by the
+  network-derivation algorithm, automatically taking the hint that this hop is to be routed via the declared subnetwork.
+- finally list of new sections with their length in km.
+
+### Data format for pathing very long hops
+
+
+# Notes on the Graphical Timetable
 
 (Für die deutschen Leser: 'line' ist eine Strecke, nicht eine Linie. Letztere heißen 'route' im GTFS.)
 
