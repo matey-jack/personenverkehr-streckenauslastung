@@ -39,15 +39,6 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### 3. Data
-
-- Steps 1 and 2 of the design, with the first tests (then remove `passWithNoTests` from `vite.config.ts`) on both
-  the small network and the committed files.
-- A message on the page if a file can't be loaded or has another version.
-
-Done when: the page shows the numbers of nodes, lines, routes, route cores and hub stations, and they match the table in
-[ReadMe-development.md](ReadMe-development.md).
-
 ### 4. Select hub stations and see the network
 
 - Header: search box with autocomplete, then pills and "clear all".

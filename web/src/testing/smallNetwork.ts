@@ -1,0 +1,88 @@
+import type { NetworkFile, ServicesFile } from '../data/files.ts'
+
+/**
+ * A small network for the tests, in the format of the data files. Hub stations are marked with *:
+ *
+ *                              ┌─ Dorf ─┐
+ *   West ──── Hubstadt* ── Kreuz        Gabel* ── Feld ──── Ost
+ *                              └────────┘
+ *
+ * - Kreuz and Gabel are junctions connected by two lines.
+ * - Hubstadt is a hub station, but only a stopping station. West and Ost are about 210 km away from it.
+ */
+export const DORF = 0
+export const FELD = 1
+export const GABEL = 2
+export const HUBSTADT = 3
+export const KREUZ = 4
+export const OST = 5
+export const WEST = 6
+
+export const VIA_DORF = 0
+export const DIRECT = 1
+export const EASTERN = 2
+export const WESTERN = 3
+
+export const networkFile: NetworkFile = {
+  format: 'streckenauslastung-network',
+  version: 1,
+  nodes: {
+    id: ['dorf', 'feld', 'gabel', 'hubstadt', 'kreuz', 'ost', 'west'],
+    name: ['Dorf', 'Feld', 'Gabel', 'Hubstadt', 'Kreuz', 'Ost', 'West'],
+    lat: [5110000, 5100000, 5100000, 5100000, 5100000, 5100000, 5100000],
+    lon: [1035000, 1070000, 1050000, 1000000, 1020000, 1300000, 700000],
+  },
+  lines: {
+    nodes: [
+      [GABEL, DORF, KREUZ],
+      [GABEL, KREUZ],
+      [GABEL, FELD, OST],
+      [KREUZ, HUBSTADT, WEST],
+    ],
+    medianSecs: [[600, 660], [900], [540, 5400], [480, 7200]],
+    tripDays: [[700, 1100], [650], [1000, 300], [1000, 300]],
+  },
+}
+
+export const servicesFile: ServicesFile = {
+  format: 'streckenauslastung-services',
+  version: 1,
+  network: { version: 1 },
+  routes: {
+    // Two routes have the same short name.
+    id: ['re1', 'rb2-north', 'rb2-south', 's3'],
+    shortName: ['RE1', 'RB2', 'RB2', 'S3'],
+    type: [106, 106, 106, 109],
+    agency: ['Fernbahn', 'Nordbahn', 'Südbahn', null],
+    coverage: [
+      [DIRECT, 0, 1, EASTERN, 0, 2, WESTERN, 0, 2],
+      // Some trips continue to Ost, beyond the route cores.
+      [VIA_DORF, 0, 2, EASTERN, 0, 2, WESTERN, 0, 1],
+      [DIRECT, 0, 1],
+      [WESTERN, 0, 1],
+    ],
+  },
+  routeCores: {
+    route: [0, 1, 1, 2, 3],
+    suffix: [null, 'a', 'b', null, null],
+    tripDays: [300, 700, 450, 350, 50],
+    stops: [
+      // Passes the hub station Gabel without stopping, and reaches far beyond Hubstadt on both sides.
+      [OST, HUBSTADT, WEST],
+      // Ends within the eastern and the western line.
+      [FELD, GABEL, DORF, KREUZ, HUBSTADT],
+      [DORF, KREUZ],
+      [GABEL, KREUZ],
+      // Has no path, and stops at a station that is not in the network.
+      [HUBSTADT, null, KREUZ],
+    ],
+    path: [
+      [EASTERN, 2, 0, DIRECT, 0, 1, WESTERN, 0, 2],
+      [EASTERN, 1, 0, VIA_DORF, 0, 2, WESTERN, 0, 1],
+      [VIA_DORF, 1, 2],
+      [DIRECT, 0, 1],
+      null,
+    ],
+  },
+  hubs: { node: [HUBSTADT, GABEL], rank: [3, 2] },
+}

@@ -17,3 +17,24 @@ h1 {
   margin: 0;
   font-size: 1.25rem;
 }
+
+main {
+  padding: 0.5rem 1rem;
+}
+
+.error {
+  color: #b00020;
+}
+
+dl div {
+  display: flex;
+}
+
+dt {
+  width: 8rem;
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

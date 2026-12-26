@@ -1,6 +1,7 @@
 # Frontend
 
-The web pages that show the data written by the [pipeline](../pipeline/ReadMe.md). So far, there is only an empty page.
+The web pages that show the data written by the [pipeline](../pipeline/ReadMe.md). So far, there is one page, which
+only shows how much data it has loaded.
 What the pages will do is in [spec.md](spec.md), the next steps are in [todo.md](todo.md).
 Everything below refers to this folder; run the commands in it.
 

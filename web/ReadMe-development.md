@@ -48,25 +48,24 @@ Measured on the files of 2026-12-26, to judge what needs optimizing:
 
 | | |
 |---|---|
-| Size of `network.json` / `services.json` | 486 / 217 kB, gzipped 153 / 56 kB |
-| Nodes | 6538: 750 junctions, 277 terminals, 5511 stopping stations; all have coordinates |
-| Lines / line sections | 1420 / 6931 |
-| Routes / route cores | 844 / 1115; one route core has no path |
-| Regional hub stations | 440, of which 96 are stopping stations |
-| Short names shared by several routes | 161; the most frequent, S6, by 16 routes |
-| Pairs of nodes connected by two lines | 12; there are no loops |
-| Route cores passing a hub station without stopping | 89 |
-| Route cores / routes on one section | at most 40 / 43, median 2 / 2 |
-| One hub station selected: line sections shown | median 60, at most 442 (München Hbf) |
-| One hub station selected: junctions and line ends to label | median 16, at most 95 (Frankfurt (Main) Hbf, Karlsruhe Hbf) |
-| One hub station selected: extent of the drawing | median 132 km, at most 751 km (Dresden Hbf) |
+| Size of `network.json` / `services.json` | 480 / 214 kB, gzipped 151 / 55 kB |
+| Nodes | 6448: 746 junctions, 277 terminals, 5425 stopping stations; all have coordinates |
+| Lines / line sections | 1407 / 6832 |
+| Routes / route cores | 836 / 1104; one route core has no path |
+| Regional hub stations | 433, of which 91 are stopping stations |
+| Short names shared by several routes | 159; the most frequent, S6, by 16 routes |
+| Pairs of nodes connected by two lines | 11; there are no loops |
+| Route cores passing a hub station without stopping | 85 |
+| Route cores / routes on one section | at most 38 / 42, median 2 / 2 |
+| One hub station selected: line sections shown | median 59, at most 441 (Frankfurt (Main) Hbf) |
+| One hub station selected: junctions, terminals and hub stations to label | median 16, at most 104 (Frankfurt (Main) Hbf) |
+| One hub station selected: longer side of the drawing | median 131 km, at most 360 km (Hof Hbf) |
 
 So everything can be decoded and indexed on loading, and one SVG element per piece of line is fine.
 
-The large extents come from a few international trains with route type 106 and the short name DRF: those of European
-Sleeper (Bruxelles – Milano and Bruxelles – Praha, 42 trip days each) and WESTbahn (München/Stuttgart – Wien). Their
-non-stop hops also make very long line sections, up to 507 km (Deventer – Berlin Gesundbrunnen). How the viewer deals with them is
-in [spec.md](spec.md), "Overly long routes".
+The pipeline leaves out the few international trains that would stretch the drawing much further, like European Sleeper
+and WESTbahn (`excludedAgencies` in `network.json`). The longest line section left is 77 km (Dörfles-Esbach – Erfurt Hbf).
+How the viewer deals with long routes is in [spec.md](spec.md), "Overly long routes".
 
 ## Setup
 

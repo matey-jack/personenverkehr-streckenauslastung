@@ -1,5 +1,5 @@
 import preact from '@preact/preset-vite'
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,8 +12,4 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [preact()],
-  test: {
-    // Until the first tests are written, with the decoder of the data files.
-    passWithNoTests: true,
-  },
 })
