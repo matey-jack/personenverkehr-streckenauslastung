@@ -189,11 +189,3 @@ stands there for two minutes or more.
 
 Relevant routes of one line that share their route_short_name get the suffixes `-1`, `-2`, … on it, in the order of
 their route_id. The suffix of a route core follows it: `S8-2a`.
-
-Things to be designed:
-
-- does it make sense to make a timetable for an entire day, so the user can scroll through the time axis? This would
-  spare us the work of deciding which time to pick as a representative!
-- it still leaves us the work of picking a representative day... unless we prepare the data in a way that the user can
-  pick. But the date picker should show at least a color code for how many trips there are on the line compared to the
-  median over all days. 

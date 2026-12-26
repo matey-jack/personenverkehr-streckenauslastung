@@ -22,6 +22,14 @@ affect one or more other trains.)
 
 What the timetable of a line contains is in [../spec.md](../spec.md), "Data Model for the Graphical Timetable".
 
+Things to be designed:
+
+- does it make sense to make a timetable for an entire day, so the user can scroll through the time axis? This would
+  spare us the work of deciding which time to pick as a representative!
+- it still leaves us the work of picking a representative day... unless we prepare the data in a way that the user can
+  pick. But the date picker should show at least a color code for how many trips there are on the line compared to the
+  median over all days.
+
 # Visualizing the long-distance network
 
 TODO: this section might not be up to date, but has some useful notes. When in doubt,
