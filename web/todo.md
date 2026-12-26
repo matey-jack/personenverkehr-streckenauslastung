@@ -39,26 +39,7 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### 5. Overly long routes
-
-- Cut the paths in step 3 of the design, and draw the arrows with their labels.
-- A hub station that adds no route core, but with which a cut path is drawn further, has to be clickable: extend
-  `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
-- Below the graph, the list of the route cores that were cut, with their abridged stop order.
-
-Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
-selecting a hub station further north on it, it is drawn further.
-
-### 6. Labels and transition
-
-- Labels for all nodes. Where they would overlap, the more important one stays: selected hub stations, then other hub
-  stations by rank, then junctions and terminals. The others are shown while hovering over the node.
-- Animated transition when the fitted area changes; none if the system asks for reduced motion.
-
-Done when: Frankfurt (Main) Hbf, the hub station with the most labels, is readable, and adding a second hub station
-moves smoothly.
-
-### 7. Sidebar with the routes
+### Sidebar with the routes
 
 - The list of the shown routes, naturally sorted (`Intl.Collator` with `numeric`). Routes with the same short name are
   told apart by the end stations of their route cores.
@@ -68,13 +49,35 @@ moves smoothly.
 
 Done when: this works for a route whose coverage is larger than its route cores.
 
-### 8. Tooltip and straight mode
+### Tooltip
 
 - The tooltip on a piece: route cores, separator, other routes, each name once.
+
+### Overly long routes
+
+- Cut the paths in step 3 of the design, and draw the arrows with their labels.
+- A hub station that adds no route core, but with which a cut path is drawn further, has to be clickable: extend
+  `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
+- Below the graph, the list of the route cores that were cut, with their abridged stop order.
+
+Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
+selecting a hub station further north on it, it is drawn further.
+
+After this, the viewer is complete, and the review of the warnings on the real data (see [../todo.md](../todo.md)) can use it.
+
+### POSTPONE: straight mode
+
 - The mode toggle, and the straight mode of step 4 of the design. A coverage that ends within a straight piece is drawn
   up to the matching fraction of its length.
 
 Done when: the tooltip of a straight piece lists the routes of all its sections, and both lines between Bremerhaven-Wulsdorf
 and Buxtehude can be told apart in both modes.
 
-After this, the viewer is complete, and the review of the warnings on the real data (see [../todo.md](../todo.md)) can use it.
+### POSTPONE: Labels and transition
+
+- Labels for all nodes. Where they would overlap, the more important one stays: selected hub stations, then other hub
+  stations by rank, then junctions and terminals. The others are shown while hovering over the node.
+- Animated transition when the fitted area changes; none if the system asks for reduced motion.
+
+Done when: Frankfurt (Main) Hbf, the hub station with the most labels, is readable, and adding a second hub station
+moves smoothly.
