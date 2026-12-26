@@ -27,16 +27,30 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Write the HTML reports
-        working-directory: pipeline
-        run: ./gradlew hubStations longDistanceStations
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
-      # The hub stations page is the start page of the site.
-      - name: Collect the HTML reports
+      - name: Write the HTML reports and the data files of the frontend
+        working-directory: pipeline
+        run: ./gradlew hubStations longDistanceStations network
+
+      # After the network step, because Vite copies the data files into the build.
+      - name: Build the frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # The hub stations page is the start page of the site; the frontend is under app/.
+      - name: Collect the site
         run: |
           mkdir site
           cp pipeline/data/reports/*.html site/
           mv site/hub_stations.html site/index.html
+          cp -r web/dist site/app
 
       - uses: actions/configure-pages@v6
 

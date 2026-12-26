@@ -81,3 +81,11 @@ in [spec.md](spec.md), "Overly long routes".
 
 Before committing, run `npm run check` (types, formatting, lint) and `npm test`. `npm run format` fixes most findings of
 Biome.
+
+GitHub Actions runs both, and the build, on every push and pull request (`../.github/workflows/tests.yml`).
+
+## Deployment
+
+On every push to `main`, GitHub Actions runs the `network` step of the pipeline, builds the frontend with the data files
+just written, and deploys it to GitHub Pages under `app/`, beside the HTML reports of the pipeline
+(`../.github/workflows/pages.yml`).

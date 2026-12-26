@@ -1,6 +1,6 @@
-# Keeps libraries, Gradle plugins, Kotlin, Gradle itself and the GitHub Actions on their latest
-# stable versions. The JDK is not a dependency here: it stays on the latest LTS and is upgraded
-# by hand (see pipeline/ReadMe-development.md).
+# Keeps the libraries and tools of both parts, Gradle plugins, Kotlin, Gradle itself and the GitHub
+# Actions on their latest stable versions. The JDK is not a dependency here: it stays on the latest
+# LTS and is upgraded by hand (see pipeline/ReadMe-development.md).
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -10,6 +10,15 @@ updates:
     groups:
       # One PR per week for all minor and patch updates; each major update gets its own PR.
       gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      # As for Gradle.
+      npm-minor-and-patch:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions

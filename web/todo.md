@@ -39,14 +39,9 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### 2. Checks and deployment
+### 2. Stop hook
 
-- An `npm` entry in `.github/dependabot.yml`, grouped like the one for Gradle.
-- A job in `tests.yml`: `npm ci`, `npm run check`, `npm test`, `npm run build`.
 - A Stop hook beside `gradle-check.sh`, running only when files of `web/` or the two data files changed.
-- `pages.yml`: the `network` step, then `npm run build`, with the app going to `site/app/`.
-
-Done when: the heading is visible on GitHub Pages under `app/`, and the reports are still where they were.
 
 ### 3. Data
 
