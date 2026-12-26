@@ -35,7 +35,13 @@ Things to be designed:
 An interactive page to validate the derived network: the user selects a set of hub stations, and the page shows the
 network of the regional route cores that are connected to them.
 
-- Sidebar: the regional hub stations (see [../pipeline/spec.md](../pipeline/spec.md)), searchable, multi-select.
+Header:
+ - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
+   autocomplete. (Sort the stations by rank, display top N matching.)
+ - As soon as the first hub station is selected, display no search box, only the list of hub stations as pills (with 
+   some background color and an X icon next to each). Additionally, a "clear all" button.
+
+Main area:
 - The network is drawn as SVG using the station coordinates: the lines, or parts of them, used by the paths of the shown
   route cores.
 - All junctions and terminals on the shown lines are labeled nodes. A route core that ends at a stopping station just ends
@@ -43,13 +49,19 @@ network of the regional route cores that are connected to them.
 - The drawing is fitted to the shown nodes and path ends whenever these change, with a short animated transition.
 - Mode toggle: straight lines between junctions, terminals and path ends, or one segment per line section with the stops
   as small dots.
-- On the side, a list of all shown routes in natural order of their names (RE3 before RE16). Clicking one highlights it
+
+Sidebar:
+- A list of all shown routes in natural order of their names (RE3 before RE16). Clicking one highlights it
   and dims the rest: the paths of its route cores bold, the rest of its coverage thin. The route cores are drawn over the
   coverage, which may miss one whose stop sequence the 10-date rule leaves out.
-- Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
-  at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
-  section, otherwise for all sections of the straight piece. Short names are listed once each; different routes with the
-  same short name get the suffixes `-1`, `-2`, … in the order of their IDs.
+
+Behavior:
+ - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
+   graph. (The rational for this is organic growth of the graph, no accidentally adding remote stations.)
+ - Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
+   at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
+   section, otherwise for all sections of the straight piece. Short names are listed once each; different routes with 
+   the same short name get the suffixes `-1`, `-2`, … in the order of their IDs.
 
 ## Structure
 
@@ -63,11 +75,24 @@ network of the regional route cores that are connected to them.
 
 # Visualizing the long-distance network
 
-TODO: this section might not be up to date, but has some useful notes. When in doubt,
-[../pipeline/spec.md](../pipeline/spec.md) or [../todo.md](../todo.md) 
-supersede this.
+TODO: this section might not be up to date, but has some useful notes. We'll build the regional network viz first and 
+then update this using the experience from the former.
+
+When in doubt, [../pipeline/spec.md](../pipeline/spec.md) or [../todo.md](../todo.md) supersede this.
 
 Everything here is clipped at the border with only a select few foreign stations to be included: Basel Bad, Basel SBB,
 Salzburg. All other eligible long-distance trains are capped at the border with an arrow and labeled there with the
 final destination without showing that on the map. (And there will later be no operational graph timetables on the
 foreign sections.)
+
+We can build a test page from this which shows the list of all long-distance routes in a sidebar and an SVG of the
+network on the main page. Use the station coordinates to place stations in the SVG. Show only one station by city and
+label it with only the name of the city. When a route is selected and shown on the map, show the actual names of the
+stations in each city, but only one per city, preferring Hbf if there are more than one. When that doesn't break all
+ties, I'll give override rules later.
+Lines of the map can be visually differentiated between mixed line (with regional traffic, this actually includes
+some high-speed lines, so we don't need to manually add those), pure high-speed line (no regional stops), and yet
+unclassified "large" hops of "Sprinter" type trains.
+
+On the sidebar, include a filter asking for a minimal number of trips on a minimal number of days. This way we can start
+from the major routes and dial it up over time.
