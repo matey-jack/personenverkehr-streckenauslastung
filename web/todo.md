@@ -39,18 +39,11 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### 4. Select hub stations and see the network
-
-- Header: search box with autocomplete, then pills and "clear all".
-- Steps 3 to 5 of the design in segment mode only, with nodes and dots, but without labels and without cutting paths.
-- Hub stations look different from other nodes. Clicking one on the graph adds it. The drawing is fitted, without a transition yet.
-
-Done when: starting from Erfurt Hbf, the network can be grown by clicking, and removing all pills leads back to the
-search box.
-
 ### 5. Overly long routes
 
 - Cut the paths in step 3 of the design, and draw the arrows with their labels.
+- A hub station that adds no route core, but with which a cut path is drawn further, has to be clickable: extend
+  `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
 - Below the graph, the list of the route cores that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After

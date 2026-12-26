@@ -20,7 +20,8 @@ Main area:
   stopping station just ends there, unlabeled: the graph shows the end, and the name of the route core includes its 
   end stations. When there are too many labels close to each other, hubs of lower rank can be shown only while hovering 
   the node.
-- The drawing is fitted to the shown nodes and path ends whenever these change, with a short animated transition.
+- The drawing is fitted to all drawn stations (nodes, path ends and, in segment mode, the stops) whenever these change,
+  with a short animated transition.
 - Mode toggle: straight lines between junctions, terminals and path ends, or one segment per line section with the stops
   as small dots.
 
@@ -32,6 +33,7 @@ Sidebar:
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
+ - A hub station whose route cores are all shown already is drawn paler and can't be clicked: it would add nothing.
  - Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
    at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
    section, otherwise for all sections of the straight piece. Short names are listed once each.

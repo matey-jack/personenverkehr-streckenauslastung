@@ -1,51 +1,27 @@
-import type { RegionalNetwork } from './data/model.ts'
-import { loading } from './state.ts'
+import { loading, selectedHubs, shown } from './state.ts'
+import { HubPills } from './view/HubPills.tsx'
+import { HubSearch } from './view/HubSearch.tsx'
+import { NetworkGraph } from './view/NetworkGraph.tsx'
 
 export function App() {
+  const state = loading.value
+  const network = state.status === 'loaded' ? state.network : null
   return (
     <>
       <header>
         <h1>Regional network</h1>
+        {network &&
+          (selectedHubs.value.length === 0 ? <HubSearch network={network} /> : <HubPills network={network} />)}
       </header>
       <main>
-        <Content />
+        {state.status === 'loading' && <p>Loading the network…</p>}
+        {state.status === 'failed' && (
+          <p class="error" role="alert">
+            The network can't be shown: {state.message}
+          </p>
+        )}
+        {network && shown.value && <NetworkGraph network={network} shown={shown.value} />}
       </main>
     </>
-  )
-}
-
-function Content() {
-  const state = loading.value
-  switch (state.status) {
-    case 'loading':
-      return <p>Loading the network…</p>
-    case 'failed':
-      return (
-        <p class="error" role="alert">
-          The network can't be shown: {state.message}
-        </p>
-      )
-    case 'loaded':
-      return <Counts network={state.network} />
-  }
-}
-
-function Counts({ network }: { network: RegionalNetwork }) {
-  const counts = {
-    Nodes: network.nodes.length,
-    Lines: network.lines.length,
-    Routes: network.routes.length,
-    'Route cores': network.routeCores.length,
-    'Hub stations': network.hubs.length,
-  }
-  return (
-    <dl>
-      {Object.entries(counts).map(([label, count]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{count}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }

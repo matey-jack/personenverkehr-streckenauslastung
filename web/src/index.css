@@ -1,4 +1,7 @@
 :root {
+  --accent: #1f5fbf;
+  --accent-light: #dbe8fa;
+  --border: #8a8a8a;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
   color: #1a1a1a;
@@ -9,7 +12,17 @@ body {
   margin: 0;
 }
 
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
 header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
   padding: 0.5rem 1rem;
 }
 
@@ -19,6 +32,10 @@ h1 {
 }
 
 main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: 0.5rem 1rem;
 }
 
@@ -26,15 +43,157 @@ main {
   color: #b00020;
 }
 
-dl div {
+input,
+button {
+  font: inherit;
+}
+
+/* Search box */
+
+.hub-search {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-dt {
-  width: 8rem;
+.combobox {
+  position: relative;
 }
 
-dd {
+.combobox input {
+  width: 18rem;
+  box-sizing: border-box;
+  padding: 0.25rem 0.5rem;
+}
+
+[role="listbox"],
+.no-match {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  right: 0;
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+[role="option"],
+.no-match {
+  padding: 0.25rem 0.5rem;
+}
+
+[role="option"] {
+  cursor: pointer;
+}
+
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {
+  background: var(--accent-light);
+}
+
+/* Selected hub stations */
+
+.hub-pills,
+.hub-pills ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.hub-pills li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.75rem;
+  border-radius: 1rem;
+  background: var(--accent-light);
+}
+
+.hub-pills li button {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.hub-pills li button:hover {
+  background: #fff;
+}
+
+/* Graph */
+
+.graph {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.graph svg {
+  display: block;
+}
+
+.graph line {
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: #777;
+  stroke-width: 2;
+}
+
+.hover-target {
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.stop {
+  fill: #555;
+}
+
+.junction,
+.terminal {
+  fill: #fff;
+  stroke: #333;
+  stroke-width: 2;
+}
+
+.hub {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.hub-button {
+  cursor: pointer;
+  outline: none;
+}
+
+.hub-button[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Selecting it would add nothing. */
+.hub-button[aria-disabled="true"] .hub {
+  stroke: #9db4d6;
+}
+
+.hub-button[aria-pressed="true"] .hub {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.hub-button:focus-visible .hub {
+  stroke: #000;
+}
+
+.hub-button[aria-disabled="false"]:hover .hub {
+  fill: var(--accent-light);
 }
