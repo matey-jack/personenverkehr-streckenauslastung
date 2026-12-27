@@ -12,14 +12,26 @@ export interface Transform {
   y: number
 }
 
+/** In kilometres. */
+export interface Bounds {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
 /** Keeps a single station, or a few close to each other, from being enlarged without limit. */
-const MAX_PIXELS_PER_KM = 50
+export const MAX_PIXELS_PER_KM = 50
+
+export function boundsOf(points: Point[]): Bounds {
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+}
 
 /** The transform with which the points fill the area, centered and with a margin in pixels. */
 export function fitInto(points: Point[], { width, height }: Size, margin: number): Transform {
-  const xs = points.map((point) => point.x)
-  const ys = points.map((point) => point.y)
-  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const { left, right, top, bottom } = boundsOf(points)
   const scale = Math.min(
     Math.max(width - 2 * margin, 1) / (right - left),
     Math.max(height - 2 * margin, 1) / (bottom - top),

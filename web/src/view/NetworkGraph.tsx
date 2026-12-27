@@ -1,16 +1,20 @@
 import { type Signal, useSignal } from '@preact/signals'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks'
 import type { RegionalNetwork } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import type { Highlight } from '../network/highlight.ts'
 import { layOutSegments, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
-import { addHub, selectedHubs } from '../state.ts'
+import { addHub, selectedHubs, zoom } from '../state.ts'
 import { type Hovered, Tooltip } from './Tooltip.tsx'
+import { useZoom } from './useZoom.ts'
 
 /** Around the outermost stations, in pixels. */
 const MARGIN = 24
+
+/** Of the buttons. */
+const ZOOM_FACTOR = 1.5
 
 const RADIUS: Record<StationKind, number> = { hub: 7, junction: 4, terminal: 4, stop: 2 }
 /** The later ones are drawn over the earlier ones. */
@@ -61,19 +65,14 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const { nodes } = network
   // Not only the nodes and path ends: on a curved line, the stops between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
-  const transform = fitInto(points, size, MARGIN)
+  const highlighted = [...(highlight?.stations ?? [])].map((node) => nodes[node].position)
+  const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), [...points, ...highlighted], size)
   const stations = shown.stations.toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
-  return (
-    // Not a title element, which the browser would show as a second tooltip.
-    // biome-ignore lint/a11y/useSemanticElements: there is no group element in SVG that could have a size.
-    <svg
-      width={size.width}
-      height={size.height}
-      class={highlight ? 'dimmed' : undefined}
-      role="group"
-      aria-label="Network of the regional routes stopping at the selected hub stations"
-    >
-      <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
+  // Preact skips an element that is the same object as before. So zooming, which only changes the transform around the
+  // lines, doesn't render hundreds of them again.
+  const lines = useMemo(
+    () => (
+      <>
         <Pieces class="line" pieces={layOutSegments(network, shown.ranges)} hovered={hovered} />
         {highlight && (
           <>
@@ -81,17 +80,55 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
             <Pieces class="path" pieces={layOutSegments(network, highlight.paths)} hovered={hovered} />
           </>
         )}
-      </g>
-      {stations.map((station) => (
-        <Station
-          key={station.node}
-          station={station}
-          name={nodes[station.node].name}
-          highlighted={highlight?.stations.has(station.node) ?? false}
-          position={apply(transform, nodes[station.node].position)}
-        />
-      ))}
-    </svg>
+      </>
+    ),
+    [network, shown, highlight, hovered],
+  )
+  return (
+    <>
+      {/* Not a title element, which the browser would show as a second tooltip. */}
+      {/* biome-ignore lint/a11y/useSemanticElements: there is no group element in SVG that could have a size. */}
+      <svg
+        width={size.width}
+        height={size.height}
+        class={highlight ? 'dimmed' : undefined}
+        role="group"
+        aria-label="Network of the regional routes stopping at the selected hub stations"
+        {...handlers}
+        onWheel={(event) => {
+          handlers.onWheel(event)
+          hovered.value = null // Something else is under the mouse now.
+        }}
+      >
+        <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>{lines}</g>
+        {stations.map((station) => (
+          <Station
+            key={station.node}
+            station={station}
+            name={nodes[station.node].name}
+            highlighted={highlight?.stations.has(station.node) ?? false}
+            position={apply(transform, nodes[station.node].position)}
+          />
+        ))}
+      </svg>
+      <div class="zoom-buttons">
+        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_FACTOR)}>
+          +
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_FACTOR)}>
+          −
+        </button>
+        <button
+          type="button"
+          disabled={zoom.value === null}
+          onClick={() => {
+            zoom.value = null
+          }}
+        >
+          Fit
+        </button>
+      </div>
+    </>
   )
 }
 

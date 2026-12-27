@@ -22,6 +22,12 @@ Main area:
   the node.
 - The drawing is fitted to all drawn stations (nodes, path ends and, in segment mode, the stops) whenever these change,
   with a short animated transition.
+- The mouse wheel zooms around the mouse pointer position; like pinching on a touchpad does the same. Dragging pans the 
+  graph. A press that hardly moves is still a click.
+  Buttons zoom in and out and fit the drawing again. Highlighting a route and resizing the window keep the zoom;
+  selecting or removing a hub station fits the drawing again, so that no added line is out of sight.
+- Zooming out goes beyond the fitted drawing, to see where a highlighted route leaves the shown network. The drawing can't
+  be moved out of sight.
 - Mode toggle: straight lines between junctions, terminals and path ends, or one segment per line section with the stops
   as small dots.
 

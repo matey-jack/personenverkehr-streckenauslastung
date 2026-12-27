@@ -189,6 +189,9 @@ button {
 
 .graph svg {
   display: block;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
 }
 
 .graph line {
@@ -279,6 +282,20 @@ button {
 
 .hub-button[aria-disabled="false"]:hover .hub {
   fill: var(--accent-light);
+}
+
+.graph svg:active {
+  cursor: grabbing;
+}
+
+.zoom-buttons {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(2rem, auto);
+  gap: 0.25rem;
 }
 
 .tooltip {

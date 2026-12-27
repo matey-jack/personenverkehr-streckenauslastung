@@ -19,15 +19,16 @@ The steps from the data to the drawing are pure functions, tested without a brow
    their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
    nodes (junctions, terminals and hub stations) and the path ends.
 4. **Lay out**: from that and the mode to pieces of line, each with its geometry and the sections it stands for.
-   - Segment mode: one piece per section.
+   - Segment mode: one piece per section. ==> This looks much better and so we only do that for now!
    - Straight mode: lines are cut at each hub station and wherever a path of a shown route core starts, ends, turns or
      is cut. If two pieces connect the same two points, they are bent apart.
+     TODO before implementing: probably we should keep all junctions or at least some junctions when doing this.
 5. **Draw**: each piece once, however many route cores use it, with a wide invisible stroke on top as the hover target.
    Only the lines are scaled by an SVG transform (`vector-effect: non-scaling-stroke`). Nodes and labels are placed in
    pixels, so that they keep their size and overlaps can be computed.
 
-The state is the selected hub stations, the highlighted route, the mode and the hovered piece, as Preact Signals.
-Everything else is computed from these.
+The state is the selected hub stations, the highlighted route, the mode, the zoom and the hovered piece, as Preact
+Signals. Everything else is computed from these.
 
 Tests: `mini_gtfs` has only one line and no hub station, so the JSON written from it can't test the viewer. Instead:
 
@@ -39,10 +40,15 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### Zoom
+### find out why some routes stretch beyond the graph and if we want it like that.
 
-This needs planning before implementation: add zooming and panning to the SVG. Decide first of mouse wheel should zoom 
-or only Ctrl+mouse wheel. 
+or should we adapt the definition of how far the graph stretches to include all segments of all contained routes?
+
+also: 
+- the line Bebra to Kassel shows RE5 in the top part of its tooltip (route cores), but selecting RE5 doesn't 
+  highlight this line, not even as non-core stops.
+- the lines Meiningen–Eisenach and Eisfeld–Sonneberg aren't shown – is this because they were under construction during 
+  the validity of the timetable data?
 
 ### Overly long routes
 
@@ -55,10 +61,6 @@ Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled
 selecting a hub station further north on it, it is drawn further.
 
 After this, the viewer is complete, and the review of the warnings on the real data (see [../todo.md](../todo.md)) can use it.
-
-### find out why some routes stretch beyond the graph and if we want it like that.
-
-or should we adapt the definition of how far the graph stretches to include all segments of all contained routes?
 
 ### POSTPONE: straight mode
 

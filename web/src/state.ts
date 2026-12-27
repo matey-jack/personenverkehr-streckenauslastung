@@ -1,6 +1,7 @@
 import { computed, signal } from '@preact/signals'
 import { loadNetwork } from './data/load.ts'
 import type { RegionalNetwork } from './data/model.ts'
+import type { Zoom } from './geo/zoom.ts'
 import { highlightRoute } from './network/highlight.ts'
 import { listRoutes } from './network/routeList.ts'
 import { selectNetwork } from './network/select.ts'
@@ -34,6 +35,9 @@ export const highlight = computed(() =>
     : null,
 )
 
+/** Null as long as the drawing is fitted, which it is again whenever the selected hub stations change. */
+export const zoom = signal<Zoom | null>(null)
+
 export async function load() {
   try {
     loading.value = { status: 'loaded', network: await loadNetwork() }
@@ -44,16 +48,20 @@ export async function load() {
 }
 
 export function addHub(node: number) {
-  if (!selectedHubs.value.includes(node)) selectedHubs.value = [...selectedHubs.value, node]
+  if (selectedHubs.value.includes(node)) return
+  selectedHubs.value = [...selectedHubs.value, node]
+  zoom.value = null
 }
 
 export function removeHub(node: number) {
   selectedHubs.value = selectedHubs.value.filter((hub) => hub !== node)
   if (!shownRoutes.value.some(({ route }) => route === highlightedRoute.value)) highlightedRoute.value = null
+  zoom.value = null
 }
 
 export function clearHubs() {
   selectedHubs.value = []
+  zoom.value = null
   highlightedRoute.value = null
 }
 
