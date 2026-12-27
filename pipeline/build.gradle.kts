@@ -1,7 +1,7 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     // @Serializable classes for the JSON files of the network (see Network.kt).
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("plugin.serialization") version "2.5.0"
     // Formatter and linter; `./gradlew ktlintFormat` fixes most findings, `check` runs `ktlintCheck`.
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
 }
@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    implementation("org.duckdb:duckdb_jdbc:2.0.0.1")
+    implementation("org.duckdb:duckdb_jdbc:2.0.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
