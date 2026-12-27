@@ -189,7 +189,6 @@ button {
 
 .graph svg {
   display: block;
-  cursor: grab;
   user-select: none;
   touch-action: none;
 }
@@ -207,6 +206,10 @@ button {
 .hover-target {
   stroke: transparent;
   stroke-width: 12;
+}
+
+.station-target {
+  fill: transparent;
 }
 
 .stop {

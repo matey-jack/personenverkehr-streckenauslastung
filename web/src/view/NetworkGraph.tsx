@@ -7,7 +7,7 @@ import type { Highlight } from '../network/highlight.ts'
 import { layOutSegments, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import { addHub, selectedHubs, zoom } from '../state.ts'
-import { type Hovered, Tooltip } from './Tooltip.tsx'
+import { type Hovered, showTooltip, Tooltip } from './Tooltip.tsx'
 import { useZoom } from './useZoom.ts'
 
 /** Around the outermost stations, in pixels. */
@@ -17,6 +17,11 @@ const MARGIN = 24
 const ZOOM_FACTOR = 1.5
 
 const RADIUS: Record<StationKind, number> = { hub: 7, junction: 4, terminal: 4, stop: 2 }
+/**
+ * Of the invisible circles around junctions and terminals, which are hard to hit between the wide targets of the lines.
+ * The stops have none: they are so close to each other that they would hide the targets of the lines.
+ */
+const TARGET_RADIUS = 9
 /** The later ones are drawn over the earlier ones. */
 const DRAWING_ORDER: StationKind[] = ['stop', 'terminal', 'junction', 'hub']
 
@@ -67,7 +72,12 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const points = shown.stations.map(({ node }) => nodes[node].position)
   const highlighted = [...(highlight?.stations ?? [])].map((node) => nodes[node].position)
   const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), [...points, ...highlighted], size)
-  const stations = shown.stations.toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
+  const stations = shown.stations
+    .toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
+    .map((station) => {
+      const { name, position } = nodes[station.node]
+      return { station, name, position: apply(transform, position) }
+    })
   // Preact skips an element that is the same object as before. So zooming, which only changes the transform around the
   // lines, doesn't render hundreds of them again.
   const lines = useMemo(
@@ -101,13 +111,28 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
         }}
       >
         <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>{lines}</g>
-        {stations.map((station) => (
+        {/* Below all visible circles, so that they don't cover those of other stations. */}
+        {stations
+          .filter(({ station: { kind } }) => kind === 'junction' || kind === 'terminal')
+          .map(({ station, name, position }) => (
+            // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
+            <circle
+              key={station.node}
+              class="station-target"
+              cx={position.x}
+              cy={position.y}
+              r={TARGET_RADIUS}
+              onMouseMove={showTooltip(hovered, { station: name })}
+            />
+          ))}
+        {stations.map(({ station, name, position }) => (
           <Station
             key={station.node}
             station={station}
-            name={nodes[station.node].name}
+            name={name}
             highlighted={highlight?.stations.has(station.node) ?? false}
-            position={apply(transform, nodes[station.node].position)}
+            position={position}
+            hovered={hovered}
           />
         ))}
       </svg>
@@ -148,16 +173,7 @@ function Pieces({ class: className, pieces, hovered }: PiecesProps) {
           <g key={`${sections.line}-${sections.from}`}>
             <line class={className} {...ends} />
             {/* biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information. */}
-            <line
-              class="hover-target"
-              {...ends}
-              onMouseMove={(event) => {
-                event.stopPropagation() // Everywhere else, the graph hides the tooltip.
-                const graph = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
-                if (graph)
-                  hovered.value = { sections, mouse: { x: event.clientX - graph.x, y: event.clientY - graph.y } }
-              }}
-            />
+            <line class="hover-target" {...ends} onMouseMove={showTooltip(hovered, { sections })} />
           </g>
         )
       })}
@@ -170,18 +186,28 @@ interface StationProps {
   name: string
   highlighted: boolean
   position: Point
+  hovered: Signal<Hovered | null>
 }
 
-function Station({ station: { node, kind, addsRouteCores }, name, highlighted, position }: StationProps) {
+function Station({ station: { node, kind, addsRouteCores }, name, highlighted, position, hovered }: StationProps) {
   const circle = (
-    <circle class={highlighted ? `${kind} on-route` : kind} cx={position.x} cy={position.y} r={RADIUS[kind]}>
-      <title>{name}</title>
-    </circle>
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
+    <circle
+      class={highlighted ? `${kind} on-route` : kind}
+      cx={position.x}
+      cy={position.y}
+      r={RADIUS[kind]}
+      role={kind === 'hub' ? undefined : 'img'} // The button around a hub station has the name.
+      aria-label={kind === 'hub' ? undefined : name}
+      onMouseMove={showTooltip(hovered, { station: name })}
+    />
   )
   if (kind !== 'hub') return circle
   const selected = selectedHubs.value.includes(node)
   const add = () => {
-    if (addsRouteCores) addHub(node)
+    if (!addsRouteCores) return
+    addHub(node)
+    hovered.value = null // The station moves away from the mouse.
   }
   return (
     // biome-ignore lint/a11y/useSemanticElements: there is no button element in SVG.

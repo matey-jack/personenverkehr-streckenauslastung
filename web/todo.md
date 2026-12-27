@@ -18,17 +18,13 @@ The steps from the data to the drawing are pure functions, tested without a brow
 3. **Select** (`src/network/`): from the selected hub stations to what is shown: the route cores stopping at one of them,
    their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
    nodes (junctions, terminals and hub stations) and the path ends.
-4. **Lay out**: from that and the mode to pieces of line, each with its geometry and the sections it stands for.
-   - Segment mode: one piece per section. ==> This looks much better and so we only do that for now!
-   - Straight mode: lines are cut at each hub station and wherever a path of a shown route core starts, ends, turns or
-     is cut. If two pieces connect the same two points, they are bent apart.
-     TODO before implementing: probably we should keep all junctions or at least some junctions when doing this.
+4. **Lay out**: from that to pieces of line, one per section, each with its geometry.
 5. **Draw**: each piece once, however many route cores use it, with a wide invisible stroke on top as the hover target.
    Only the lines are scaled by an SVG transform (`vector-effect: non-scaling-stroke`). Nodes and labels are placed in
    pixels, so that they keep their size and overlaps can be computed.
 
-The state is the selected hub stations, the highlighted route, the mode, the zoom and the hovered piece, as Preact
-Signals. Everything else is computed from these.
+The state is the selected hub stations, the highlighted route, the zoom and what is hovered, as Preact Signals.
+Everything else is computed from these.
 
 Tests: `mini_gtfs` has only one line and no hub station, so the JSON written from it can't test the viewer. Instead:
 
@@ -64,8 +60,11 @@ After this, the viewer is complete, and the review of the warnings on the real d
 
 ### POSTPONE: straight mode
 
-- The mode toggle, and the straight mode of step 4 of the design. A coverage that ends within a straight piece is drawn
-  up to the matching fraction of its length.
+- A toggle between the current drawing, with one piece per line section, and straight lines between the nodes: lines are
+  cut at each hub station and wherever a path of a shown route core starts, ends, turns or is cut. If two pieces connect
+  the same two points, they are bent apart.
+- A coverage that ends within a straight piece is drawn up to the matching fraction of its length.
+- TODO before implementing: probably we should keep all junctions or at least some junctions when doing this.
 
 Done when: the tooltip of a straight piece lists the routes of all its sections, and both lines between Bremerhaven-Wulsdorf
 and Buxtehude can be told apart in both modes.

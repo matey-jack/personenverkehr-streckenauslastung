@@ -16,7 +16,7 @@ import { layOutSegments } from './layout.ts'
 const network = decode(networkFile, servicesFile)
 const position = (node: number) => network.nodes[node].position
 
-test('segment mode has one piece per section of the ranges', () => {
+test('there is one piece per section of the ranges', () => {
   const ranges = [
     { line: EASTERN, from: 0, to: 2 },
     { line: WESTERN, from: 1, to: 2 },

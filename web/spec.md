@@ -20,7 +20,7 @@ Main area:
   stopping station just ends there, unlabeled: the graph shows the end, and the name of the route core includes its 
   end stations. When there are too many labels close to each other, hubs of lower rank can be shown only while hovering 
   the node.
-- The drawing is fitted to all drawn stations (nodes, path ends and, in segment mode, the stops) whenever these change,
+- The drawing is fitted to all drawn stations (nodes, path ends and stops) whenever these change,
   with a short animated transition.
 - The mouse wheel zooms around the mouse pointer position; like pinching on a touchpad does the same. Dragging pans the 
   graph. A press that hardly moves is still a click.
@@ -28,8 +28,7 @@ Main area:
   selecting or removing a hub station fits the drawing again, so that no added line is out of sight.
 - Zooming out goes beyond the fitted drawing, to see where a highlighted route leaves the shown network. The drawing can't
   be moved out of sight.
-- Mode toggle: straight lines between junctions, terminals and path ends, or one segment per line section with the stops
-  as small dots.
+- The stops between the nodes are drawn as small dots.
 
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16). Routes with the same short name are told
@@ -42,10 +41,10 @@ Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
  - A hub station whose route cores are all shown already is drawn paler and can't be clicked: it would add nothing.
- - Hovering over a line shows a tooltip with the route cores passing there and, below a separator, the other routes with
-   at least one trip passing there. (Trips left out by the 10-date rule do not count.) In segment mode, this is for the
-   section, otherwise for all sections of the straight piece. Names are listed once each; one
-   that is on both sides of the separator is listed only above it.
+ - Hovering over a line section shows a tooltip with the route cores passing there and, below a separator, the other
+   routes with at least one trip passing there. (Trips left out by the 10-date rule do not count.) Names are listed once each;
+   one that is on both sides of the separator is listed only above it.
+ - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
 
 ## Overly long routes
 
