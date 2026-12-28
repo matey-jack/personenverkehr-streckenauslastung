@@ -46,8 +46,8 @@ Done when: no "core" or "candidate" is left in this meaning, and the checks of b
 - Tests: 4 and 5 weeks; 7 and 8 trips, also split over both directions or over two weekdays; several trips that only
   together run in 5 weeks; a route without a regular route span; a primary route span with fewer trip days than one that
   isn't regular.
-- Run `routeSpans`, `hubStations` and `network` again. The ranks of the hub stations change with the main route spans, also
-  for long-distance routes, for which the threshold of 8 has not been looked at yet.
+- Run `routeSpans`, `hubStations` and `network` again. The ranks of the hub stations change with the main route spans. For
+  the effect on the hub stations page and the threshold for long-distance routes, see step 6.
 
 Expected for the regional routes, from a rough query: 3057 regular route spans, and 1342 main ones instead of 1173 (282
 added, 113 dropped), at most 7 per route. 11 routes get another primary one, and 76 of 894 have no regular one.
@@ -109,6 +109,31 @@ Done when: tooltip and highlighting show regular coverage only, and the case of 
  - when a route span is selected, list all the route spans of that route with some details below the graph. The details should be the same as on the hub station page's route lists: min/median/max of the number of stops and running time between the route span's ends.
  
 ### 6. changes to the hub stations pipeline step
+
+The step gets its route spans from `Route.mainSpans` (via `listedRoutes`), so steps 1 and 2 already change what the page
+shows. The rules for rank, hub stations and isolated routes stay as they are. The page still says "route" for a main route
+span. What is left to do:
+
+- **Decide on the threshold for long-distance routes.** 8 trips are too many for them: only 7 of 136 long-distance routes
+  would have more than one main route span. Together they would have 143 instead of 190. For example, line 62 would lose
+  München – Salzburg, and line 55 would show only Dresden – Stuttgart, with 14% of its trip days. Compare lower values for
+  route types 101 to 103. If they get a threshold of their own, it goes into the definition in [spec.md](spec.md).
+  Start with a threshold of 4 and compare the results.
+- `listedRoutes`: compare the short name of the route without the suffix when leaving out duplicates. Several GTFS routes
+  can have the same name and ends, but the suffix depends on how many main route spans each has. So up to 14 pairs would be
+  listed twice, such as RB110 and RB110b between Leipzig and Grimma. Keep the one with more trip days.
+- Mark primary route spans that aren't regular, for example with "irregular" in small print. They are listed only because
+  their route has no regular one, which is the case for 113 of 1129 routes. `ListedRoute` needs a field for this.
+- Tests: `listedRoutes` with main route spans instead of the 60% rule, two routes with the same name and ends but another
+  suffix, and the mark on the page.
+
+Expected for all routes, from a trial run with the threshold of 8 and without the change to the duplicates: 1620 listed
+route spans instead of 1455, 571 hub stations instead of 539, and 12 isolated routes instead of 15. 58 hub stations are
+new, such as München Ostbahnhof and Landshut Hbf, and 26 are gone, such as Tharandt. The regional hub stations in
+`services.json` go from 433 to about 470, also because of the routes added in step 3.
+
+Done when: the numbers are near these, or explained by the decision on long-distance routes, and the pages of some known
+hub stations (München Hbf, Hamburg Hbf, Düsseldorf Hbf) look right.
 
 
 ## Reconstructing lines, regional part
