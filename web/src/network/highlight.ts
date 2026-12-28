@@ -2,7 +2,7 @@ import type { RegionalNetwork, Run } from '../data/model.ts'
 import { rangesWhere } from './select.ts'
 
 /** So many route spans of a route get a color of their own. The others are drawn like the rest of the regular coverage. */
-export const MAX_COLORED_SPANS = 3
+export const MAX_COLORED_SPANS = 4
 
 /** Where a highlighted route runs within the shown network. */
 export interface Highlight {
