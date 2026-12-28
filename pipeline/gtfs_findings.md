@@ -49,7 +49,7 @@ But the long-distance routes mostly don't. Only some have ICE, IC, or EN or a di
 
 ## Long-distance routes barely have a typical trip
 
-Routes of type 101 and 102 have up to about 200 different station patterns each, and the most frequent one often covers only 5 to 15% of the trip days. A route core says much less about such a route than about a regional one.
+Routes of type 101 and 102 have up to about 200 different station patterns each, and the most frequent one often covers only 5 to 15% of the trip days. A primary route span says much less about such a route than about a regional one.
 
 ## Route type 100 contains bus-like routes
 
@@ -72,4 +72,4 @@ So the number of trips says little about how typical a kind of trip is; the numb
 - Trips that take another way between two stations of a line are common around junctions: between Pirschheide and Charlottenhof on the RB33 line, some trips run via Werder (Havel) and Potsdam Golm.
 - Trains stand before a terminus: RB33 takes much longer over its last hop into Potsdam Hbf than the trains passing through.
 - The S-Bahn of Berlin has 18 more stations between Königs Wusterhausen and Jungfernheide than the RE2 line, among them those of the Ringbahn.
-- A station where no route core stops is often served only at the edge of the day: the only train stopping at every station of the RE2 line leaves Cottbus at 03:42.
+- A station where no main route span stops is often served only at the edge of the day: the only train stopping at every station of the RE2 line leaves Cottbus at 03:42.

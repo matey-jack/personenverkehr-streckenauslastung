@@ -42,11 +42,7 @@ export function Tooltip({ network, hovered, size }: TooltipProps) {
   const vertical = mouse.y < size.height / 2 ? { top: px(mouse.y) } : { bottom: px(size.height - mouse.y) }
   return (
     <div class="tooltip" role="tooltip" style={{ ...horizontal, ...vertical }}>
-      {'station' in subject ? (
-        <>{subject.station}</>
-      ) : (
-        <ServiceNames {...servicesOn(network, subject.sections)} />
-      )}
+      {'station' in subject ? subject.station : <ServiceNames {...servicesOn(network, subject.sections)} />}
     </div>
   )
 }

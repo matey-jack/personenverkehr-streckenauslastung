@@ -12,7 +12,7 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. Rules that several steps share:
 
 - `TripGroups.kt`: which stop belongs to which station (`stationParts`), fixes of station and route names, and the days each trip runs.
-- `RouteCores.kt`: route cores, their candidates and the typical stop sequence.
+- `RouteCores.kt`: the main route spans, the primary one first, and the typical stop sequence.
 - `HubStations.kt`: rank and choice of the hub stations, also used for the regional ones.
 - `Network.kt`: the regional trips, the 10-date rule, the rule for consistent travel times (`SpanRule`), line sections and lines. `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
 
@@ -27,7 +27,7 @@ Questions about the data are answered with Kotlin code in the repository, not wi
 
 - On an HTML page with headings and tables, decide what has to stay visible while scrolling (page heading, navigation, section heading, table header) and make it stick to the top.
 - Concepts are refined by comparing variants ("how would the rate change if…"). Make variants cheap to compare, with summary lines or a `-P` option, instead of hard-wiring one.
-- Before validating a concept against the data, check what the data means by "the same station" and "how often": both changed the route core results more than the definition itself did.
+- Before validating a concept against the data, check what the data means by "the same station" and "how often": both changed the resulting route spans more than the definition itself did.
 - For a quick SQL query that is not worth keeping, use the DuckDB JDBC driver that Gradle has downloaded. DuckDB 2 only accepts the lambda syntax `lambda x: ...`, not `x -> ...`.
 
 ## Checks

@@ -79,6 +79,7 @@ Route and trip are defined as in GTFS:
   specified by its calendar properties.
 - A **trip day** is one day on which a trip runs according to its calendar. Counting trip days weights each trip by
   the number of days it runs.
+- A **regular trip** is a trip that runs on the same weekday in at least 5 of the 7 weeks of our data.
 - A **stop** is the fact that the trip stops at a station.
 - A **path** is the sequence of line sections a trip is passing between its end points, or equivalently the sequence
   of stations. The sequence of junctions alone is not always enough, because there can be two different lines between
@@ -87,26 +88,34 @@ Route and trip are defined as in GTFS:
   apart by an hourly rhythm or an integer fraction of an hour (30 mins, 20 mins, 15 min, 10 mins, etc). In practice,
   routes contain many odd trips, especially in the early or late hours of the day when trips are cut short. This
   includes serving only part of a route, prolonging the route, or serving more or fewer intermediate stops.
+- The **total coverage** of a route is all line sections used by any of its trips. Its **regular coverage** is all line
+  sections used by its regular trips.
 
-In order to visualize routes and use them as part of timetables, we define the term **core part of a route** or **route
-core** to be the set of all trips between the most frequent pair of end points of all trips, counted in trip days.
-The intermediate stops of those trips as well as the travel times might be different, so the route core only carries
-statistics on them: min, median, and max for each, counted in trip days.
+In order to visualize routes and use them as part of timetables, we group their trips by their end points:
 
-Other pairs of end points of a route whose trips have at least 60% of the trip days of the route core are **route core
-candidates**. Everywhere a route core is used, its candidates are used as well, as route cores of their own. The route
-core is named "a" and its candidates "b", "c", and so on, in the order of their trip days (or "-1", "-2", … when the
-route's name already ends with a letter). If there are no such candidates, the route core will not have any suffix.
+- A **route span** is the set of all trips of a route with the same two end points, in either direction.
+- A **regular route span** is a route span with at least one regular trip.
+- The **primary route span** of a route is its regular route span with the most trip days. If the route has no regular
+  route span, it is the route span with the most trip days.
+- The **main route spans** of a route are its primary route span and all its regular route spans with at least 8 regular
+  trips on their busiest weekday, counting both directions together.
 
-The **typical stop sequence** of a route core is the most frequent sequence of stops between its two ends, counted in
+The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span
+only carries statistics on them: min, median, and max for each, counted in trip days.
+
+If a route has several main route spans, the primary one is named "a" and the others "b", "c", and so on, in the order of
+their trip days (or "-1", "-2", … when the route's name already ends with a letter). If the primary route span is the
+only one, it will not have any suffix.
+
+The **typical stop sequence** of a route span is the most frequent sequence of stops between its two ends, counted in
 trip days over all trips of its route that stop at both ends, each cut down to the part between them. So it counts
-longer trips as well, but not shorter ones. The stations of a route core are those of its typical stop sequence.
+longer trips as well, but not shorter ones. The stations of a route span are those of its typical stop sequence.
 
-While a trip has a direction, we consider routes to be directionless. We normalize all route cores simply by using the
+While a trip has a direction, we consider routes to be directionless. We normalize all route spans simply by using the
 alphabetically earlier station name as the start and the other as the end. (When displaying them to the user we might
 normalize in a different way, for example putting the current station first, when showing all routes starting or ending
-at specific station. In user-facing communication we also sometimes just use "route" when displaying the route core
-information.)
+at specific station. In user-facing communication we also sometimes just use "route" when displaying the
+information of a main route span.)
 
 # Building the network graph from the timetable data
 
@@ -186,7 +195,7 @@ here and the presentation details are there.
 
 Graphical Timetable:
 
-- the scope is one route core, between its two end stations.
+- the scope is one main route span, between its two end stations.
 - the timetable includes all other routes running on those lines or parts of them.
 - for now, we start with routes that don't share track with long-distance trains, so there is much less guessing about
   the behavior of trains between stops.

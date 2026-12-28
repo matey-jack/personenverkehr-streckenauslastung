@@ -12,14 +12,14 @@ What it does is in [spec.md](spec.md), "Network viewer". The data and its pitfal
 The steps from the data to the drawing are pure functions, tested without a browser. Only the last one is Preact:
 
 1. **Load and decode** (`src/data/`): fetch both files, check `format` and `version`, turn columns into rows and flat runs
-   into objects. Then add what the files leave out: the number of sections at each node, and the route cores and routes
-   on each section.
+   into objects. Then add what the files leave out: the number of sections at each node, and the main route spans and
+   routes on each section.
 2. **Project** (`src/geo/`): kilometres, once on loading.
-3. **Select** (`src/network/`): from the selected hub stations to what is shown: the route cores stopping at one of them,
-   their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
+3. **Select** (`src/network/`): from the selected hub stations to what is shown: the main route spans stopping at one of
+   them, their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
    nodes (junctions, terminals and hub stations) and the path ends.
 4. **Lay out**: from that to pieces of line, one per section, each with its geometry.
-5. **Draw**: each piece once, however many route cores use it, with a wide invisible stroke on top as the hover target.
+5. **Draw**: each piece once, however many main route spans use it, with a wide invisible stroke on top as the hover target.
    Only the lines are scaled by an SVG transform (`vector-effect: non-scaling-stroke`). Nodes and labels are placed in
    pixels, so that they keep their size and overlaps can be computed.
 
@@ -29,10 +29,10 @@ Everything else is computed from these.
 Tests: `mini_gtfs` has only one line and no hub station, so the JSON written from it can't test the viewer. Instead:
 
 - a small network written by hand in TypeScript, with a junction, parallel lines, a hub station that is a stopping
-  station, a path end within a line, a route core without a path, two routes with the same short name, and a route core
-  reaching far beyond the distance on both sides of a hub station;
+  station, a path end within a line, a main route span without a path, two routes with the same short name, and a main
+  route span reaching far beyond the distance on both sides of a hub station;
 - checks on the two committed files: they decode, consecutive runs of a path meet, and each path starts and ends at the
-  ends of its route core. This also notices when the pipeline changes the format without the frontend.
+  ends of its route span. This also notices when the pipeline changes the format without the frontend.
 
 ## Increments
 
@@ -41,17 +41,17 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 or should we adapt the definition of how far the graph stretches to include all segments of all contained routes?
 
 also: 
-- the line Bebra to Kassel shows RE5 in the top part of its tooltip (route cores), but selecting RE5 doesn't 
-  highlight this line, not even as non-core stops.
+- the line Bebra to Kassel shows RE5 in the top part of its tooltip (main route spans), but selecting RE5 doesn't 
+  highlight this line, not even as the rest of its regular coverage.
 - the lines Meiningen–Eisenach and Eisfeld–Sonneberg aren't shown – is this because they were under construction during 
   the validity of the timetable data?
 
 ### Overly long routes
 
 - Cut the paths in step 3 of the design, and draw the arrows with their labels.
-- A hub station that adds no route core, but with which a cut path is drawn further, has to be clickable: extend
+- A hub station that adds no main route span, but with which a cut path is drawn further, has to be clickable: extend
   `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
-- Below the graph, the list of the route cores that were cut, with their abridged stop order.
+- Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
 selecting a hub station further north on it, it is drawn further.
@@ -61,9 +61,9 @@ After this, the viewer is complete, and the review of the warnings on the real d
 ### POSTPONE: straight mode
 
 - A toggle between the current drawing, with one piece per line section, and straight lines between the nodes: lines are
-  cut at each hub station and wherever a path of a shown route core starts, ends, turns or is cut. If two pieces connect
+  cut at each hub station and wherever a path of a shown main route span starts, ends, turns or is cut. If two pieces connect
   the same two points, they are bent apart.
-- A coverage that ends within a straight piece is drawn up to the matching fraction of its length.
+- A regular coverage that ends within a straight piece is drawn up to the matching fraction of its length.
 - TODO before implementing: probably we should keep all junctions or at least some junctions when doing this.
 
 Done when: the tooltip of a straight piece lists the routes of all its sections, and both lines between Bremerhaven-Wulsdorf

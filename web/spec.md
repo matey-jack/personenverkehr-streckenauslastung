@@ -5,7 +5,7 @@ The pages of the frontend. The aim, the architecture and the terms used here are
 # Network viewer
 
 An interactive page to validate the derived network: the user selects a set of hub stations, and the page shows the
-network of the regional route cores that are connected to them.
+network of the regional main route spans that are connected to them.
 
 Header:
  - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
@@ -15,9 +15,9 @@ Header:
 
 Main area:
 - The network is drawn as SVG using the station coordinates: the lines, or parts of them, used by the paths of the shown
-  route cores.
-- All junctions and terminals and hub stations on the shown lines are labeled nodes. A route core that ends at a 
-  stopping station just ends there, unlabeled: the graph shows the end, and the name of the route core includes its 
+  main route spans.
+- All junctions and terminals and hub stations on the shown lines are labeled nodes. A main route span that ends at
+  a stopping station just ends there, unlabeled: the graph shows the end, and the name of the route span includes its
   end stations. When there are too many labels close to each other, hubs of lower rank can be shown only while hovering 
   the node.
 - The drawing is fitted to all drawn stations (nodes, path ends and stops) whenever these change,
@@ -32,17 +32,17 @@ Main area:
 
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16). Routes with the same short name are told
-  apart by the end stations of their route cores. Clicking one highlights it, until it is clicked again, and dims the
-  rest: the paths of its route cores bold, the rest of its coverage thin. The route cores are drawn over the coverage,
-  which may miss one whose stop sequence the 10-date rule leaves out. The highlighted route may leave the shown network,
-  but the drawing is not fitted to it.
+  apart by the end stations of their main route spans. Clicking one highlights it, until it is clicked again, and dims
+  the rest: the paths of its main route spans bold, the rest of its regular coverage thin. The main route spans are drawn
+  over the regular coverage, which may miss a primary route span that isn't regular. The highlighted route may leave the
+  shown network, but the drawing is not fitted to it.
 
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
- - A hub station whose route cores are all shown already is drawn paler and can't be clicked: it would add nothing.
- - Hovering over a line section shows a tooltip with the route cores passing there and, below a separator, the other
-   routes with at least one trip passing there. (Trips left out by the 10-date rule do not count.) Names are listed once each;
+ - A hub station whose main route spans are all shown already is drawn paler and can't be clicked: it would add nothing.
+ - Hovering over a line section shows a tooltip with the main route spans passing there and, below a separator, the
+   other routes with this line section in their regular coverage. Names are listed once each;
    one that is on both sides of the separator is listed only above it.
  - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
 
@@ -52,15 +52,15 @@ European Sleeper and WESTbahn trains count as regional in the data, which stretc
 others also very wide. We should filter most of those in the pipeline, but just in case those heuristics fail, the
 frontend limits the graph to the surroundings of the selected hub stations:
 
-- The path of a route core is drawn only as far as its stations are within `MAX_HUB_DISTANCE_KM` of at least one selected
-  hub station, as the crow flies. This applies to all route cores, so long regional routes are cut as well.
+- The path of a main route span is drawn only as far as its stations are within `MAX_HUB_DISTANCE_KM` of at least one selected
+  hub station, as the crow flies. This applies to all main route spans, so long regional routes are cut as well.
 - Where a path is cut, an arrow starts at the last station within the distance. It points in the geographic direction of
-  the route core's last stop on that side (the destination) and is labeled with its name. Route cores cut at the same
+  the route span's last stop on that side (the destination) and is labeled with its name. Main route spans cut at the same
   station with the same destination share an arrow.
 - The arrows have a fixed length on the screen, and the drawing is fitted without the destinations.
-- The coverage of a highlighted route is cut at the same distance, but without arrows.
+- The regular coverage of a highlighted route is cut at the same distance, but without arrows.
 
-As a validation measure, the route cores that have been cut are listed by name and abridged stop order below the graph.
+As a validation measure, the main route spans that have been cut are listed by name and abridged stop order below the graph.
 The abridged stop order is the first and last stop as well as any intermediate stops that are hubs in the graph. (If it
 doesn't stop at a hub, list all stations on the graph where it passes). List those stations in order of the route.
 
@@ -96,10 +96,10 @@ from that might change the following spec.
 
 Graphical timetable for lines between two major stations. Those will include all passenger trains which pass there, even
 if they don't stop on any station on the line. (Although we'll add the latter only in a later version.) For simplicity,
-start and end of the timetable are chosen by selecting a route core, so the timetable will follow the path of the route
-core's trips through the network graph. If the trip is more than three hours, we stop at the last junction or junction
+start and end of the timetable are chosen by selecting a main route span, so the timetable will follow the path of the
+route span's trips through the network graph. If the trip is more than three hours, we stop at the last junction or junction
 station that fits in the three-hour window and add UI for paging. This should then advance by approximately 90 minutes
-by starting the display with the last junction (station) of the route core's first 90 minutes.
+by starting the display with the last junction (station) of the route span's first 90 minutes.
 
 Standard German timetable pattern: stations on the horizontal axis; time on the vertical passing from top down.
 On double-tracked lines we only show trains in one direction (buttons to select the direction), whereas for

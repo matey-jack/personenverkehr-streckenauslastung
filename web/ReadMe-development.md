@@ -12,15 +12,15 @@ described only in the KDoc of the classes that write them; the TypeScript types 
 | File | Format | What it has |
 |---|---|---|
 | [network.json](../pipeline/data/network/network.json) | KDoc of `NetworkFile` in [Network.kt](../pipeline/src/main/kotlin/streckenauslastung/Network.kt) | nodes with coordinates, lines with the travel times of their sections |
-| [services.json](../pipeline/data/network/services.json) | KDoc of `ServicesFile` in [Services.kt](../pipeline/src/main/kotlin/streckenauslastung/Services.kt) | routes with their coverage, route cores with their paths, regional hub stations |
+| [services.json](../pipeline/data/network/services.json) | KDoc of `ServicesFile` in [Services.kt](../pipeline/src/main/kotlin/streckenauslastung/Services.kt) | routes with their regular coverage, main route spans with their paths, regional hub stations |
 
 Where the content comes from:
 
-- Terms (line, junction, route core, …): [../spec.md](../spec.md), "Data Model and Term Definitions".
-- Line sections, the 10-date rule, paths and coverage: [../pipeline/spec.md](../pipeline/spec.md), "Derivation from
+- Terms (line, junction, main route span, regular coverage, …): [../spec.md](../spec.md), "Data Model and Term Definitions".
+- Line sections, the 10-date rule and paths: [../pipeline/spec.md](../pipeline/spec.md), "Derivation from
   regional train data only" and "Finding the path of a trip".
-- Hub stations, their rank, and when a route core is "connected" to a station: [../pipeline/spec.md](../pipeline/spec.md),
-  "Ideas on meaningfully grouping the Routes (via their route cores)".
+- Hub stations, their rank, and when a main route span is "connected" to a station:
+  [../pipeline/spec.md](../pipeline/spec.md), "Ideas on meaningfully grouping the Routes (via their main route spans)".
 - Known oddities: [../pipeline/gtfs_findings.md](../pipeline/gtfs_findings.md), and for the derived network
   [network_warnings.csv](../pipeline/data/reports/network_warnings.csv).
 
@@ -28,18 +28,18 @@ To write the files again, run `./gradlew network` in `pipeline/`.
 
 ## Things to watch out for in the data
 
-- A path or coverage is a flat list of numbers, three per run: line, from, to. The numbers are *positions on the line*,
+- A path or regular coverage is a flat list of numbers, three per run: line, from, to. The numbers are *positions on the line*,
   not node indexes. In a path, `from > to` is normal.
-- The coverage of a route is one range per line, from the lowest to the highest position used. A gap within a line is
+- The regular coverage of a route is one range per line, from the lowest to the highest position used. A gap within a line is
   not visible in it.
-- `path` can be null, and `stops` can contain null. Few route cores are affected, so this is easy to miss when testing.
-- A route core can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
+- `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing.
+- A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
 - A path can use the same section twice (see "reversal" in the warnings).
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
 - Neither names of nodes nor short names of routes are unique. Use the index as the key.
-- The suffix of a route core is `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
+- The suffix of a main route span is `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
 
 ## How much data there is
@@ -51,12 +51,12 @@ Measured on the files of 2026-12-26, to judge what needs optimizing:
 | Size of `network.json` / `services.json` | 480 / 214 kB, gzipped 151 / 55 kB |
 | Nodes | 6448: 746 junctions, 277 terminals, 5425 stopping stations; all have coordinates |
 | Lines / line sections | 1407 / 6832 |
-| Routes / route cores | 836 / 1104; one route core has no path |
+| Routes / main route spans | 836 / 1104; one main route span has no path |
 | Regional hub stations | 433, of which 91 are stopping stations |
 | Short names shared by several routes | 159; the most frequent, S6, by 16 routes |
 | Pairs of nodes connected by two lines | 11; there are no loops |
-| Route cores passing a hub station without stopping | 85 |
-| Route cores / routes on one section | at most 38 / 42, median 2 / 2 |
+| Main route spans passing a hub station without stopping | 85 |
+| Main route spans / routes on one section | at most 38 / 42, median 2 / 2 |
 | One hub station selected: line sections shown | median 59, at most 441 (Frankfurt (Main) Hbf) |
 | One hub station selected: junctions, terminals and hub stations to label | median 16, at most 104 (Frankfurt (Main) Hbf) |
 | One hub station selected: longer side of the drawing | median 131 km, at most 360 km (Hof Hbf) |
