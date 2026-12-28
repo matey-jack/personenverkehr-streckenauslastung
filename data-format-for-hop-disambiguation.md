@@ -13,6 +13,14 @@ An ambiguous hop contains data on the hop itself and the subsuming hop chain fro
 
 The resolution is either to derive a seperate line section for the hop or to consider its trip to pass through the stated hop chain. It should be enough to state only one of the intermediate stops to identify the hop chain to use. If the hop chain passes through a hub station or junction, we name that.
 
+## Behavior notes
+
+When a trip includes a hop that has both a direct line section (maybe added because of another trip which does that 
+same hop faster) and another path passing several stops, it might still pass via the indirect route.
+This needs to be recorded on the trip somehow, so it can be shown correctly in the network graph now and timetables 
+later.
+
+
 ## Output Files
 
 Filename: found-ambiguities.csv
