@@ -29,11 +29,10 @@ internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
 
 /**
  * The agencies whose trains have a regional route type, but are no regional trains (see pipeline/spec.md,
- * "Derivation from regional train data only"). The `specialRoutes` step helps to keep this list up to date.
+ * "Derivation from regional train data only"): the [longDistanceAgencies] and others. The `specialRoutes` step helps
+ * to keep these lists up to date.
  */
-internal val agenciesNotRegional = setOf(
-    "European Sleeper",
-    "WESTbahn",
+internal val agenciesNotRegional = longDistanceAgencies + setOf(
     "Nebenbahn Gaildorf-Untergröningen", // steam specials, one of them Schorndorf – Erfurt
 )
 
@@ -353,9 +352,6 @@ private fun lineWarnings(lines: List<NetLine>): List<NetworkWarning> {
 /** The name and coordinates of a station; the coordinates are null if the data has none. */
 internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
 
-/** The short name (after `routeNameFixes`), route type and agency name of a route. */
-internal class RouteInfo(val shortName: String, val type: Int, val agency: String?)
-
 /** The regional trips, routes and the stations of the rail data, and the number of [untimed] trips left out. */
 internal class RegionalInput(
     val trips: List<LoadedTrip>,
@@ -388,49 +384,39 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
                 WHERE '1' IN (monday::VARCHAR, tuesday::VARCHAR, wednesday::VARCHAR, thursday::VARCHAR,
                               friday::VARCHAR, saturday::VARCHAR, sunday::VARCHAR)
             ), stops AS (
-                SELECT st.trip_id,
-                       list(so.station_id ORDER BY st.stop_sequence) AS stations,
-                       list(st.arrival_secs ORDER BY st.stop_sequence) AS arrivals,
-                       list(st.departure_secs ORDER BY st.stop_sequence) AS departures
-                FROM ${p("stop_times")} st JOIN station_of so USING (stop_id)
-                GROUP BY st.trip_id
+                SELECT trip_id,
+                       list(station_id ORDER BY pos) AS stations,
+                       list(arrival_secs ORDER BY pos) AS arrivals,
+                       list(departure_secs ORDER BY pos) AS departures
+                FROM trip_stops GROUP BY trip_id
             )
             SELECT t.route_id, s.stations, s.arrivals, s.departures, sd.num_days,
                    w.service_id IS NOT NULL AS weekly, sd.dates
             FROM ${p("trips")} t
             JOIN stops s USING (trip_id)
             JOIN service_days sd USING (service_id)
-            JOIN ${p("routes")} r USING (route_id)
-            LEFT JOIN ${p("agency")} ag USING (agency_id)
+            JOIN rail_routes r USING (route_id)
             LEFT JOIN weekly w USING (service_id)
             WHERE r.route_type IN (${regionalRouteTypes.joinToString()})
-              AND (coalesce(ag.agency_name, '') IN ($excluded)) IS NOT TRUE
+              AND (coalesce(r.agency_name, '') IN ($excluded)) IS NOT TRUE
             ORDER BY t.route_id, t.trip_id
         """) { rs ->
-            val all = (rs.getArray(2).array as Array<*>).map { it.toString() }
             val arrivals = secsList(rs.getArray(3))
             val departures = secsList(rs.getArray(4))
             if (arrivals == null || departures == null) {
                 untimed++
                 return@forEachRow
             }
-            // Two stops in a row at the same station are one stop, from the first arrival to the last departure.
-            val firsts = all.indices.filter { it == 0 || all[it] != all[it - 1] }
-            val lasts = all.indices.filter { it == all.lastIndex || all[it] != all[it + 1] }
             trips += LoadedTrip(
                 rs.getString(1),
-                firsts.map { all[it] },
-                TimedTrip(firsts.map { arrivals[it] }, lasts.map { departures[it] }, rs.getLong(5)),
+                (rs.getArray(2).array as Array<*>).map { it.toString() },
+                TimedTrip(arrivals, departures, rs.getLong(5)),
                 rs.getBoolean(6),
                 rs.getDates(7),
             )
         }
-        db.forEachRow("""
-            SELECT r.route_id, r.route_short_name, r.route_type, ag.agency_name
-            FROM ${p("routes")} r LEFT JOIN ${p("agency")} ag USING (agency_id)
-        """) { rs ->
-            val id = rs.getString(1)
-            routes[id] = RouteInfo(routeNameFixes[id] ?: rs.getString(2) ?: "", rs.getInt(3), rs.getString(4))
+        db.forEachRow("SELECT route_id, short_name, route_type, agency_name FROM rail_routes") { rs ->
+            routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", rs.getInt(3), rs.getString(4))
         }
         // The coordinates of a station are those of its own stop or, if the data has none, the mean of its parts.
         db.forEachRow("""

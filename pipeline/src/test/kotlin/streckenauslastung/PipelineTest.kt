@@ -121,9 +121,10 @@ class PipelineTest {
         assertContains(page, "1 touching no hub station")
         assertContains(
             page,
-            "<td class=\"name\">RE1</td><td class=\"type\">Regional <small>106</small></td>" +
+            "<td class=\"name\" data-tooltip=\"DB Regio\">RE1</td><td class=\"type\">Regional <small>106</small></td>" +
                 "<td>Aheim Hbf</td><td>–</td><td>Cstadt</td>" +
-                "<td class=\"stops\" title=\"Aheim Hbf\nBdorf\nCstadt\"><small>0 / 1 / 1 stops between</small></td>" +
+                "<td class=\"stops\" data-tooltip=\"Aheim Hbf\nBdorf\nCstadt\">" +
+                "<small>0 / 1 / 1 stops between</small></td>" +
                 "<td class=\"time\"><small>20 min</small></td>",
         )
     }
@@ -143,8 +144,8 @@ class PipelineTest {
         assertEquals(listOf("A", "B", "C"), stations.map { it.id })
         val aheim = stations.first()
         assertEquals("Aheim Hbf", aheim.name)
-        assertEquals(listOf("RE1"), aheim.regionalRoutes)
-        assertEquals(emptyList(), aheim.longDistanceRoutes)
+        assertEquals(listOf("RE1" to "DB Regio"), aheim.regionalRoutes.map { it.shortName to it.agency })
+        assertEquals(0, aheim.longDistanceRoutes.size)
         assertEquals(0, aheim.longDistanceTripDays)
 
         val out = tmp.resolve("long-distance_stations.html")
@@ -154,8 +155,13 @@ class PipelineTest {
 
     @Test
     fun `longDistanceStations lists the stations with the most long-distance trip-days`() {
-        fun station(id: String, tripDays: Long, longDistance: List<String>, regional: List<String>) =
-            RailStation(id, "Station $id", tripDays, longDistance, regional)
+        fun station(id: String, tripDays: Long, longDistance: List<String>, regional: List<String>) = RailStation(
+            id,
+            "Station $id",
+            tripDays,
+            longDistance.map { RouteInfo(it, 101, "DB Fernverkehr") },
+            regional.map { RouteInfo(it, 106, if (it == "S1") "S-Bahn" else "DB Regio") },
+        )
         val stations = listOf(
             station("mixed", 50, listOf("ICE 1"), listOf("RE3", "RE3", "S1")),
             station("regional", 0, emptyList(), listOf("RE2")),
@@ -170,8 +176,55 @@ class PipelineTest {
             page,
             "<tr><td class=\"number\">2</td>" +
                 "<td class=\"name\">Station mixed <small>mixed</small></td><td class=\"number\">50</td>" +
-                "<td class=\"number routes\" title=\"ICE 1\">1</td>" +
-                "<td class=\"number routes\" title=\"RE3, S1\">3</td></tr>",
+                "<td class=\"number routes\" data-tooltip=\"DB Fernverkehr: ICE 1\">1</td>" +
+                "<td class=\"number routes\" data-tooltip=\"DB Regio: RE3\nS-Bahn: S1\">3</td></tr>",
+        )
+    }
+
+    /** The rail data of the test data set after replacing [old] by [new] in the GTFS table [table]. */
+    private fun railWith(tmp: Path, table: String, old: String, new: String): Path {
+        val source = Files.createDirectories(tmp.resolve("gtfs"))
+        for (file in gtfs.listDirectoryEntries()) Files.copy(file, source.resolve(file.name))
+        // Git may have checked out the files with CRLF, which must not be mixed with the LF of [new].
+        source.resolve("$table.txt").let { it.writeText(it.readText().replace("\r\n", "\n").replace(old, new)) }
+        return tmp.resolve("rail").also { filterRail(source, it) }
+    }
+
+    @Test
+    fun `several stops in a row at the same station are one in all steps`(@TempDir tmp: Path) {
+        // T1 stops at both platforms of Aheim before going on.
+        val rail = railWith(
+            tmp,
+            "stop_times",
+            "T1,23:50:00,23:50:00,A:1,1",
+            "T1,23:40:00,23:41:00,A:2,0\nT1,23:50:00,23:50:00,A:1,1",
+        )
+        val span = loadRoutes(rail).routes.single().mainSpans.single()
+        assertEquals(listOf("A", "B", "C"), span.stationIds)
+        assertEquals(1L, span.intermediateStops.max)
+        // Counted from leaving Aheim, not from its first platform.
+        assertEquals(20 * 60L, span.travelSecs.max)
+        val regional = loadRegionalTrips(rail).trips.map { it.stations }
+        assertEquals(setOf(listOf("A", "B", "C"), listOf("C", "A")), regional.toSet())
+    }
+
+    @Test
+    fun `the trains of long-distance agencies count as long-distance whatever their route type`(@TempDir tmp: Path) {
+        assertEquals(
+            listOf(true, true, false, true, false),
+            listOf(101 to null, 103 to "SBB", 106 to "DB Regio", 106 to "WESTbahn", 106 to null)
+                .map { (type, agency) -> isLongDistance(type, agency) },
+        )
+        val rail = railWith(tmp, "agency", "DB Regio", "WESTbahn")
+        val aheim = loadRailStations(rail).first()
+        assertEquals(listOf("RE1"), aheim.longDistanceRoutes.map { it.shortName })
+        assertEquals(0, aheim.regionalRoutes.size)
+        assertEquals("WESTbahn", loadRoutes(rail).routes.single().agency)
+        // Four regular trips are enough for a main route span.
+        val groups = listOf(group("AB", 100, weeks(7, trips = 20)), group("AC", 28, weeks(7, trips = 4)))
+        assertEquals(
+            listOf(1, 2),
+            listOf("DB Regio", "WESTbahn").map { Route("R", "RE1", 106, groups, emptyMap(), it).mainSpans.size },
         )
     }
 

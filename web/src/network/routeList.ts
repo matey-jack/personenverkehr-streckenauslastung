@@ -5,6 +5,7 @@ import { compareNames } from './names.ts'
 export interface ListedRoute {
   route: number
   shortName: string
+  agency: string | null
   /** The end stations of each of its route spans, if another listed route has the same short name; otherwise empty. */
   ends: string[]
 }
@@ -21,8 +22,8 @@ export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shown
     })
   return shownRoutes
     .map((route) => {
-      const { shortName } = routes[route]
-      return { route, shortName, ends: isUnique(shortName) ? [] : endsOf(route) }
+      const { shortName, agency } = routes[route]
+      return { route, shortName, agency, ends: isUnique(shortName) ? [] : endsOf(route) }
     })
     .sort((a, b) => compareNames(a.shortName, b.shortName) || compareNames(a.ends.join(), b.ends.join()))
 }

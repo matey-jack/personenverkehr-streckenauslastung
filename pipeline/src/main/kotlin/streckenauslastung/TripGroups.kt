@@ -62,7 +62,7 @@ private val stationNameFixes = mapOf(
 )
 
 /** Short names given to routes by route_id, in place of those in the data (see pipeline/gtfs_findings.md, "Route names"). */
-internal val routeNameFixes = mapOf(
+private val routeNameFixes = mapOf(
     "7149172_106" to "RE21", // RB21 of Erfurter Bahn Express, Erfurt – Gera
 )
 
@@ -93,14 +93,38 @@ private val stationParts = mapOf(
 private fun normalizedName(stopName: String) =
     """regexp_replace(regexp_replace(regexp_replace($stopName, '^S(\+U)? ', ''), 'Hauptbahnhof', 'Hbf', 'g'), ', Hbf', ' Hbf', 'g')"""
 
+/** The short name (after `routeNameFixes`), route type and agency name of a route. */
+internal class RouteInfo(val shortName: String, val type: Int, val agency: String?) {
+    val isLongDistance get() = isLongDistance(type, agency)
+}
+
+/** The route types of long-distance routes (see spec.md, "Timetable terms"). */
+internal val longDistanceRouteTypes = 101..103
+
+/** The agencies whose trains are long-distance ones, although they have a regional route type. */
+internal val longDistanceAgencies = setOf("European Sleeper", "WESTbahn")
+
+/** Whether a route is a long-distance one (see spec.md, "Timetable terms"). */
+internal fun isLongDistance(type: Int, agency: String?) =
+    type in longDistanceRouteTypes || agency in longDistanceAgencies
+
 /**
+ * The data pre-processing that all steps share (see pipeline/spec.md, "Data pre-processing").
+ *
  * Creates the table `trip_groups` with the columns of the trip groups CSV plus
  *  - `station_ids`: the list of station IDs behind the `stations` names;
  *  - `num_trip_days`: the trips of the group, each counted once per day it runs;
  *  - `trip_travel_secs`, `trip_days`: for each trip of the group, the seconds from its first
  *    departure to its last arrival and the number of days it runs;
  *  - `trip_dates`: the dates on which the trips run, each date once per trip running on it;
- * and the tables `station_names` (station_id, station_name) and `service_days` (service_id, num_days, dates).
+ * and the tables
+ *  - `station_of`: the `station_id` of each `stop_id`;
+ *  - `station_names` (station_id, station_name);
+ *  - `rail_routes` (route_id, short_name, route_type, agency_name);
+ *  - `trip_stops` (trip_id, pos, station_id, arrival_secs, departure_secs): the stops of each trip in the order of
+ *    `pos`. Several stops in a row at the same station are one, from the first arrival to the last departure;
+ *  - `service_days` (service_id, num_days, dates).
+ *
  * Trips running on fewer than [minDays] days are left out.
  */
 fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
@@ -126,13 +150,35 @@ fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
         FROM station_of LEFT JOIN (VALUES $fixedNames) fixed(own_id, fixed_name) USING (own_id)
         GROUP BY own_id
     """)
+    val fixedRouteNames = routeNameFixes.entries.joinToString { (id, name) -> "('$id', '$name')" }
+    db.exec("""
+        CREATE TABLE rail_routes AS
+        SELECT r.route_id, coalesce(fixed.short_name, r.route_short_name) AS short_name, r.route_type, ag.agency_name
+        FROM ${p("routes")} r
+        LEFT JOIN (VALUES $fixedRouteNames) fixed(route_id, short_name) USING (route_id)
+        LEFT JOIN ${p("agency")} ag USING (agency_id)
+    """)
+    db.exec("""
+        CREATE TABLE trip_stops AS
+        WITH stops AS (
+            SELECT st.trip_id, st.stop_sequence, so.station_id, st.arrival_secs, st.departure_secs,
+                   lag(so.station_id) OVER (PARTITION BY st.trip_id ORDER BY st.stop_sequence) AS previous_id
+            FROM ${p("stop_times")} st JOIN station_of so USING (stop_id)
+        ), numbered AS (
+            SELECT *, count(*) FILTER (station_id IS DISTINCT FROM previous_id)
+                          OVER (PARTITION BY trip_id ORDER BY stop_sequence) AS pos
+            FROM stops
+        )
+        SELECT trip_id, pos, any_value(station_id) AS station_id,
+               first(arrival_secs ORDER BY stop_sequence) AS arrival_secs,
+               last(departure_secs ORDER BY stop_sequence) AS departure_secs
+        FROM numbered GROUP BY trip_id, pos
+    """)
     db.exec("""
         CREATE TABLE trip_seq AS
-        SELECT st.trip_id,
-               list(so.station_id ORDER BY st.stop_sequence) AS stations,
-               max(st.arrival_secs) - min(st.departure_secs) AS travel_secs
-        FROM ${p("stop_times")} st JOIN station_of so USING (stop_id)
-        GROUP BY st.trip_id
+        SELECT trip_id, list(station_id ORDER BY pos) AS stations,
+               max(arrival_secs) - min(departure_secs) AS travel_secs
+        FROM trip_stops GROUP BY trip_id
     """)
     // The days a service runs: its weekdays between start_date and end_date, minus the removed
     // dates (exception_type 2), plus the added ones (exception_type 1).
@@ -183,10 +229,9 @@ fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
         FROM u JOIN station_names s USING (station_id)
         GROUP BY u.gid
     """)
-    val fixedRouteNames = routeNameFixes.entries.joinToString { (id, name) -> "('$id', '$name')" }
     db.exec("""
         CREATE TABLE trip_groups AS
-        SELECT g.route_id, coalesce(fixed.short_name, r.route_short_name) AS route_short_name, r.route_type,
+        SELECT g.route_id, r.short_name AS route_short_name, r.route_type,
                row_number() OVER (
                    PARTITION BY g.route_id
                    -- name and id tie-breakers make group_no deterministic (e.g. both directions of a line)
@@ -197,8 +242,7 @@ fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
                n.first_station, n.last_station, n.stations,
                g.stations AS station_ids, g.num_trip_days, g.trip_travel_secs, g.trip_days, g.trip_dates
         FROM groups g
-        JOIN ${p("routes")} r USING (route_id)
-        LEFT JOIN (VALUES $fixedRouteNames) fixed(route_id, short_name) USING (route_id)
+        JOIN rail_routes r USING (route_id)
         JOIN group_names n USING (gid)
     """)
 }

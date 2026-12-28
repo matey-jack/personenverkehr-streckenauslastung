@@ -12,4 +12,3 @@ td, th { padding: 2px 1.5em 2px 0.3em; }
 tr:hover { background: #fc03; }
 td.name { font-weight: 600; }
 td.number, th.number { text-align: right; }
-td.routes { cursor: help; }

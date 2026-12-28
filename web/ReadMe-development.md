@@ -34,6 +34,8 @@ To write the files again, run `./gradlew network` in `pipeline/`.
   part of the path of a main route span: a primary route span need not be regular.
 - `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing. A route
   with neither a path nor regular coverage is listed, but nothing of it can be drawn.
+- A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
+  [../pipeline/spec.md](../pipeline/spec.md), "Data pre-processing"). It is never listed, only its regular coverage counts.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
 - A path can use the same section twice (see "reversal" in the warnings).
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
@@ -49,15 +51,15 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 
 | | |
 |---|---|
-| Size of `network.json` / `services.json` | 481 / 242 kB, gzipped 151 / 59 kB |
+| Size of `network.json` / `services.json` | 481 / 240 kB, gzipped 151 / 59 kB |
 | Nodes | 6458: 751 junctions, 279 terminals, 5428 stopping stations; all have coordinates |
 | Lines / line sections | 1413 / 6841 |
-| Routes / main route spans | 886 / 1332; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither |
+| Routes / main route spans | 886 / 1313; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither; 18 routes have no main route span |
 | Regional hub stations | 471, of which 99 are stopping stations |
 | Short names shared by several routes | 163; the most frequent, S6, by 17 routes |
 | Pairs of nodes connected by two lines | 12; there are no loops |
-| Main route spans passing a hub station without stopping | 126 |
-| Main route spans / routes on one section | at most 57 / 40, median 2 / 2 |
+| Main route spans passing a hub station without stopping | 122 |
+| Main route spans / routes on one section | at most 55 / 40, median 2 / 2 |
 | One hub station selected: line sections shown | median 60, at most 417 (Frankfurt (Main) Hbf) |
 | One hub station selected: junctions, terminals and hub stations to label | median 17, at most 102 (Karlsruhe Hbf) |
 | One hub station selected: longer side of the drawing | median 127 km, at most 361 km (Hof Hbf) |

@@ -35,6 +35,7 @@ Sidebar:
   apart by the end stations of their main route spans. Clicking one highlights it, until it is clicked again, and dims
   the rest: the paths of its main route spans bold, the rest of its regular coverage thin. The main route spans are drawn
   over the regular coverage, which may miss a primary route span that isn't regular.
+  For validation, a tooltip shows the agency of the route.
 
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 

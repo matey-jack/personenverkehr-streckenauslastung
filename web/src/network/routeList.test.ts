@@ -7,14 +7,14 @@ const network = decode(networkFile, servicesFile)
 
 test('lists each route once, and tells those with the same short name apart by the ends of all their route spans', () => {
   expect(listRoutes(network, [0, 1, 2, 3])).toEqual([
-    { route: 1, shortName: 'RB2', ends: ['Feld – Hubstadt', 'Dorf – Kreuz'] },
-    { route: 2, shortName: 'RB2', ends: ['Gabel – Kreuz'] },
-    { route: 0, shortName: 'RE1', ends: [] },
+    { route: 1, shortName: 'RB2', agency: 'Nordbahn', ends: ['Feld – Hubstadt', 'Dorf – Kreuz'] },
+    { route: 2, shortName: 'RB2', agency: 'Südbahn', ends: ['Gabel – Kreuz'] },
+    { route: 0, shortName: 'RE1', agency: 'Fernbahn', ends: [] },
   ])
 })
 
 test('only listed routes count as having the same short name', () => {
-  expect(listRoutes(network, [3])).toEqual([{ route: 2, shortName: 'RB2', ends: [] }])
+  expect(listRoutes(network, [3])).toEqual([{ route: 2, shortName: 'RB2', agency: 'Südbahn', ends: [] }])
 })
 
 test('sorts the numbers in the names by value', () => {

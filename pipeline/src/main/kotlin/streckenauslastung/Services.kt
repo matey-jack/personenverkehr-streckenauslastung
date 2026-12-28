@@ -127,7 +127,7 @@ internal fun deriveServices(
     val routes = ArrayList<ServiceRoute>()
     val gtfsRoutes = ArrayList<Route>()
     val spans = ArrayList<ServiceSpan>()
-    for ((index, id) in routeIds.withIndex()) {
+    for (id in routeIds) {
         val info = input.routes.getValue(id)
         routes += ServiceRoute(id, info, regularCoverage(usage.getValue(id)))
         val groups = tripsByRoute.getValue(id).groupBy { it.stations }.map { (stations, trips) ->
@@ -137,14 +137,15 @@ internal fun deriveServices(
             }
             TripGroup(stations, trips.sumOf { it.times.days }, tripsOn(trips), travelSecs)
         }
-        val route = Route(id, info.shortName, info.type, groups, stationNames)
-        gtfsRoutes += route
-        val hopsOfRoute = routeHops.getValue(id)
-        for (span in route.mainSpans) {
-            val (path, connected) = pathOf(span.stationIds, unwarned = emptySet()) { hopsOfRoute.getValue(it).median() }
-            val suffix = span.shortName.removePrefix(info.shortName).ifEmpty { null }
-            spans += ServiceSpan(index, suffix, span.tripDays, span.stationIds, path.takeIf { connected })
-        }
+        gtfsRoutes += Route(id, info.shortName, info.type, groups, stationNames, info.agency)
+    }
+    val indexOf = routeIds.withIndex().associate { (index, id) -> id to index }
+    for ((route, span) in listedSpans(gtfsRoutes)) {
+        val hopsOfRoute = routeHops.getValue(route.id)
+        val (path, connected) = pathOf(span.stationIds, unwarned = emptySet()) { hopsOfRoute.getValue(it).median() }
+        val suffix = span.shortName.removePrefix(route.shortName).ifEmpty { null }
+        spans +=
+            ServiceSpan(indexOf.getValue(route.id), suffix, span.tripDays, span.stationIds, path.takeIf { connected })
     }
     val hubs = hubOverview(listedRoutes(gtfsRoutes), stationNames).hubs
     return Services(routes, spans, hubs, warnings.values.toList(), outcomes.mapValues { it.value.size })
@@ -210,7 +211,8 @@ internal class ServiceHubs(val node: List<Int>, val rank: List<Int>)
  *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
  *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
  *   regularly used sections.
- * - [mainRouteSpans]: each main route span of these routes (see spec.md, "Timetable terms"): the index of its
+ * - [mainRouteSpans]: the main route spans of these routes (see spec.md, "Timetable terms"), without those that
+ *   `listedSpans` in `HubStations.kt` leaves out as duplicates, so a route can have none: the index of its
  *   route, its suffix (null if it is the only one), its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).
  * - [hubs]: the regional hub stations (see pipeline/spec.md) that are nodes, in hub order, with their rank.

@@ -1,5 +1,6 @@
 package streckenauslastung
 
+import kotlinx.html.CommonAttributeGroupFacade
 import kotlinx.html.FlowContent
 import kotlinx.html.FlowOrPhrasingContent
 import kotlinx.html.InputType
@@ -46,6 +47,7 @@ internal data class ListedRoute(
     val intermediateStops: Distribution = Distribution(emptyMap()),
     val travelSecs: Distribution = Distribution(emptyMap()),
     val isRegular: Boolean = true,
+    val agency: String? = null,
 ) {
     val ends = setOf(stationIds.first(), stationIds.last())
 
@@ -121,13 +123,13 @@ internal fun hubOverview(routes: List<ListedRoute>, stationNames: Map<String, St
 }
 
 /**
- * The main route spans to list, in the order of [routes]. Of those with
+ * The main route spans to show, each with its route, in the order of [routes]. Of those with
  * the same route type, short name and ends, only the one with the most trip days is listed. Their short names are
  * compared without the suffix, because it depends on how many main route spans each route has.
  *
- * This is the only place that decides which route spans the page shows.
+ * This is the only place that decides which route spans the hub stations page and the frontend show.
  */
-internal fun listedRoutes(routes: List<Route>): List<ListedRoute> {
+internal fun listedSpans(routes: List<Route>): List<Pair<Route, RouteSpan>> {
     val spans = routes.flatMap { route -> route.mainSpans.map { route to it } }
     val listed = spans
         .groupBy { (route, span) ->
@@ -136,17 +138,21 @@ internal fun listedRoutes(routes: List<Route>): List<ListedRoute> {
         .values
         .map { same -> same.maxBy { (_, span) -> span.tripDays } }
         .toSet()
-    return spans.filter { it in listed }.map { (route, span) ->
-        ListedRoute(
-            route.id,
-            span.shortName,
-            route.type,
-            span.stationIds,
-            span.intermediateStops,
-            span.travelSecs,
-            span.isRegular,
-        )
-    }
+    return spans.filter { it in listed }
+}
+
+/** The [listedSpans] of [routes] as they are listed on the page. */
+internal fun listedRoutes(routes: List<Route>): List<ListedRoute> = listedSpans(routes).map { (route, span) ->
+    ListedRoute(
+        route.id,
+        span.shortName,
+        route.type,
+        span.stationIds,
+        span.intermediateStops,
+        span.travelSecs,
+        span.isRegular,
+        route.agency,
+    )
 }
 
 /** Names of the route types occurring in the German data, see `pipeline/Extended GTFS Route Types.md`. */
@@ -174,6 +180,16 @@ private fun minMedianMax(values: Distribution, format: (Long) -> String): String
 
 internal fun resource(name: String) = ListedRoute::class.java.getResource(name)!!.readText()
 
+/**
+ * Text shown while hovering over the element, without the delay of a `title`. The page needs the style and script
+ * `tooltip.css` and `tooltip.js`.
+ */
+internal var CommonAttributeGroupFacade.tooltip: String
+    get() = attributes["data-tooltip"].orEmpty()
+    set(text) {
+        attributes["data-tooltip"] = text
+    }
+
 /** Renders the overview as a self-contained HTML page; its style and script are in `src/main/resources`. */
 internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, String>): String {
     val anchors = overview.hubs.withIndex().associate { (i, hub) -> hub.stationId to "hub${i + 1}" }
@@ -190,6 +206,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
         for (route in routes) {
             tr {
                 td("name") {
+                    route.agency?.let { tooltip = it }
                     +route.shortName
                     if (!route.isRegular) {
                         +" "
@@ -204,7 +221,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                 td { +"–" }
                 td { station(route.stationIds.last(), hubId) }
                 td("stops") {
-                    title = route.stationIds.joinToString("\n") { stationNames.getValue(it) }
+                    tooltip = route.stationIds.joinToString("\n") { stationNames.getValue(it) }
                     val stops = minMedianMax(route.intermediateStops, Long::toString) ?: "?"
                     small { +(if (stops == "1") "1 stop between" else "$stops stops between") }
                 }
@@ -220,7 +237,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
         head {
             meta(charset = "utf-8")
             title("Hub stations and their routes")
-            style { unsafe { raw(resource("hub_stations.css")) } }
+            style { unsafe { raw(resource("hub_stations.css") + resource("tooltip.css")) } }
         }
         body {
             nav {
@@ -248,7 +265,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                 p {
                     +"The stops between the ends and the travel times of a route are given as min / median / max "
                     +"over its trips between both ends, counted in trip days. "
-                    +"Hovering over the stops shows the typical stop sequence. "
+                    +"Hovering over the stops shows the typical stop sequence, over the name of a route its agency. "
                     +"A route is irregular if it has no trip on the same weekday in at least "
                     +"$REGULAR_WEEKS weeks."
                 }
@@ -278,7 +295,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                     routeTable(overview.isolated)
                 }
             }
-            script { unsafe { raw(resource("hub_stations.js")) } }
+            script { unsafe { raw(resource("hub_stations.js") + resource("tooltip.js")) } }
         }
     }
     return "<!DOCTYPE html>\n$page"

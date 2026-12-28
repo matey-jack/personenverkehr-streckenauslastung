@@ -313,6 +313,12 @@ button {
   pointer-events: none;
 }
 
+/* Beside the sidebar, which would cut it off if it were not fixed to the window. */
+.tooltip.agency {
+  position: fixed;
+  z-index: 1;
+}
+
 .tooltip ul {
   display: flex;
   flex-wrap: wrap;

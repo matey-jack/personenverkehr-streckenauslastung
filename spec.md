@@ -91,6 +91,9 @@ Route and trip are defined as in GTFS:
   sections that its trips use on the same weekday in at least 5 of the 7 weeks of our data. This doesn't have to be the
   same trip each week, because the data often splits one train into several trips that run on a few days each.
 
+A **long-distance route** has a route type from 101 to 103, or its agency is one of `longDistanceAgencies` in the
+pipeline: agencies whose long-distance trains have a regional route type in the data.
+
 In order to visualize routes and use them as part of timetables, we group their trips by their end points:
 
 - A **route span** is the set of all trips of a route with the same two end points, in either direction.
@@ -99,7 +102,7 @@ In order to visualize routes and use them as part of timetables, we group their 
 - The **primary route span** of a route is its regular route span with the most trip days. If the route has no regular
   route span, it is the route span with the most trip days.
 - The **main route spans** of a route are its primary route span and all its route spans with at least 8 trips on the same
-  weekday in at least 5 of the 7 weeks, counting both directions together. For long-distance routes (types 101 to 103),
+  weekday in at least 5 of the 7 weeks, counting both directions together. For long-distance routes,
   4 trips are enough (provisional).
 
 The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span

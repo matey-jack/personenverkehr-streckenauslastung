@@ -16,10 +16,8 @@ internal const val REGULAR_WEEKS = 5
  */
 internal const val MIN_MAIN_TRIPS = 8
 
-/** The same as [MIN_MAIN_TRIPS] for the [longDistanceRouteTypes], whose trains run less often. */
+/** The same as [MIN_MAIN_TRIPS] for long-distance routes, whose trains run less often. */
 internal const val MIN_MAIN_TRIPS_LONG_DISTANCE = 4
-
-private val longDistanceRouteTypes = 101..103
 
 /**
  * The largest number of trips that is reached on the same weekday in at least [REGULAR_WEEKS] weeks, given
@@ -93,6 +91,7 @@ internal class Route(
     val type: Int,
     val groups: List<TripGroup>,
     stationNames: Map<String, String>,
+    val agency: String? = null,
 ) {
     val tripDays = groups.sumOf { it.tripDays }
 
@@ -115,7 +114,7 @@ internal class Route(
         )
         val regularTripsOf = byEnds.mapValues { (_, groups) -> regularTrips(groups.map { it.tripsOn }.total()) }
         val primary = ranked.firstOrNull { regularTripsOf.getValue(it) > 0 } ?: ranked.first()
-        val minTrips = if (type in longDistanceRouteTypes) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
+        val minTrips = if (isLongDistance(type, agency)) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
         val chosen = listOf(primary) +
             ranked.filter { it != primary && regularTripsOf.getValue(it) >= minTrips }
         val suffixes = if (shortName.lastOrNull()?.isLetter() == true) {
@@ -175,19 +174,20 @@ internal class Routes(val routes: List<Route>, val stationNames: Map<String, Str
 
 /** Loads the routes with the trip groups that run on at least one day, sorted by route_type, route_short_name, then route_id. */
 internal fun loadRoutes(railDir: Path): Routes {
-    class Row(val id: String, val shortName: String, val type: Int, val groups: MutableList<TripGroup>)
+    class Row(val id: String, val info: RouteInfo, val groups: MutableList<TripGroup>)
 
     val rows = LinkedHashMap<String, Row>()
     val stationNames = HashMap<String, String>()
     openDuckDb().use { db ->
         createTripGroupTable(db, railDir, minDays = 1)
         db.forEachRow("""
-            SELECT route_id, route_short_name, route_type, num_trip_days, station_ids, trip_travel_secs, trip_days, trip_dates
-            FROM trip_groups WHERE num_trip_days > 0
-            ORDER BY route_type, route_short_name, route_id, group_no
+            SELECT g.route_id, g.route_short_name, g.route_type, g.num_trip_days, g.station_ids, g.trip_travel_secs,
+                   g.trip_days, g.trip_dates, r.agency_name
+            FROM trip_groups g JOIN rail_routes r USING (route_id) WHERE g.num_trip_days > 0
+            ORDER BY g.route_type, g.route_short_name, g.route_id, g.group_no
         """) { rs ->
             val row = rows.getOrPut(rs.getString(1)) {
-                Row(rs.getString(1), rs.getString(2) ?: "", rs.getInt(3), ArrayList())
+                Row(rs.getString(1), RouteInfo(rs.getString(2) ?: "", rs.getInt(3), rs.getString(9)), ArrayList())
             }
             val stationIds = (rs.getArray(5).array as Array<*>).map { it.toString() }
             val tripDays = (rs.getArray(7).array as Array<*>).map { (it as Number).toLong() }
@@ -201,7 +201,9 @@ internal fun loadRoutes(railDir: Path): Routes {
             stationNames[rs.getString(1)] = rs.getString(2)
         }
     }
-    val routes = rows.values.map { Route(it.id, it.shortName, it.type, it.groups, stationNames) }
+    val routes = rows.values.map {
+        Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.agency)
+    }
     return Routes(routes, stationNames)
 }
 

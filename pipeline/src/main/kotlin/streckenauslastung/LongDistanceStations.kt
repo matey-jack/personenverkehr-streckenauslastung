@@ -9,6 +9,7 @@ import kotlinx.html.html
 import kotlinx.html.lang
 import kotlinx.html.meta
 import kotlinx.html.p
+import kotlinx.html.script
 import kotlinx.html.small
 import kotlinx.html.stream.createHTML
 import kotlinx.html.style
@@ -23,20 +24,17 @@ import kotlinx.html.unsafe
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** The route types of long-distance routes; all other rail routes count as regional. */
-private val longDistanceTypes = setOf(101, 102)
-
 /**
- * A station as in [createTripGroupTable]. [longDistanceRoutes] and [regionalRoutes] are the short
- * names of the routes with a trip stopping here, one per route_id. [longDistanceTripDays] counts
+ * A station as in [createTripGroupTable]. [longDistanceRoutes] and [regionalRoutes] are the routes with a trip
+ * stopping here; every route that is not a long-distance one counts as regional. [longDistanceTripDays] counts
  * the long-distance trips stopping here, each once per day it runs.
  */
 internal class RailStation(
     val id: String,
     val name: String,
     val longDistanceTripDays: Long,
-    val longDistanceRoutes: List<String>,
-    val regionalRoutes: List<String>,
+    val longDistanceRoutes: List<RouteInfo>,
+    val regionalRoutes: List<RouteInfo>,
 )
 
 /** The [top] stations with the most long-distance trip-days, most first. */
@@ -47,39 +45,39 @@ internal fun longDistanceStations(stations: List<RailStation>, top: Int): List<R
 
 /** Loads all stations where a trip running on at least one day stops, sorted by station ID. */
 internal fun loadRailStations(railDir: Path): List<RailStation> {
+    class Call(val stationId: String, val stationName: String, val route: RouteInfo, val tripDays: Long)
+
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
-    val stations = ArrayList<RailStation>()
+    val calls = ArrayList<Call>()
     openDuckDb().use { db ->
         createTripGroupTable(db, railDir)
-        db.exec("""
-            CREATE TABLE calls AS
-            SELECT DISTINCT so.station_id, st.trip_id FROM ${p("stop_times")} st JOIN station_of so USING (stop_id)
-        """)
-        db.exec("""
-            CREATE TABLE station_routes AS
-            SELECT c.station_id, r.route_id, r.route_type IN (${longDistanceTypes.joinToString()}) AS long_distance,
-                   coalesce(r.route_short_name, '') AS short_name, sum(sd.num_days)::BIGINT AS trip_days
+        db.forEachRow("""
+            WITH calls AS (SELECT DISTINCT station_id, trip_id FROM trip_stops)
+            SELECT c.station_id, n.station_name, coalesce(r.short_name, '') AS short_name, r.route_type, r.agency_name,
+                   sum(sd.num_days)::BIGINT AS trip_days
             FROM calls c
             JOIN ${p("trips")} t USING (trip_id)
-            JOIN ${p("routes")} r USING (route_id)
+            JOIN rail_routes r USING (route_id)
             JOIN service_days sd USING (service_id)
-            GROUP BY ALL
-        """)
-        db.forEachRow("""
-            SELECT station_id, n.station_name,
-                   coalesce(sum(sr.trip_days) FILTER (sr.long_distance), 0)::BIGINT,
-                   coalesce(list(sr.short_name ORDER BY sr.short_name, sr.route_id) FILTER (sr.long_distance), []),
-                   coalesce(list(sr.short_name ORDER BY sr.short_name, sr.route_id) FILTER (NOT sr.long_distance), [])
-            FROM station_routes sr JOIN station_names n USING (station_id)
-            GROUP BY ALL
-            ORDER BY station_id
+            JOIN station_names n USING (station_id)
+            GROUP BY c.station_id, n.station_name, r.route_id, r.short_name, r.route_type, r.agency_name
+            ORDER BY c.station_id, short_name, r.route_id
         """) { rs ->
-            fun names(column: Int) = (rs.getArray(column).array as Array<*>).map { it.toString() }
-            stations += RailStation(rs.getString(1), rs.getString(2), rs.getLong(3), names(4), names(5))
+            val route = RouteInfo(rs.getString(3), rs.getInt(4), rs.getString(5))
+            calls += Call(rs.getString(1), rs.getString(2), route, rs.getLong(6))
         }
     }
-    return stations
+    return calls.groupBy { it.stationId }.map { (id, here) ->
+        val (longDistance, regional) = here.partition { it.route.isLongDistance }
+        val tripDays = longDistance.sumOf { it.tripDays }
+        RailStation(id, here.first().stationName, tripDays, longDistance.map { it.route }, regional.map { it.route })
+    }
 }
+
+/** The names of [routes] by agency, one agency per line, each name once: "DB Regio: RB1, RE2". */
+private fun namesByAgency(routes: List<RouteInfo>): String = routes.groupBy { it.agency ?: "?" }.toSortedMap()
+    .map { (agency, own) -> "$agency: " + own.map { it.shortName }.distinct().joinToString() }
+    .joinToString("\n")
 
 /** Renders the stations as a self-contained HTML page; its style is in `src/main/resources`. */
 internal fun longDistanceStationsPage(stations: List<RailStation>): String {
@@ -88,13 +86,15 @@ internal fun longDistanceStationsPage(stations: List<RailStation>): String {
         head {
             meta(charset = "utf-8")
             title("Long-distance stations")
-            style { unsafe { raw(resource("long-distance_stations.css")) } }
+            style { unsafe { raw(resource("long-distance_stations.css") + resource("tooltip.css")) } }
         }
         body {
             h1 { +"Long-distance stations" }
             p {
                 +"The ${stations.size} stations with the most long-distance trip-days (route types "
-                +"${longDistanceTypes.joinToString(" and ")})."
+                +"${longDistanceRouteTypes.first} to ${longDistanceRouteTypes.last}, and all trains of "
+                +"${longDistanceAgencies.joinToString(" and ")}). "
+                +"Hovering over a number of routes shows their names by agency."
             }
             table {
                 thead {
@@ -117,7 +117,7 @@ internal fun longDistanceStationsPage(stations: List<RailStation>): String {
                             td("number") { +"%,d".format(station.longDistanceTripDays) }
                             for (routes in listOf(station.longDistanceRoutes, station.regionalRoutes)) {
                                 td("number routes") {
-                                    title = routes.distinct().joinToString(", ")
+                                    if (routes.isNotEmpty()) tooltip = namesByAgency(routes)
                                     +"${routes.size}"
                                 }
                             }
@@ -125,6 +125,7 @@ internal fun longDistanceStationsPage(stations: List<RailStation>): String {
                     }
                 }
             }
+            script { unsafe { raw(resource("tooltip.js")) } }
         }
     }
     return "<!DOCTYPE html>\n$page"

@@ -12,6 +12,34 @@ And then similarly filter stop_times, stops, and so on.
 
 Fun fact: I really had to run this only one time. Thereafter, I worked from the filtered data only.
 
+# Data pre-processing
+
+The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in [ReadMe.md](ReadMe.md), "Running". 
+Every step of the pipeline applies the following rules when loading it, so everything written for users (the HTML 
+reports and the data files of the frontend) agrees on stations, names and days. The rules are implemented once, in 
+`TripGroups.kt`, which also has the lists of fixes. The reasons for the fixes are in [gtfs_findings.md](gtfs_findings.md). 
+(Exception: `routeCounts` shows the route names as they are in the data.)
+
+- **Stations:** each stop is mapped to its station. That is its parent station or, if it has none, the stop itself, 
+  reduced to the station part of the ID: the first three components of IDs like `de:13076:4782:1:1`. 
+  Then the duplicate IDs of a station are joined (`stationParts`).
+- **Station names:** the name of a station is that of its own stop or, if the data has none, the alphabetically first 
+  name of its parts. An "S " or "S+U " in front is removed, and "Hauptbahnhof" is shortened to "Hbf". A few names are
+  replaced entirely (`stationNameFixes`).
+- **Stops:** several stops of a trip in a row at the same station are one stop, from the first arrival to the last
+  departure.
+- **Route names:** a few short names are replaced (`routeNameFixes`).
+- **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
+  dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
+- **Long-distance routes** are told apart as defined in [../spec.md](../spec.md), "Timetable terms".
+
+Which main route spans are shown is also decided in one place, for the hub stations page and the frontend alike 
+(`listedSpans` in `HubStations.kt`): of those with the same route short name, route type and ends, only the one with the 
+most trip days. The data often has the same trains in several routes. In the data of the frontend, a route left out this
+way keeps its regular coverage.
+
+The regional network leaves out some more trips, see "Derivation from regional train data only".
+
 # Heuristics to derive infrastructure data from timetable information
 
 - A **hop** is a trip segment with exactly two stops, usually referred to as A and B.
@@ -23,8 +51,7 @@ to a line section. All our network derivations are based on one simple principle
 having some intermediate stops. This means that we can get the set of all line sections simply by filtering down the 
 set of all hops of eligible trips.  
 
-For all the derivations that follow, first apply the station deduplication and the station fixes that are also used for 
-the `hub_stations.html` report.
+All the derivations that follow start from the pre-processed data, see "Data pre-processing".
 
 ## Derivation from regional train data only
 
@@ -37,7 +64,7 @@ Pragmatic definitions:
  - Regional routes are route_type 106 and 109, except the S-Bahn Berlin and Hamburg, because those have so many stops 
    they crowd out the graph. (Also they mostly have their own tracks, thus don't interfere with other rail services.) 
  - Some long-distance trains and one museum railway's specials also have a regional route type. They are left out by a
-   list of agencies, `agenciesNotRegional` in `Network.kt`. As a safeguard for a new timetable, the `network` step fails
+   list of agencies, `agenciesNotRegional` in `Network.kt`, which includes all `longDistanceAgencies`. As a safeguard for a new timetable, the `network` step fails
    without writing anything if any other regional trip is longer than `MAX_REGIONAL_TRIP_KM`, summing up the distances
    between its stops as the crow flies.
  - The trains of Ceske Drahy are left out as well (`foreignAgencies`), to focus on the German part of the network. Trains
@@ -201,6 +228,7 @@ With each hub station we list the routes starting or ending there, and below tho
 at that station.
 The route is listed by route short name, route type, start and end station. Routes with the same name, type and ends are
 listed once, and a primary route span that is not regular is marked as "irregular".
-As a navigation aid, the station names in routes are clickable.
+As a navigation aid, the station names in routes are clickable. For validation, hovering over the name of a route shows
+its agency.
 
 And below all the hub stations we list all isolated routes.
