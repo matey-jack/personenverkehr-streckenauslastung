@@ -79,7 +79,6 @@ Route and trip are defined as in GTFS:
   specified by its calendar properties.
 - A **trip day** is one day on which a trip runs according to its calendar. Counting trip days weights each trip by
   the number of days it runs.
-- A **regular trip** is a trip that runs on the same weekday in at least 5 of the 7 weeks of our data.
 - A **stop** is the fact that the trip stops at a station.
 - A **path** is the sequence of line sections a trip is passing between its end points, or equivalently the sequence
   of stations. The sequence of junctions alone is not always enough, because there can be two different lines between
@@ -89,16 +88,18 @@ Route and trip are defined as in GTFS:
   routes contain many odd trips, especially in the early or late hours of the day when trips are cut short. This
   includes serving only part of a route, prolonging the route, or serving more or fewer intermediate stops.
 - The **total coverage** of a route is all line sections used by any of its trips. Its **regular coverage** is all line
-  sections used by its regular trips.
+  sections that its trips use on the same weekday in at least 5 of the 7 weeks of our data. This doesn't have to be the
+  same trip each week, because the data often splits one train into several trips that run on a few days each.
 
 In order to visualize routes and use them as part of timetables, we group their trips by their end points:
 
 - A **route span** is the set of all trips of a route with the same two end points, in either direction.
-- A **regular route span** is a route span with at least one regular trip.
+- A **regular route span** is a route span with at least one trip on the same weekday in at least 5 of the 7 weeks. As
+  for the regular coverage, this doesn't have to be the same trip each week.
 - The **primary route span** of a route is its regular route span with the most trip days. If the route has no regular
   route span, it is the route span with the most trip days.
-- The **main route spans** of a route are its primary route span and all its regular route spans with at least 8 regular
-  trips on their busiest weekday, counting both directions together.
+- The **main route spans** of a route are its primary route span and all its route spans with at least 8 trips on the same
+  weekday in at least 5 of the 7 weeks, counting both directions together.
 
 The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span
 only carries statistics on them: min, median, and max for each, counted in trip days.

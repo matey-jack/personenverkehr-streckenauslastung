@@ -95,8 +95,8 @@ The path of a stop pattern or route span is the paths of its hops in order.
 - The median travel time of the hop is that of the stop pattern, so that two routes running non-stop between the same
   stations on different lines each get their own line.
 
-The regular coverage of a route (see [../spec.md](../spec.md), "Timetable terms") is found from the paths of the stop
-patterns of its regular trips.
+The regular coverage of a route (see [../spec.md](../spec.md), "Timetable terms") is found from the paths of its
+stop patterns and the dates on which their trips run.
 
 ### Loops, rings and warnings
 

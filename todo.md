@@ -31,37 +31,48 @@ No result changes, so the regenerated files must differ from the old ones only i
 
 Done when: no "core" or "candidate" is left in this meaning, and the checks of both parts pass.
 
-### 2. Regular trips and the new main route spans
+### 2. The new main route spans
 
-- `TripGroups.kt`: besides the number of days, `service_days` gives for each service the weekdays on which it runs in at
-  least `REGULAR_WEEKS` (5) weeks. A trip is regular if there is at least one.
-- `TripGroup` gets the number of its regular trips per weekday. Both places that build it have to fill it: `loadRoutes`
-  for all routes and `deriveServices` for the regional ones, from a new field of `LoadedTrip`.
-- `RouteSpans.kt`: choose the primary and the main route spans by the new rules, with `MIN_REGULAR_TRIPS` (8) instead of
-  `CANDIDATE_SHARE`. The busiest weekday is the one with the most regular trips of the route span.
-- `route_spans.csv`: new columns for whether the route span is primary and regular, and for its regular trips on the
-  busiest weekday. The step prints how many routes have no regular route span.
-- Tests: 4 and 5 weeks; 7 and 8 trips, also split over both directions or over two weekdays; a route without regular
-  trips; a primary route span with fewer trip days than one that isn't regular.
+- `TripGroups.kt`: `service_days` has to keep the days themselves, not only their number, because trips are now counted
+  together per date.
+- `TripGroup` gets its number of trips on each date. Both places that build it have to fill it: `loadRoutes` for all
+  routes and `deriveServices` for the regional ones, from a new field of `LoadedTrip` with all dates of the trip. (Its
+  `dates` are only those added to the weekly pattern.)
+- `RouteSpans.kt`: one function gives the largest number of trips that a route span reaches on the same weekday in at
+  least `REGULAR_WEEKS` (5) weeks. The route span is regular from 1 on, and a main one from `MIN_MAIN_TRIPS` (8) on. This
+  replaces `CANDIDATE_SHARE`.
+- `route_spans.csv`: new columns for whether the route span is the primary one, and for that number of trips. The step
+  prints how many routes have no regular route span.
+- Tests: 4 and 5 weeks; 7 and 8 trips, also split over both directions or over two weekdays; several trips that only
+  together run in 5 weeks; a route without a regular route span; a primary route span with fewer trip days than one that
+  isn't regular.
 - Run `routeSpans`, `hubStations` and `network` again. The ranks of the hub stations change with the main route spans, also
   for long-distance routes, for which the threshold of 8 has not been looked at yet.
 
-Expected for the regional routes, from a rough query: 1330 main route spans instead of 1173 (279 added, 122 dropped), at
-most 7 per route, and another primary one for 22 routes.
+Expected for the regional routes, from a rough query: 3057 regular route spans, and 1342 main ones instead of 1173 (282
+added, 113 dropped), at most 7 per route. 11 routes get another primary one, and 76 of 894 have no regular one.
 
 Done when: the results are near these numbers, and the added and dropped route spans of some known routes look right.
+RE5 Wesel – Koblenz and RB13 Augsburg – Augsburg-Hochzoll have to stay the primary ones, although none of their trips
+runs in 5 weeks on its own.
 
 ### 3. Regular coverage
 
-- `Services.kt`: the coverage of a route comes only from the stop patterns with a regular trip, using only their regular
-  trips. The other patterns kept by the 10-date rule still get a path, because the check for unused line sections needs it.
+- `Services.kt`: for each route, collect the dates on which its trips use each line section, from the paths of its stop
+  patterns. The section belongs to the regular coverage if these dates have the same weekday in at least `REGULAR_WEEKS`
+  weeks. Use the same function as for the route spans.
+- The stop patterns left out by the 10-date rule count as well, as far as they have a path. First check how many regularly
+  used hops occur only in such stop patterns: their line sections are missing in the network, so the rule may have to
+  keep them.
 - Store the sections really used instead of one range per line: several runs per line if there is a gap. The frontend can
   read this already, but its tests should cover it.
-- The 10-date rule has to keep every stop pattern with a regular trip. Now it can drop one that runs on 5 to 9 dates.
-- A route without regular trips gets an empty coverage. Check that the frontend can highlight it by its primary route span.
+- A route without regularly used sections gets an empty coverage. Check that the frontend highlights it by the path of its
+  primary route span.
 - Total coverage is not computed until a feature needs it: trips left out of the network may have no path.
 - Update the KDoc of `ServicesFile`, and in [web/ReadMe-development.md](web/ReadMe-development.md) the note on gaps and
   the table of amounts. Raise the version of `services.json`, because the meaning changes.
+
+Expected, from a rough query by hops instead of line sections: about 15,500 pairs of a route and a hop, of 17,800 in total.
 
 Done when: tooltip and highlighting show regular coverage only, and the case of RE5 between Bebra and Kassel in
 [web/todo.md](web/todo.md) is explained or fixed.
