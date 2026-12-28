@@ -5,28 +5,30 @@ export const MAX_HUB_DISTANCE_KM = 150
 
 /** What is shown of the network for a set of selected hub stations. */
 export interface ShownNetwork {
-  /** The route spans stopping at one of the selected hub stations, ascending. */
-  routeSpans: number[]
-  /** The parts of lines used by the paths of these route spans: disjoint, with `from < to`. */
+  /** The routes with a route span stopping at one of the selected hub stations, ascending. */
+  routes: number[]
+  /**
+   * The parts of lines in the regular coverage of these routes or on the paths of any of their route spans, as far as
+   * they are within `MAX_HUB_DISTANCE_KM`: disjoint, with `from < to`.
+   */
   ranges: Run[]
-  /** All stations on these parts, and the selected hub stations even if no path leads there; ascending. */
+  /** All stations on these parts, and the selected hub stations even if no line is shown there; ascending. */
   stations: ShownStation[]
 }
 
 export interface ShownStation {
   node: number
   kind: StationKind
-  /** Whether this is a hub station where a route span stops that is not shown yet, so that selecting it adds something. */
-  addsRouteSpans: boolean
+  /** Whether this is a hub station where a route span of a route stops that is not shown yet. */
+  addsRoute: boolean
 }
 
 /** A hub station can also be a junction or a terminal. */
 export type StationKind = 'hub' | 'junction' | 'terminal' | 'stop'
 
 export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]): ShownNetwork {
-  const routeSpans = connectedRouteSpans(network, new Set(selectedHubs))
-  const shownSpans = new Set(routeSpans)
-  const ranges = usedRanges(network, shownSpans)
+  const shownRoutes = connectedRoutes(network, new Set(selectedHubs))
+  const ranges = usedRanges(network, shownRoutes, selectedHubs)
   const nodes = new Set(selectedHubs)
   for (const { line, from, to } of ranges) {
     for (const node of network.lines[line].nodes.slice(from, to + 1)) nodes.add(node)
@@ -38,20 +40,35 @@ export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]):
     if (sectionCount >= 3) return 'junction'
     return sectionCount === 1 ? 'terminal' : 'stop'
   }
-  const growing = new Set(network.routeSpans.flatMap((span, i) => (shownSpans.has(i) ? [] : span.stops)))
+  const growing = new Set(network.routeSpans.flatMap(({ route, stops }) => (shownRoutes.has(route) ? [] : stops)))
   const stations = [...nodes]
     .sort((a, b) => a - b)
-    .map((node) => ({ node, kind: kindOf(node), addsRouteSpans: hubs.has(node) && growing.has(node) }))
-  return { routeSpans, ranges, stations }
+    .map((node) => ({ node, kind: kindOf(node), addsRoute: hubs.has(node) && growing.has(node) }))
+  return { routes: [...shownRoutes].sort((a, b) => a - b), ranges, stations }
 }
 
 /** Passing a hub station without stopping doesn't count, hence the stops and not the path. */
-function connectedRouteSpans({ routeSpans }: RegionalNetwork, hubs: Set<number>) {
-  return [...routeSpans.keys()].filter((span) => routeSpans[span].stops.some((stop) => stop !== null && hubs.has(stop)))
+function connectedRoutes({ routeSpans }: RegionalNetwork, hubs: Set<number>) {
+  const connected = routeSpans.filter(({ stops }) => stops.some((stop) => stop !== null && hubs.has(stop)))
+  return new Set(connected.map(({ route }) => route))
 }
 
-function usedRanges({ lines }: RegionalNetwork, routeSpans: Set<number>) {
-  return rangesWhere(lines, (section) => section.routeSpans.some((span) => routeSpans.has(span)))
+/** A section is left out if one of its ends is too far from all selected hub stations. */
+function usedRanges({ nodes, lines, routeSpans }: RegionalNetwork, shownRoutes: Set<number>, selectedHubs: number[]) {
+  const isNear = (node: number) => {
+    const { x, y } = nodes[node].position
+    return selectedHubs.some((hub) => {
+      const { position } = nodes[hub]
+      return Math.hypot(position.x - x, position.y - y) <= MAX_HUB_DISTANCE_KM
+    })
+  }
+  const isUsed = (section: LineSection) =>
+    section.routes.some((route) => shownRoutes.has(route)) ||
+    section.routeSpans.some((span) => shownRoutes.has(routeSpans[span].route))
+  return rangesWhere(
+    lines,
+    (section, line, i) => isUsed(section) && isNear(lines[line].nodes[i]) && isNear(lines[line].nodes[i + 1]),
+  )
 }
 
 /** The longest possible ranges of sections that fulfil the condition. */

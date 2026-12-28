@@ -61,9 +61,9 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 | Pairs of nodes connected by two lines | 12; there are no loops |
 | Main route spans passing a hub station without stopping | 122 |
 | Main route spans / routes on one section | at most 55 / 40, median 2 / 2 |
-| One hub station selected: line sections shown | median 60, at most 417 (Frankfurt (Main) Hbf) |
-| One hub station selected: junctions, terminals and hub stations to label | median 17, at most 102 (Karlsruhe Hbf) |
-| One hub station selected: longer side of the drawing | median 127 km, at most 361 km (Hof Hbf) |
+| One hub station selected: line sections shown | median 70, at most 541 (Karlsruhe Hbf) |
+| One hub station selected: junctions, terminals and hub stations to label | median 19, at most 133 (Karlsruhe Hbf) |
+| One hub station selected: longer side of the drawing | median 137 km, at most 291 km (Nürnberg Hbf) |
 
 So everything can be decoded and indexed on loading, and one SVG element per piece of line is fine.
 

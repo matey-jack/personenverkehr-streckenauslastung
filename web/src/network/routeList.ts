@@ -10,9 +10,8 @@ export interface ListedRoute {
   ends: string[]
 }
 
-/** The routes of the route spans in the natural order of their names. */
-export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shownSpans: number[]): ListedRoute[] {
-  const shownRoutes = [...new Set(shownSpans.map((span) => routeSpans[span].route))]
+/** The shown routes in the natural order of their names. */
+export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shownRoutes: number[]): ListedRoute[] {
   const nameOf = (stop: number | null | undefined) => (stop == null ? '?' : nodes[stop].name)
   const endsOf = (route: number) =>
     routes[route].routeSpans.map((span) => {

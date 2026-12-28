@@ -21,9 +21,9 @@ export const shown = computed(() =>
     : null,
 )
 
-/** The routes of the shown route spans, in the order of the list. */
+/** The shown routes, in the order of the list. */
 export const shownRoutes = computed(() =>
-  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routeSpans) : [],
+  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routes) : [],
 )
 
 /** Always one of the shown routes, or null. */
@@ -31,7 +31,7 @@ export const highlightedRoute = signal<number | null>(null)
 
 export const highlight = computed(() =>
   loading.value.status === 'loaded' && shown.value && highlightedRoute.value !== null
-    ? highlightRoute(loading.value.network, highlightedRoute.value, selectedHubs.value, shown.value.ranges)
+    ? highlightRoute(loading.value.network, highlightedRoute.value, shown.value.ranges)
     : null,
 )
 

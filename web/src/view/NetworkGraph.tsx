@@ -70,8 +70,7 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const { nodes } = network
   // Not only the nodes and path ends: on a curved line, the stops between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
-  const highlighted = [...(highlight?.stations ?? [])].map((node) => nodes[node].position)
-  const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), [...points, ...highlighted], size)
+  const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), points, size)
   const stations = shown.stations
     .toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
     .map((station) => {
@@ -189,7 +188,7 @@ interface StationProps {
   hovered: Signal<Hovered | null>
 }
 
-function Station({ station: { node, kind, addsRouteSpans }, name, highlighted, position, hovered }: StationProps) {
+function Station({ station: { node, kind, addsRoute }, name, highlighted, position, hovered }: StationProps) {
   const circle = (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
     <circle
@@ -205,7 +204,7 @@ function Station({ station: { node, kind, addsRouteSpans }, name, highlighted, p
   if (kind !== 'hub') return circle
   const selected = selectedHubs.value.includes(node)
   const add = () => {
-    if (!addsRouteSpans) return
+    if (!addsRoute) return
     addHub(node)
     hovered.value = null // The station moves away from the mouse.
   }
@@ -214,10 +213,10 @@ function Station({ station: { node, kind, addsRouteSpans }, name, highlighted, p
     <g
       class="hub-button"
       role="button"
-      tabindex={addsRouteSpans || selected ? 0 : undefined} // In SVG, attribute names are case-sensitive.
+      tabindex={addsRoute || selected ? 0 : undefined} // In SVG, attribute names are case-sensitive.
       aria-label={name}
       aria-pressed={selected}
-      aria-disabled={!addsRouteSpans}
+      aria-disabled={!addsRoute}
       onClick={add}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return

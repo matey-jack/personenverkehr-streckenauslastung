@@ -14,25 +14,61 @@ import {
   VIA_DORF,
   WEST,
   WESTERN,
+  withDistance,
 } from '../testing/smallNetwork.ts'
-import { selectNetwork } from './select.ts'
+import { MAX_HUB_DISTANCE_KM, selectNetwork } from './select.ts'
 
 const network = decode(networkFile, servicesFile)
+/** The same with Ost and West so close that nothing is cut. */
+const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
 const select = (...hubs: number[]) => selectNetwork(network, hubs)
-const nodesOf = (...hubs: number[]) => select(...hubs).stations.map(({ node }) => node)
+const nodesOf = (...hubs: number[]) => selectNetwork(compact, hubs).stations.map(({ node }) => node)
 
 test('shows nothing without a selected hub station', () => {
-  expect(select()).toEqual({ routeSpans: [], ranges: [], stations: [] })
+  expect(select()).toEqual({ routes: [], ranges: [], stations: [] })
 })
 
-test('shows the route spans that stop at a hub station, but not those that only pass it', () => {
-  expect(select(GABEL).routeSpans).toEqual([1, 3])
-  expect(select(HUBSTADT).routeSpans).toEqual([0, 1, 4])
-  expect(select(GABEL, HUBSTADT).routeSpans).toEqual([0, 1, 3, 4])
+test('shows the routes with a route span that stops at a hub station, but not those that only pass it', () => {
+  expect(select(GABEL).routes).toEqual([1, 2])
+  expect(select(HUBSTADT).routes).toEqual([0, 1, 3])
+  expect(select(GABEL, HUBSTADT).routes).toEqual([0, 1, 2, 3])
 })
 
-test('shows only the used part of a line', () => {
-  expect(select(GABEL).ranges).toEqual([
+test('shows the whole regular coverage of the routes, but only the used part of a line', () => {
+  expect(selectNetwork(compact, [GABEL]).ranges).toEqual([
+    { line: VIA_DORF, from: 0, to: 2 },
+    { line: DIRECT, from: 0, to: 1 },
+    // Only the coverage of RB2a, not a path, leads to Ost.
+    { line: EASTERN, from: 0, to: 2 },
+    { line: WESTERN, from: 0, to: 1 },
+  ])
+})
+
+test('shows the paths of all route spans of a route, even if they are not connected or not in the coverage', () => {
+  const routeSpans = network.routeSpans.with(3, { ...network.routeSpans[3], route: 3 })
+  const lines = network.lines.map((line) => ({
+    ...line,
+    // Of RE1, which also uses the direct line, nothing is left.
+    sections: line.sections.map((section) => ({
+      ...section,
+      routes: [],
+      routeSpans: section.routeSpans.filter((span) => span !== 0),
+    })),
+  }))
+  // The route span from Gabel to Kreuz now belongs to S3, which is connected to Hubstadt by another route span.
+  const { ranges } = selectNetwork({ ...network, lines, routeSpans }, [HUBSTADT])
+  expect(ranges).toContainEqual({ line: DIRECT, from: 0, to: 1 })
+})
+
+test('cuts regular coverage and paths at the distance from the nearest selected hub station', () => {
+  const eastern = (km: number, ...hubs: number[]) =>
+    selectNetwork(withDistance(network, OST, km), hubs).ranges.find(({ line }) => line === EASTERN)?.to
+  expect(eastern(MAX_HUB_DISTANCE_KM - 1, HUBSTADT)).toBe(2)
+  expect(eastern(MAX_HUB_DISTANCE_KM + 1, HUBSTADT)).toBe(1)
+  // Gabel is about 35 km closer to Ost.
+  expect(eastern(MAX_HUB_DISTANCE_KM + 1, GABEL)).toBe(2)
+  expect(eastern(MAX_HUB_DISTANCE_KM + 1, HUBSTADT, GABEL)).toBe(2)
+  expect(select(HUBSTADT).ranges).toEqual([
     { line: VIA_DORF, from: 0, to: 2 },
     { line: DIRECT, from: 0, to: 1 },
     { line: EASTERN, from: 0, to: 1 },
@@ -41,16 +77,16 @@ test('shows only the used part of a line', () => {
 })
 
 test('has the stations in the same order whatever is selected, so that their elements stay in place', () => {
-  expect(nodesOf(GABEL)).toEqual([DORF, FELD, GABEL, HUBSTADT, KREUZ])
+  expect(nodesOf(GABEL)).toEqual([DORF, FELD, GABEL, HUBSTADT, KREUZ, OST])
   expect(nodesOf(HUBSTADT, GABEL)).toEqual([DORF, FELD, GABEL, HUBSTADT, KREUZ, OST, WEST])
 })
 
 test('splits the used parts of a line where a section between them is unused', () => {
-  const lines = network.lines.with(EASTERN, {
+  const lines = compact.lines.with(EASTERN, {
     nodes: [GABEL, FELD, DORF, OST],
     sections: [[1], [], [1]].map((routeSpans) => ({ medianSecs: 60, tripDays: 1, routeSpans, routes: [] })),
   })
-  const { ranges } = selectNetwork({ ...network, lines }, [GABEL])
+  const { ranges } = selectNetwork({ ...compact, lines }, [GABEL])
   expect(ranges.filter((range) => range.line === EASTERN)).toEqual([
     { line: EASTERN, from: 0, to: 1 },
     { line: EASTERN, from: 2, to: 3 },
@@ -58,7 +94,7 @@ test('splits the used parts of a line where a section between them is unused', (
 })
 
 test('tells the kinds of stations apart by the whole network, not by the part shown', () => {
-  const kinds = new Map(select(HUBSTADT).stations.map(({ node, kind }) => [node, kind]))
+  const kinds = new Map(selectNetwork(compact, [HUBSTADT]).stations.map(({ node, kind }) => [node, kind]))
   expect(kinds).toEqual(
     new Map([
       [DORF, 'stop'],
@@ -72,28 +108,28 @@ test('tells the kinds of stations apart by the whole network, not by the part sh
   )
 })
 
-test('knows which hub stations would add route spans', () => {
+test('knows which hub stations would add a route', () => {
   const adding = (...hubs: number[]) =>
     select(...hubs)
-      .stations.filter((station) => station.addsRouteSpans)
+      .stations.filter((station) => station.addsRoute)
       .map(({ node }) => node)
   expect(adding(GABEL)).toEqual([HUBSTADT])
   expect(adding(HUBSTADT)).toEqual([GABEL])
   expect(adding(GABEL, HUBSTADT)).toEqual([])
-  // Without RB2, whose only route span stops at Gabel alone, Hubstadt already shows all route spans of Gabel.
-  const routeSpans = network.routeSpans.toSpliced(3, 1)
-  expect(selectNetwork({ ...network, routeSpans }, [HUBSTADT]).stations.some((s) => s.addsRouteSpans)).toBe(false)
+  // If the only route span that stops at Gabel but not at Hubstadt belongs to RB2a, Hubstadt already shows its route.
+  const routeSpans = network.routeSpans.with(3, { ...network.routeSpans[3], route: 1 })
+  expect(selectNetwork({ ...network, routeSpans }, [HUBSTADT]).stations.some((s) => s.addsRoute)).toBe(false)
 })
 
-test('shows a selected hub station even if its route spans have no path', () => {
+test('shows a selected hub station even if its routes have neither a path nor regular coverage', () => {
   const routeSpans = network.routeSpans.filter((span) => span.path === null)
   const lines = network.lines.map((line) => ({
     ...line,
-    sections: line.sections.map((section) => ({ ...section, routeSpans: [] })),
+    sections: line.sections.map((section) => ({ ...section, routeSpans: [], routes: [] })),
   }))
   expect(selectNetwork({ ...network, lines, routeSpans }, [HUBSTADT])).toEqual({
-    routeSpans: [0],
+    routes: [3],
     ranges: [],
-    stations: [{ node: HUBSTADT, kind: 'hub', addsRouteSpans: false }],
+    stations: [{ node: HUBSTADT, kind: 'hub', addsRoute: false }],
   })
 })

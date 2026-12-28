@@ -1,4 +1,5 @@
 import type { NetworkFile, ServicesFile } from '../data/files.ts'
+import type { RegionalNetwork } from '../data/model.ts'
 
 /**
  * A small network for the tests, in the format of the data files. Hub stations are marked with *:
@@ -84,4 +85,10 @@ export const servicesFile: ServicesFile = {
     ],
   },
   hubs: { node: [HUBSTADT, GABEL], rank: [3, 2] },
+}
+
+/** The network with a station moved to this distance east of Hubstadt (west if negative), in kilometres. */
+export function withDistance(network: RegionalNetwork, node: number, km: number): RegionalNetwork {
+  const { x, y } = network.nodes[HUBSTADT].position
+  return { ...network, nodes: network.nodes.with(node, { ...network.nodes[node], position: { x: x + km, y } }) }
 }

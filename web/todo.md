@@ -39,17 +39,22 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ### Open questions about what is shown
 
-(That routes stretch beyond the graph is solved in [../todo.md](../todo.md), "Additions to the network graph frontend": the
-graph will show the whole regular coverage of its routes.)
-
 - the lines Meiningen–Eisenach and Eisfeld–Sonneberg aren't shown – is this because they were under construction during 
   the validity of the timetable data?
 
 ### Overly long routes
 
-- Cut the paths in step 3 of the design, and draw the arrows with their labels.
+New idea:
+- when routes are longer than what `select.ts` cuts, don't actually cut them, but zoom the graph, so that the viewport 
+  cuts them. We can still add labeled arrows to the edge of the viewport for them, but for now, let's keep it simple 
+  and only use Zoom.
+- Instead of the single "Fit" button for zooming make two: one that fits to a max of 150 km of the first selected hub 
+  (or center of all hubs?), the other fits the entire graph. 
+
+Old idea:
+- Draw the arrows with their labels where the paths are cut. (`select.ts` already cuts them.)
 - A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
-  `addsRouteSpans` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
+  `addsRoute` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
