@@ -101,7 +101,7 @@ class PipelineTest {
             names,
         )
         val (a, b) = route.mainSpans.also { assertEquals(2, it.size) }
-        // Each starts at the end with the alphabetically earlier name.
+        // The primary one starts at the end with the alphabetically earlier name, and the other one runs the same way.
         assertEquals(listOf("C", "B", "A"), a.stationIds)
         assertEquals(listOf("D", "C", "B", "A"), b.stationIds)
         assertEquals(listOf(60L, 45L), listOf(a.tripDays, b.tripDays))
@@ -109,6 +109,32 @@ class PipelineTest {
         assertEquals(listOf(1L, 1L, 1L), a.intermediateStops.let { listOf(it.min, it.median, it.max) })
         assertEquals(listOf(1000L, 1200L, 1500L), a.travelSecs.let { listOf(it.min, it.median, it.max) })
         assertEquals(listOf(null, null, null), b.travelSecs.let { listOf(it.min, it.median, it.max) })
+    }
+
+    @Test
+    fun `the main route spans of a route have a consistent direction`() {
+        val daily = weeks(7, trips = 8)
+        fun directions(vararg groups: TripGroup) =
+            route("R", "RE1", *groups).mainSpans.map { it.stationIds.joinToString("") }
+
+        // Alphabetically, the second one would be B > C > D.
+        assertEquals(listOf("ADCB", "DCB"), directions(group("ADCB", 90, daily), group("BCD", 50, daily)))
+        // The last one is only linked to the first one by way of the second one.
+        assertEquals(
+            listOf("AZY", "ZYCB", "CB"),
+            directions(group("AZY", 90, daily), group("BCYZ", 50, daily), group("BC", 40, daily)),
+        )
+        // Without a common station, only a rare longer trip tells the direction.
+        val apart = arrayOf(group("AD", 90, daily), group("BC", 50, daily))
+        assertEquals(listOf("AD", "BC"), directions(*apart))
+        assertEquals(listOf("AD", "CB"), directions(*apart, group("ADCB", 1, weeks(1, trips = 1))))
+        // One common station doesn't tell the direction, so both are in alphabetical order.
+        assertEquals(listOf("AC", "BC"), directions(group("AC", 90, daily), group("CB", 50, daily)))
+        // Route spans linked to each other, but not to the primary one, are consistent among themselves.
+        assertEquals(
+            listOf("AB", "CFE", "FE"),
+            directions(group("AB", 90, daily), group("CFE", 50, daily), group("EF", 40, daily)),
+        )
     }
 
     @Test

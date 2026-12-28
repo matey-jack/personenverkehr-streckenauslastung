@@ -65,8 +65,9 @@ export function highlightRoute(network: RegionalNetwork, route: number, shownRan
 const keyOf = (line: number, i: number) => `${line}/${i}`
 
 /**
- * For each section on the paths, whether the route uses it against the direction of the line. The two ends of a route
- * span are in alphabetical order, so two paths can run in opposite directions. Then one of them is turned around.
+ * For each section on the paths, whether the route uses it against the direction of the line. The pipeline
+ * gives the route spans a consistent direction by their common stops, but paths can overlap without any. If two paths
+ * run in opposite directions, one of them is turned around.
  */
 function reversedSections(paths: Run[][]) {
   const reversed = new Map<string, boolean>()

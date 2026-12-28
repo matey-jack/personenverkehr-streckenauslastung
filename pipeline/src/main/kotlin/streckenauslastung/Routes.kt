@@ -4,6 +4,7 @@ package streckenauslastung
 
 import java.nio.file.Path
 import java.time.LocalDate
+import kotlin.math.abs
 
 /** What runs on the same weekday in at least this many weeks is regular (see spec.md, "Timetable terms"). */
 internal const val REGULAR_WEEKS = 5
@@ -77,7 +78,8 @@ internal class RouteSpan(
 
 /**
  * A GTFS route with its trip [groups], all of which run on at least one day. [stationNames] gives the
- * name of each station ID; the start of a route span is the end with the alphabetically earlier name.
+ * name of each station ID. The direction of the main route spans is consistent (see [turnedAround]); the primary one
+ * starts at the end with the alphabetically earlier name.
  * The [suffix] is that of [RouteInfo].
  */
 internal class Route(
@@ -99,7 +101,7 @@ internal class Route(
         fun name(station: String) = stationNames[station] ?: station
         val byName = compareBy(::name).thenBy { it }
 
-        /** The two ends of a trip group, start first. */
+        /** The two ends of a trip group, the one with the alphabetically earlier name first. */
         fun ends(group: TripGroup): Pair<String, String> {
             val (a, b) = group.stationIds.first() to group.stationIds.last()
             return if (byName.compare(a, b) <= 0) a to b else b to a
@@ -116,7 +118,12 @@ internal class Route(
         val minTrips = if (type.isLongDistance) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
         val chosen = listOf(primary) +
             ranked.filter { it != primary && regularTripsOf.getValue(it) >= minTrips }
-        chosen.map { ends ->
+        val sequences = chosen.map { ends ->
+            val (start, end) = ends
+            typicalStopSequence(start, end, if (start == end) byEnds.getValue(ends) else groups)
+        }
+        val turned = turnedAround(sequences, groups.map { it.stationIds })
+        chosen.mapIndexed { i, ends ->
             val own = byEnds.getValue(ends)
             val stops = HashMap<Long, Long>()
             val travel = HashMap<Long, Long>()
@@ -124,7 +131,7 @@ internal class Route(
                 stops.merge(maxOf(group.stationIds.size - 2, 0).toLong(), group.tripDays, Long::plus)
                 for ((secs, days) in group.travelSecs) travel.merge(secs, days, Long::plus)
             }
-            val sequence = typicalStopSequence(ends.first, ends.second, if (ends.first == ends.second) own else groups)
+            val sequence = if (turned[i]) sequences[i].reversed() else sequences[i]
             RouteSpan(
                 stationIds = sequence,
                 stationNames = sequence.map(::name),
@@ -159,6 +166,52 @@ internal fun typicalStopSequence(start: String, end: String, groups: List<TripGr
     return tripDays.entries
         .sortedWith(compareByDescending<Map.Entry<List<String>, Long>> { it.value }.thenBy { it.key.joinToString() })
         .first().key
+}
+
+/**
+ * Which of the [spans] of a route, given by their stop sequences, have to be turned around so that they all have a
+ * consistent direction (see spec.md, "Timetable terms"). Two sequences are linked if they share at least two stations,
+ * whose order tells whether they have the same direction. The stop sequences of all [trips] of the route
+ * only serve to link route spans that are not linked among themselves. Of the route spans that are linked, the first one
+ * keeps its direction.
+ */
+internal fun turnedAround(spans: List<List<String>>, trips: List<List<String>>): List<Boolean> {
+    val sequences = spans + trips
+    val linkedTo = IntArray(sequences.size) { it }
+    val turned = BooleanArray(sequences.size)
+
+    /** Links the first [count] sequences, the most similar ones first: later links never override earlier ones. */
+    fun link(count: Int) {
+        val links = (0 until count).flatMap { i -> (i + 1 until count).map { j -> i to j } }
+            .map { (i, j) -> Triple(i, j, commonDirection(sequences[i], sequences[j])) }
+            .filter { (_, _, direction) -> direction != 0 }
+            .sortedByDescending { (_, _, direction) -> abs(direction) }
+        for ((i, j, direction) in links) {
+            val (kept, joined) = linkedTo[i] to linkedTo[j]
+            if (kept == joined) continue
+            val turn = (turned[i] != turned[j]) != (direction < 0)
+            for (k in sequences.indices.filter { linkedTo[it] == joined }) {
+                linkedTo[k] = kept
+                turned[k] = turned[k] != turn
+            }
+        }
+    }
+    link(spans.size)
+    if (spans.indices.any { linkedTo[it] != linkedTo[0] }) link(sequences.size)
+    return spans.indices.map { i -> turned[i] != turned[spans.indices.first { linkedTo[it] == linkedTo[i] }] }
+}
+
+/**
+ * The number of pairs of stations that [a] and [b] have in the same order minus those in opposite order. Stations
+ * where one of them stops several times don't count.
+ */
+private fun commonDirection(a: List<String>, b: List<String>): Int {
+    fun positions(stations: List<String>) =
+        stations.indices.groupBy { stations[it] }.filterValues { it.size == 1 }.mapValues { it.value.single() }
+    val inA = positions(a)
+    val inB = positions(b)
+    val shared = b.filter { it in inA && it in inB }.map { inA.getValue(it) }
+    return shared.indices.sumOf { i -> (i + 1 until shared.size).sumOf { j -> shared[j].compareTo(shared[i]) } }
 }
 
 /** The rail routes and the names of their stations by station ID. */

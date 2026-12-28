@@ -130,8 +130,11 @@ The **typical stop sequence** of a route span is the most frequent sequence of s
 trip days over all trips of its route that stop at both ends, each cut down to the part between them. So it counts
 longer trips as well, but not shorter ones. The stations of a route span are those of its typical stop sequence.
 
-While a trip has a direction, we consider routes to be directionless. We normalize all route spans simply by using the
-alphabetically earlier station name as the start and the other as the end. (When displaying them to the user we might
+While a trip has a direction, we consider routes to be directionless. We normalize the main route spans of a route so that
+their directions are consistent: the primary one starts at the end with the alphabetically earlier station name, and the
+others have their common stations in the same order. If two of them have fewer than two stations in common, the other
+trips of the route can link them. Route spans that nothing links to the primary one are normalized on their own in the same
+way, starting from the one with the most trip days. (When displaying them to the user we might
 normalize in a different way, for example putting the current station first, when showing all routes starting or ending
 at specific station. In user-facing communication we also sometimes just use "route" when displaying the
 information of a main route span.)
