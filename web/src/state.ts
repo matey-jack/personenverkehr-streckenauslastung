@@ -21,9 +21,9 @@ export const shown = computed(() =>
     : null,
 )
 
-/** The routes of the shown route cores, in the order of the list. */
+/** The routes of the shown route spans, in the order of the list. */
 export const shownRoutes = computed(() =>
-  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routeCores) : [],
+  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routeSpans) : [],
 )
 
 /** Always one of the shown routes, or null. */

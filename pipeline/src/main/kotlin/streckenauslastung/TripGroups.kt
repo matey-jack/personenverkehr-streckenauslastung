@@ -35,11 +35,14 @@ fun tripGroups(railDir: Path, outFile: Path, topFile: Path) {
         createTripGroupTable(db, railDir)
         val order = "ORDER BY route_type, route_short_name, route_id, group_no"
         db.exec("""
-            COPY (SELECT * EXCLUDE (station_ids, num_trip_days, trip_travel_secs, trip_days) FROM trip_groups $order)
+            COPY (SELECT * EXCLUDE (station_ids, num_trip_days, trip_travel_secs, trip_days, trip_dates) FROM trip_groups $order)
             TO ${sqlPath(outFile)} (FORMAT csv, HEADER)
         """)
         db.exec("""
-            COPY (SELECT * EXCLUDE (station_ids, num_trip_days, trip_travel_secs, trip_days, group_no) FROM trip_groups WHERE group_no = 1 $order)
+            COPY (
+                SELECT * EXCLUDE (station_ids, num_trip_days, trip_travel_secs, trip_days, trip_dates, group_no)
+                FROM trip_groups WHERE group_no = 1 $order
+            )
             TO ${sqlPath(topFile)} (FORMAT csv, HEADER)
         """)
         val routes = db.queryLong("SELECT count(DISTINCT route_id) FROM trip_groups")
@@ -96,7 +99,8 @@ private fun normalizedName(stopName: String) =
  *  - `num_trip_days`: the trips of the group, each counted once per day it runs;
  *  - `trip_travel_secs`, `trip_days`: for each trip of the group, the seconds from its first
  *    departure to its last arrival and the number of days it runs;
- * and the table `station_names` (station_id, station_name).
+ *  - `trip_dates`: the dates on which the trips run, each date once per trip running on it;
+ * and the tables `station_names` (station_id, station_name) and `service_days` (service_id, num_days, dates).
  * Trips running on fewer than [minDays] days are left out.
  */
 fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
@@ -155,13 +159,14 @@ fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
             UNION
             SELECT service_id, day FROM exceptions WHERE exception_type = 1
         )
-        SELECT service_id, count(*) AS num_days FROM days GROUP BY service_id
+        SELECT service_id, count(*) AS num_days, list(day ORDER BY day) AS dates FROM days GROUP BY service_id
     """)
     db.exec("""
         CREATE TABLE groups AS
         SELECT row_number() OVER () AS gid, t.route_id, ts.stations, count(*) AS num_trips,
                coalesce(sum(sd.num_days), 0)::BIGINT AS num_trip_days,
-               list(ts.travel_secs) AS trip_travel_secs, list(coalesce(sd.num_days, 0)) AS trip_days
+               list(ts.travel_secs) AS trip_travel_secs, list(coalesce(sd.num_days, 0)) AS trip_days,
+               flatten(list(coalesce(sd.dates, []))) AS trip_dates
         FROM ${p("trips")} t JOIN trip_seq ts USING (trip_id) LEFT JOIN service_days sd USING (service_id)
         WHERE coalesce(sd.num_days, 0) >= $minDays
         GROUP BY t.route_id, ts.stations
@@ -190,7 +195,7 @@ fun createTripGroupTable(db: Connection, railDir: Path, minDays: Int = 0) {
                len(g.stations) AS num_stops,
                g.num_trips,
                n.first_station, n.last_station, n.stations,
-               g.stations AS station_ids, g.num_trip_days, g.trip_travel_secs, g.trip_days
+               g.stations AS station_ids, g.num_trip_days, g.trip_travel_secs, g.trip_days, g.trip_dates
         FROM groups g
         JOIN ${p("routes")} r USING (route_id)
         LEFT JOIN (VALUES $fixedRouteNames) fixed(route_id, short_name) USING (route_id)

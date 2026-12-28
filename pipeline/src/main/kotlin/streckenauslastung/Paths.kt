@@ -20,13 +20,13 @@ internal enum class PathOutcome(val text: String) {
     SECTION("the hop is a line section"),
     MATCHED("one way matches the travel time best"),
     AMBIGUOUS("two ways match the travel time about equally well"),
-    DETOUR("no way is allowed by the span rule; the shortest is taken"),
+    DETOUR("no way is allowed by the hop chain rule; the shortest is taken"),
     UNCONNECTABLE("no way connects the two stations"),
 }
 
 /**
  * The path of a hop: its [outcome] and the [way] taken (null if unconnectable). [candidates] are the ways
- * that the span rule allows, best match first, or all ways searched if it allows none.
+ * that the hop chain rule allows, best match first, or all ways searched if it allows none.
  */
 internal class HopPath(val outcome: PathOutcome, val way: Way?, val candidates: List<Way>)
 
@@ -36,7 +36,11 @@ internal class HopPath(val outcome: PathOutcome, val way: Way?, val candidates: 
  * are searched on the graph of the line ends and the two ends of the hop, and of those that [rule]
  * allows, the one whose estimated time matches the hop best is taken.
  */
-internal class PathFinder(private val network: Network, private val rule: SpanRule, private val maxCandidates: Int) {
+internal class PathFinder(
+    private val network: Network,
+    private val rule: HopChainRule,
+    private val maxCandidates: Int,
+) {
     private val lines = network.lines
 
     /** For each line, the sum of the medians of its sections up to each position. */

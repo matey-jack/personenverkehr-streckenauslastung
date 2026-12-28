@@ -29,6 +29,7 @@ table { border-collapse: collapse; margin-left: 1em; }
 td { padding: 1px 1em 1px 0; }
 td:first-child { padding-left: 0.3em; }
 td.name { font-weight: 600; min-width: 5em; }
+td.name small { font-weight: 400; }
 td.type { min-width: 10em; }
 td.stops { cursor: help; }
 td.stops, td.time { white-space: nowrap; }

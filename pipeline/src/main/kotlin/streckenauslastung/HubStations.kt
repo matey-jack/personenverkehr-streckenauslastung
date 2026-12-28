@@ -33,9 +33,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * A route core of the route [routeId] as listed on the page, where it is simply called a "route".
+ * A main route span of the route [routeId] as listed on the page, where it is simply called a "route".
  * [stationIds] is its typical stop sequence, in the direction given by [hubOverview].
- * [intermediateStops] and [travelSecs] are those of the route core.
+ * [intermediateStops] and [travelSecs] are those of the route span. If it is not [isRegular], it is only listed
+ * because its route has no regular route span.
  */
 internal data class ListedRoute(
     val routeId: String,
@@ -44,6 +45,7 @@ internal data class ListedRoute(
     val stationIds: List<String>,
     val intermediateStops: Distribution = Distribution(emptyMap()),
     val travelSecs: Distribution = Distribution(emptyMap()),
+    val isRegular: Boolean = true,
 ) {
     val ends = setOf(stationIds.first(), stationIds.last())
 
@@ -54,7 +56,7 @@ internal data class ListedRoute(
 /** Stations with a rank of their own (see pipeline/spec.md), by station ID. This one is Berlin Hauptbahnhof. */
 private val assignedRanks = mapOf("de:11000:900003201" to 20)
 
-/** A hub station with the route cores [ending] and [stopping] there (see pipeline/spec.md for the terms). */
+/** A hub station with the main route spans [ending] and [stopping] there (see pipeline/spec.md for the terms). */
 internal class Hub(
     val stationId: String,
     val rank: Int,
@@ -62,10 +64,13 @@ internal class Hub(
     val stopping: List<ListedRoute>,
 )
 
-/** The [hubs] in their order and the [isolated] route cores, all in their direction as listed. */
+/** The [hubs] in their order and the [isolated] main route spans, all in their direction as listed. */
 internal class HubOverview(val hubs: List<Hub>, val isolated: List<ListedRoute>)
 
-/** Groups [routes] by hub station (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via their route cores)"). */
+/**
+ * Groups [routes] by hub station (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via their main
+ * route spans)").
+ */
 internal fun hubOverview(routes: List<ListedRoute>, stationNames: Map<String, String>): HubOverview {
     fun byStation(routes: List<ListedRoute>, stations: (ListedRoute) -> Set<String>) =
         HashMap<String, MutableList<ListedRoute>>().also { map ->
@@ -116,18 +121,33 @@ internal fun hubOverview(routes: List<ListedRoute>, stationNames: Map<String, St
 }
 
 /**
- * The route cores and route core candidates to list, in the order of [routes]. Those with the same
- * route type, short name and ends are listed once.
+ * The main route spans to list, in the order of [routes]. Of those with
+ * the same route type, short name and ends, only the one with the most trip days is listed. Their short names are
+ * compared without the suffix, because it depends on how many main route spans each route has.
  *
- * This is the only place that decides which route cores the page shows.
+ * This is the only place that decides which route spans the page shows.
  */
-internal fun listedRoutes(routes: List<Route>): List<ListedRoute> = routes
-    .flatMap { route ->
-        route.cores.map {
-            ListedRoute(route.id, it.shortName, route.type, it.stationIds, it.intermediateStops, it.travelSecs)
+internal fun listedRoutes(routes: List<Route>): List<ListedRoute> {
+    val spans = routes.flatMap { route -> route.mainSpans.map { route to it } }
+    val listed = spans
+        .groupBy { (route, span) ->
+            Triple(route.type, route.shortName, setOf(span.stationIds.first(), span.stationIds.last()))
         }
+        .values
+        .map { same -> same.maxBy { (_, span) -> span.tripDays } }
+        .toSet()
+    return spans.filter { it in listed }.map { (route, span) ->
+        ListedRoute(
+            route.id,
+            span.shortName,
+            route.type,
+            span.stationIds,
+            span.intermediateStops,
+            span.travelSecs,
+            span.isRegular,
+        )
     }
-    .distinctBy { Triple(it.type, it.shortName, it.ends) }
+}
 
 /** Names of the route types occurring in the German data, see `pipeline/Extended GTFS Route Types.md`. */
 private val routeTypeNames = mapOf(
@@ -169,7 +189,13 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
     fun FlowContent.routeTable(routes: List<ListedRoute>, hubId: String? = null) = table {
         for (route in routes) {
             tr {
-                td("name") { +route.shortName }
+                td("name") {
+                    +route.shortName
+                    if (!route.isRegular) {
+                        +" "
+                        small { +"irregular" }
+                    }
+                }
                 td("type") {
                     routeTypeNames[route.type]?.let { +"$it " }
                     small { +route.type.toString() }
@@ -222,7 +248,9 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                 p {
                     +"The stops between the ends and the travel times of a route are given as min / median / max "
                     +"over its trips between both ends, counted in trip days. "
-                    +"Hovering over the stops shows the typical stop sequence."
+                    +"Hovering over the stops shows the typical stop sequence. "
+                    +"A route is irregular if it has no trip on the same weekday in at least "
+                    +"$REGULAR_WEEKS weeks."
                 }
                 for (hub in overview.hubs) {
                     section {
@@ -257,8 +285,8 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
 }
 
 /**
- * Data exploration (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via their route cores)"):
- * writes an HTML page of the hub stations with their route cores, followed by the isolated route cores.
+ * Data exploration (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via their main route spans)"):
+ * writes an HTML page of the hub stations with their main route spans, followed by the isolated ones.
  */
 fun hubStations(railDir: Path, outFile: Path) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }
@@ -268,7 +296,7 @@ fun hubStations(railDir: Path, outFile: Path) {
     val overview = hubOverview(routes, stationNames)
     Files.writeString(outFile, hubStationsPage(overview, stationNames))
     println(
-        "%,d route cores, %,d hub stations, %,d isolated route cores -> %s"
+        "%,d main route spans, %,d hub stations, %,d isolated main route spans -> %s"
             .format(routes.size, overview.hubs.size, overview.isolated.size, outFile),
     )
     for ((rank, hubs) in overview.hubs.groupBy { minOf(it.rank, 2) }.toSortedMap()) {

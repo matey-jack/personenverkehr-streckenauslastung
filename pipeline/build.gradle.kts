@@ -81,20 +81,20 @@ registerStep(
 }
 
 registerStep(
-    "routeCores",
-    "streckenauslastung.RouteCoresKt",
-    "Find the route core and route core candidates of each rail route.",
+    "routeSpans",
+    "streckenauslastung.RouteSpansKt",
+    "Find the main route spans of each rail route.",
 ) {
     listOf(
         (findProperty("rail") ?: "data/rail").toString(),
-        (findProperty("out") ?: "data/reports/route_cores.csv").toString(),
+        (findProperty("out") ?: "data/reports/route_spans.csv").toString(),
     )
 }
 
 registerStep(
     "hubStations",
     "streckenauslastung.HubStationsKt",
-    "Exploration: write an HTML page of the stations where several route cores start or end.",
+    "Exploration: write an HTML page of the stations where several main route spans start or end.",
 ) {
     listOf(
         (findProperty("rail") ?: "data/rail").toString(),
@@ -143,7 +143,7 @@ registerStep(
         (findProperty("out") ?: "data/network/network.json").toString(),
         (findProperty("servicesOut") ?: "data/network/services.json").toString(),
         (findProperty("warnings") ?: "data/reports/network_warnings.csv").toString(),
-        // Empty if not given: the defaults are those of SpanRule in Network.kt.
+        // Empty if not given: the defaults are those of HopChainRule in Network.kt.
         (findProperty("stopAllowance") ?: "").toString(),
         (findProperty("detourFactor") ?: "").toString(),
         (findProperty("extraAllowance") ?: "").toString(),

@@ -1,15 +1,14 @@
 package streckenauslastung
 
 import kotlinx.serialization.Serializable
-import java.util.Collections
+import java.time.LocalDate
 import java.util.EnumMap
-import java.util.TreeMap
 
-/** A route of the regional network with its [coverage]: for each line it uses, the range of positions, from < to. */
+/** A route of the regional network with its regular [coverage]: the parts of lines, sorted, disjoint and with from < to. */
 internal class ServiceRoute(val id: String, val info: RouteInfo, val coverage: List<LineRun>)
 
-/** A route core of the route at index [route], with its [stations] (typical stop sequence) and [path] (null if unconnectable). */
-internal class ServiceCore(
+/** A main route span of the route at index [route], with its [stations] (typical stop sequence) and [path] (null if unconnectable). */
+internal class ServiceSpan(
     val route: Int,
     val suffix: String?,
     val tripDays: Long,
@@ -18,21 +17,21 @@ internal class ServiceCore(
 )
 
 /**
- * The services on the regional network: its [routes], their route [cores], the regional [hubs], the
+ * The services on the regional network: its [routes], their main route [spans], the regional [hubs], the
  * warnings about the paths and, for each outcome, the number of distinct hops pathed with it.
  */
 internal class Services(
     val routes: List<ServiceRoute>,
-    val cores: List<ServiceCore>,
+    val spans: List<ServiceSpan>,
     val hubs: List<Hub>,
     val warnings: List<NetworkWarning>,
     val outcomes: Map<PathOutcome, Int>,
 )
 
 /**
- * Finds the paths of the stop [patterns] and of the route cores on the [network] (see
- * pipeline/spec.md, "Finding the path of a trip"), the coverage of the routes and the regional hub stations.
- * The routes are those with a stop pattern; their route cores are computed from all their trips of [input].
+ * Finds the paths of the stop [patterns] and of the main route spans on the [network] (see
+ * pipeline/spec.md, "Finding the path of a trip"), the regular coverage of the routes and the regional hub stations.
+ * No warning is given for the hops of stop patterns that the 10-date rule leaves out, as they often have no path.
  */
 internal fun deriveServices(
     input: RegionalInput,
@@ -64,8 +63,11 @@ internal fun deriveServices(
     fun wayInvolved(way: Way) =
         Involved(way.stations, way.stations.zipWithNext { a, b -> network.sections.getValue(hop(a, b)) })
 
-    /** The path along [stations], and whether all of its hops are connected; [hopSecs] gives the median of a hop. */
-    fun pathOf(stations: List<String>, hopSecs: (Hop) -> Long): Pair<List<LineRun>, Boolean> {
+    /**
+     * The path along [stations], and whether all of its hops are connected; [hopSecs] gives the median of a
+     * hop. There are no warnings for the hops [unwarned].
+     */
+    fun pathOf(stations: List<String>, unwarned: Set<Hop>, hopSecs: (Hop) -> Long): Pair<List<LineRun>, Boolean> {
         val runs = ArrayList<LineRun>()
         var connected = true
         for ((x, y) in stations.zipWithNext()) {
@@ -79,7 +81,7 @@ internal fun deriveServices(
                 PathOutcome.UNCONNECTABLE -> WarningKind.UNCONNECTABLE
                 else -> null
             }
-            if (kind != null) {
+            if (kind != null && h !in unwarned) {
                 warn(kind, listOf(h.a, h.b)) {
                     listOf(hopsInvolved(listOf(h.a, h.b))) +
                         found.candidates.map(::wayInvolved)
@@ -91,13 +93,14 @@ internal fun deriveServices(
         val path = joinRuns(runs)
         val sections = finder.sections(path)
         val twice = sections.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.firstOrNull()
-        if (twice != null) {
+        if (twice != null && hops(stations).none { it in unwarned }) {
             warn(WarningKind.REVERSAL, listOf(twice.a, twice.b)) { listOf(hopsInvolved(stations)) }
         }
         return path to connected
     }
 
-    val coverage = HashMap<String, TreeMap<Int, LineRun>>()
+    // For each route, the number of its trips on each date over each section that it uses.
+    val usage = HashMap<String, HashMap<LineRun, HashMap<LocalDate, Int>>>()
     for (pattern in patterns) {
         val times = HashMap<Hop, TravelTimes>()
         for (trip in pattern.trips) {
@@ -106,62 +109,58 @@ internal fun deriveServices(
                     .add(trip.secs(i, i + 1), trip.days)
             }
         }
-        val (path, _) = pathOf(pattern.stations) { times.getValue(it).median() }
-        val ofRoute = coverage.getOrPut(pattern.routeId) { TreeMap() }
-        for (run in path) {
-            val (low, high) = minOf(run.from, run.to) to maxOf(run.from, run.to)
-            val known = ofRoute[run.line]
-            ofRoute[run.line] = if (known == null) {
-                LineRun(run.line, low, high)
-            } else {
-                LineRun(run.line, minOf(known.from, low), maxOf(known.to, high))
-            }
+        val (path, _) = pathOf(pattern.stations, unwarned = network.leftOut) { times.getValue(it).median() }
+        val ofRoute = usage.getOrPut(pattern.routeId) { HashMap() }
+        for (section in singleSections(path)) {
+            val tripsOn = ofRoute.getOrPut(section) { HashMap() }
+            for ((date, trips) in pattern.tripsOn) tripsOn.merge(date, trips, Int::plus)
         }
     }
     val unused = network.sections.keys - sectionsUsed
     check(unused.isEmpty()) { "line sections that are the path of no hop: $unused" }
 
     val stationNames = input.stations.mapValues { it.value.name }
-    val keptByRoute = patterns.groupBy { it.routeId }
     val tripsByRoute = input.trips.groupBy { it.routeId }
-    val routeIds = keptByRoute.keys.sortedWith(
+    val routeIds = tripsByRoute.keys.sortedWith(
         compareBy({ input.routes.getValue(it).type }, { input.routes.getValue(it).shortName }, { it }),
     )
     val routes = ArrayList<ServiceRoute>()
     val gtfsRoutes = ArrayList<Route>()
-    val cores = ArrayList<ServiceCore>()
+    val spans = ArrayList<ServiceSpan>()
     for ((index, id) in routeIds.withIndex()) {
         val info = input.routes.getValue(id)
-        routes += ServiceRoute(id, info, coverage.getValue(id).values.toList())
+        routes += ServiceRoute(id, info, regularCoverage(usage.getValue(id)))
         val groups = tripsByRoute.getValue(id).groupBy { it.stations }.map { (stations, trips) ->
             val travelSecs = HashMap<Long, Long>()
             for (trip in trips) {
                 travelSecs.merge(trip.times.secs(0, stations.lastIndex), trip.times.days, Long::plus)
             }
-            TripGroup(stations, trips.sumOf { it.times.days }, travelSecs)
+            TripGroup(stations, trips.sumOf { it.times.days }, tripsOn(trips), travelSecs)
         }
         val route = Route(id, info.shortName, info.type, groups, stationNames)
         gtfsRoutes += route
         val hopsOfRoute = routeHops.getValue(id)
-        for (core in route.cores) {
-            val (path, connected) = pathOf(core.stationIds) { hopsOfRoute.getValue(it).median() }
-            val kept = keptByRoute.getValue(id).any { pattern ->
-                listOf(core.stationIds, core.stationIds.reversed()).any {
-                    Collections.indexOfSubList(pattern.stations, it) >= 0
-                }
-            }
-            if (!kept) {
-                warn(WarningKind.CORE_LEFT_OUT, listOf(core.stationIds.first(), core.stationIds.last())) {
-                    listOf(hopsInvolved(core.stationIds))
-                }
-            }
-            val suffix = core.shortName.removePrefix(info.shortName).ifEmpty { null }
-            cores += ServiceCore(index, suffix, core.tripDays, core.stationIds, path.takeIf { connected })
+        for (span in route.mainSpans) {
+            val (path, connected) = pathOf(span.stationIds, unwarned = emptySet()) { hopsOfRoute.getValue(it).median() }
+            val suffix = span.shortName.removePrefix(info.shortName).ifEmpty { null }
+            spans += ServiceSpan(index, suffix, span.tripDays, span.stationIds, path.takeIf { connected })
         }
     }
     val hubs = hubOverview(listedRoutes(gtfsRoutes), stationNames).hubs
-    return Services(routes, cores, hubs, warnings.values.toList(), outcomes.mapValues { it.value.size })
+    return Services(routes, spans, hubs, warnings.values.toList(), outcomes.mapValues { it.value.size })
 }
+
+/** The line sections that [path] uses, each once and as a run with from < to. */
+private fun singleSections(path: List<LineRun>): Set<LineRun> = path.flatMap { (line, from, to) ->
+    (minOf(from, to) until maxOf(from, to)).map { LineRun(line, it, it + 1) }
+}.toSet()
+
+/**
+ * The sections of [usage] with regular trips (see spec.md, "Timetable terms"), given the number of trips on each
+ * date, with neighbouring sections joined.
+ */
+internal fun regularCoverage(usage: Map<LineRun, Map<LocalDate, Int>>): List<LineRun> =
+    joinRuns(usage.filterValues { regularTrips(it) > 0 }.keys.sortedWith(compareBy({ it.line }, { it.from })))
 
 /** The parameters the paths are found with. */
 @Serializable
@@ -181,9 +180,9 @@ internal class ServiceRoutes(
     val coverage: List<List<Int>>,
 )
 
-/** The route cores, as columns: one entry per route core. */
+/** The main route spans, as columns: one entry per main route span. */
 @Serializable
-internal class ServiceRouteCores(
+internal class ServiceRouteSpans(
     val route: List<Int>,
     val suffix: List<String?>,
     val tripDays: List<Long>,
@@ -206,13 +205,14 @@ internal class ServiceHubs(val node: List<Int>, val rank: List<Int>)
  *   `from` and `to` the positions of nodes on the line; `from > to` runs against the direction in which
  *   the line is listed.
  * - [routes]: the GTFS route ID, short name (after the fixes of `TripGroups.kt`), route type and agency
- *   name of each route with a stop pattern kept by the 10-date rule, sorted by route type, short name,
- *   then ID. Its `coverage` has for each line used by the path of one of its stop patterns the range from
- *   the lowest to the highest position used, `from < to`, sorted by line.
- * - [routeCores]: each route core and route core candidate of these routes (see spec.md, "Timetable terms"),
- *   computed from all their trips: the index of its route, its suffix (null without candidates), its
- *   trip days, its typical stop sequence as nodes (null for a station that is no node) and its path
- *   (null if a hop is unconnectable).
+ *   name of each regional route, sorted by route type, short name,
+ *   then ID. Its `coverage` is its regular coverage (see spec.md, "Timetable terms"): the
+ *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
+ *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
+ *   regularly used sections.
+ * - [mainRouteSpans]: each main route span of these routes (see spec.md, "Timetable terms"): the index of its
+ *   route, its suffix (null if it is the only one), its trip days, its typical stop sequence as nodes (null for a
+ *   station that is no node) and its path (null if a hop is unconnectable).
  * - [hubs]: the regional hub stations (see pipeline/spec.md) that are nodes, in hub order, with their rank.
  */
 @Serializable
@@ -222,12 +222,12 @@ internal class ServicesFile(
     val network: NetworkReference,
     val source: ServicesSource,
     val routes: ServiceRoutes,
-    val routeCores: ServiceRouteCores,
+    val mainRouteSpans: ServiceRouteSpans,
     val hubs: ServiceHubs,
 )
 
 internal const val SERVICES_FORMAT = "streckenauslastung-services"
-internal const val SERVICES_VERSION = 1
+internal const val SERVICES_VERSION = 3
 
 /** The services file of [services]; [nodeIds] are the nodes in the order of the network file. */
 internal fun servicesFile(services: Services, nodeIds: List<String>, source: ServicesSource): ServicesFile {
@@ -235,7 +235,7 @@ internal fun servicesFile(services: Services, nodeIds: List<String>, source: Ser
 
     fun flat(runs: List<LineRun>) = runs.flatMap { listOf(it.line, it.from, it.to) }
     val routes = services.routes
-    val cores = services.cores
+    val spans = services.spans
     val hubs = services.hubs.filter { it.stationId in index }
     return ServicesFile(
         SERVICES_FORMAT,
@@ -249,12 +249,12 @@ internal fun servicesFile(services: Services, nodeIds: List<String>, source: Ser
             routes.map { it.info.agency },
             routes.map { flat(it.coverage) },
         ),
-        ServiceRouteCores(
-            cores.map { it.route },
-            cores.map { it.suffix },
-            cores.map { it.tripDays },
-            cores.map { core -> core.stations.map { index[it] } },
-            cores.map { core -> core.path?.let(::flat) },
+        ServiceRouteSpans(
+            spans.map { it.route },
+            spans.map { it.suffix },
+            spans.map { it.tripDays },
+            spans.map { span -> span.stations.map { index[it] } },
+            spans.map { span -> span.path?.let(::flat) },
         ),
         ServiceHubs(hubs.map { index.getValue(it.stationId) }, hubs.map { it.rank }),
     )

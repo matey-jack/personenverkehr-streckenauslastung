@@ -1,19 +1,19 @@
 import { type Point, project } from '../geo/project.ts'
 import type { NetworkFile, ServicesFile } from './files.ts'
-import type { Line, RegionalNetwork, Route, RouteCore, Run } from './model.ts'
+import type { Line, RegionalNetwork, Route, RouteSpan, Run } from './model.ts'
 
 /** Turns the columns of the two files into objects and adds what the files leave out. */
 export function decode(network: NetworkFile, services: ServicesFile): RegionalNetwork {
   const lines = decodeLines(network)
   const routes = decodeRoutes(services)
-  const routeCores = decodeRouteCores(services, routes)
-  addServicesToSections(lines, routes, routeCores)
+  const routeSpans = decodeRouteSpans(services, routes)
+  addServicesToSections(lines, routes, routeSpans)
   const { node, rank } = services.hubs
   return {
     nodes: decodeNodes(network, lines),
     lines,
     routes,
-    routeCores,
+    routeSpans,
     hubs: node.map((n, i) => ({ node: n, rank: rank[i] })),
   }
 }
@@ -46,7 +46,7 @@ function decodeLines({ lines }: NetworkFile): Line[] {
     sections: lines.medianSecs[line].map((medianSecs, i) => ({
       medianSecs,
       tripDays: lines.tripDays[line][i],
-      routeCores: [],
+      routeSpans: [],
       routes: [],
     })),
   }))
@@ -59,20 +59,20 @@ function decodeRoutes({ routes }: ServicesFile): Route[] {
     type: routes.type[i],
     agency: routes.agency[i],
     coverage: decodeRuns(routes.coverage[i]),
-    routeCores: [],
+    routeSpans: [],
   }))
 }
 
-/** Also adds the route cores to their routes. */
-function decodeRouteCores({ routeCores }: ServicesFile, routes: Route[]): RouteCore[] {
-  return routeCores.route.map((route, i) => {
-    routes[route].routeCores.push(i)
-    const path = routeCores.path[i]
+/** Also adds the route spans to their routes. */
+function decodeRouteSpans({ mainRouteSpans }: ServicesFile, routes: Route[]): RouteSpan[] {
+  return mainRouteSpans.route.map((route, i) => {
+    routes[route].routeSpans.push(i)
+    const path = mainRouteSpans.path[i]
     return {
       route,
-      name: routes[route].shortName + (routeCores.suffix[i] ?? ''),
-      tripDays: routeCores.tripDays[i],
-      stops: routeCores.stops[i],
+      name: routes[route].shortName + (mainRouteSpans.suffix[i] ?? ''),
+      tripDays: mainRouteSpans.tripDays[i],
+      stops: mainRouteSpans.stops[i],
       path: path && decodeRuns(path),
     }
   })
@@ -84,13 +84,13 @@ function decodeRuns(flat: number[]): Run[] {
   return runs
 }
 
-function addServicesToSections(lines: Line[], routes: Route[], routeCores: RouteCore[]) {
+function addServicesToSections(lines: Line[], routes: Route[], routeSpans: RouteSpan[]) {
   routes.forEach((route, i) => {
     for (const section of sectionsOf(route.coverage, lines)) section.routes.push(i)
   })
-  routeCores.forEach((core, i) => {
+  routeSpans.forEach((span, i) => {
     // A path can use the same section twice, hence the set.
-    for (const section of new Set(sectionsOf(core.path ?? [], lines))) section.routeCores.push(i)
+    for (const section of new Set(sectionsOf(span.path ?? [], lines))) section.routeSpans.push(i)
   })
 }
 

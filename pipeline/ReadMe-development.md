@@ -12,9 +12,9 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. Rules that several steps share:
 
 - `TripGroups.kt`: which stop belongs to which station (`stationParts`), fixes of station and route names, and the days each trip runs.
-- `RouteCores.kt`: the main route spans, the primary one first, and the typical stop sequence.
+- `RouteSpans.kt`: what is regular (`regularTrips`), the main route spans, the primary one first, and the typical stop sequence.
 - `HubStations.kt`: rank and choice of the hub stations, also used for the regional ones.
-- `Network.kt`: the regional trips, the 10-date rule, the rule for consistent travel times (`SpanRule`), line sections and lines. `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
+- `Network.kt`: the regional trips, the 10-date rule, the rule for consistent travel times (`HopChainRule`), line sections and lines. `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
 
 Things to watch out for:
 

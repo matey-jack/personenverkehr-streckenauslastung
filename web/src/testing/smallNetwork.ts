@@ -46,7 +46,7 @@ export const networkFile: NetworkFile = {
 
 export const servicesFile: ServicesFile = {
   format: 'streckenauslastung-services',
-  version: 1,
+  version: 3,
   network: { version: 1 },
   routes: {
     // Two routes have the same short name.
@@ -56,13 +56,13 @@ export const servicesFile: ServicesFile = {
     agency: ['Fernbahn', 'Nordbahn', 'Südbahn', null],
     coverage: [
       [DIRECT, 0, 1, EASTERN, 0, 2, WESTERN, 0, 2],
-      // Some trips continue to Ost, beyond the route cores.
+      // Some trips continue to Ost, beyond the route spans.
       [VIA_DORF, 0, 2, EASTERN, 0, 2, WESTERN, 0, 1],
       [DIRECT, 0, 1],
       [WESTERN, 0, 1],
     ],
   },
-  routeCores: {
+  mainRouteSpans: {
     route: [0, 1, 1, 2, 3],
     suffix: [null, 'a', 'b', null, null],
     tripDays: [300, 700, 450, 350, 50],

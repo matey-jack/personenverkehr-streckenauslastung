@@ -1,14 +1,14 @@
 import type { Point } from '../geo/project.ts'
 
 /**
- * The network and the services on it, decoded from the data files. Nodes, lines, routes and route cores refer to each
+ * The network and the services on it, decoded from the data files. Nodes, lines, routes and route spans refer to each
  * other by their index in the arrays of `RegionalNetwork`, because names are not unique.
  */
 export interface RegionalNetwork {
   nodes: NetworkNode[]
   lines: Line[]
   routes: Route[]
-  routeCores: RouteCore[]
+  routeSpans: RouteSpan[]
   /** In hub order, so by descending rank. */
   hubs: Hub[]
 }
@@ -31,9 +31,9 @@ export interface Line {
 export interface LineSection {
   medianSecs: number
   tripDays: number
-  /** The route cores whose path uses this section, ascending and each once. */
-  routeCores: number[]
-  /** The routes whose coverage includes this section, ascending. */
+  /** The route spans whose path uses this section, ascending and each once. */
+  routeSpans: number[]
+  /** The routes whose regular coverage includes this section, ascending. */
   routes: number[]
 }
 
@@ -49,14 +49,14 @@ export interface Route {
   shortName: string
   type: number
   agency: string | null
-  /** At most one run per line, with `from < to`. */
+  /** The regular coverage: disjoint runs with `from < to`, several per line if there is a gap. Can be empty. */
   coverage: Run[]
-  routeCores: number[]
+  routeSpans: number[]
 }
 
-export interface RouteCore {
+export interface RouteSpan {
   route: number
-  /** The short name of the route with the suffix of the route core, if it has one. */
+  /** The short name of the route with the suffix of the route span, if it has one. */
   name: string
   tripDays: number
   /** The nodes of the typical stop sequence; null for a station that is not in the network. */

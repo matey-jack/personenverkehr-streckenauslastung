@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.time.LocalDate
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -66,45 +67,46 @@ class PipelineTest {
     }
 
     @Test
-    fun `routeCores finds the most frequent pair of ends`(@TempDir tmp: Path) {
+    fun `routeSpans finds the most frequent pair of ends`(@TempDir tmp: Path) {
         filterRail(gtfs, tmp.resolve("rail"))
-        val out = tmp.resolve("route_cores.csv")
-        routeCores(tmp.resolve("rail"), out)
+        val out = tmp.resolve("route_spans.csv")
+        routeSpans(tmp.resolve("rail"), out)
         // All three trips run between Aheim and Cstadt; the one back to Aheim skips Bdorf.
         assertEquals(
             listOf(
-                "route_id,route_short_name,route_type,share,num_trip_days," +
+                "route_id,route_short_name,route_type,is_primary,regular_trips,share,num_trip_days," +
                     "min_stops_between,median_stops_between,max_stops_between," +
                     "min_travel_mins,median_travel_mins,max_travel_mins,first_station,last_station,stations",
-                "R1,RE1,106,1.00,867,0,1,1,20,20,20,Aheim Hbf,Cstadt,Aheim Hbf > Bdorf > Cstadt",
+                "R1,RE1,106,true,3,1.00,867,0,1,1,20,20,20,Aheim Hbf,Cstadt,Aheim Hbf > Bdorf > Cstadt",
             ),
             out.readLines(),
         )
     }
 
     @Test
-    fun `Route finds the route core and its candidates`() {
+    fun `Route finds the main route spans`() {
         val names = mapOf("A" to "Zell", "B" to "Bdorf", "C" to "Cstadt", "D" to "Dorf", "X" to "Xheim")
         val route = Route(
             "R",
             "RE6a",
             106,
             listOf(
-                group("AXC", 50, 1200L to 30L, 1500L to 20L),
-                group("CBA", 10, 1000L to 10L),
+                group("AXC", 50, weeks(7, trips = 5), 1200L to 30L, 1500L to 20L),
+                group("CBA", 10, weeks(5, trips = 3), 1000L to 10L),
                 // Counts for the typical stop sequence of A–C, which makes it C > B > A, not C > X > A.
-                group("ABCD", 45),
-                // Has less than 60% of the trip days of A–C.
-                group("BCD", 30),
+                group("ABCD", 45, weeks(5, trips = 8)),
+                // Has too few regular trips.
+                group("BCD", 50, weeks(7, trips = 7)),
             ),
             names,
         )
-        val (a, b) = route.cores.also { assertEquals(2, it.size) }
+        val (a, b) = route.mainSpans.also { assertEquals(2, it.size) }
         assertEquals(listOf("R:a", "RE6a-1", "R:b", "RE6a-2"), listOf(a.id, a.shortName, b.id, b.shortName))
         // Each starts at the end with the alphabetically earlier name.
         assertEquals(listOf("C", "B", "A"), a.stationIds)
         assertEquals(listOf("D", "C", "B", "A"), b.stationIds)
         assertEquals(listOf(60L, 45L), listOf(a.tripDays, b.tripDays))
+        assertEquals(listOf(8, 8), listOf(a.regularTrips, b.regularTrips))
         assertEquals(listOf(1L, 1L, 1L), a.intermediateStops.let { listOf(it.min, it.median, it.max) })
         assertEquals(listOf(1000L, 1200L, 1500L), a.travelSecs.let { listOf(it.min, it.median, it.max) })
         assertEquals(listOf(null, null, null), b.travelSecs.let { listOf(it.min, it.median, it.max) })
@@ -173,23 +175,113 @@ class PipelineTest {
         )
     }
 
-    /** A trip group of the stations named by the letters of [stations], with the trip days of its [travelSecs]. */
-    private fun group(stations: String, tripDays: Long, vararg travelSecs: Pair<Long, Long>) =
-        TripGroup(stations.map { it.toString() }, tripDays, mapOf(*travelSecs))
+    /** That many [trips] on the same weekday in each of [weeks] weeks, [day] days after the first Monday. */
+    private fun weeks(weeks: Int, trips: Int, day: Long = 0): Map<LocalDate, Int> =
+        (0L until weeks).associate { LocalDate.of(2026, 10, 26).plusDays(7 * it + day) to trips }
+
+    /**
+     * A trip group of the stations named by the letters of [stations], with the trips on each date and the
+     * trip days of its [travelSecs].
+     */
+    private fun group(
+        stations: String,
+        tripDays: Long,
+        tripsOn: Map<LocalDate, Int>,
+        vararg travelSecs: Pair<Long, Long>,
+    ) = TripGroup(stations.map { it.toString() }, tripDays, tripsOn, mapOf(*travelSecs))
+
+    /** The ends of the main route spans of a route with [groups], the primary one first. */
+    private fun mainEnds(vararg groups: TripGroup, type: Int = 106) =
+        Route("R", "RE1", type, groups.toList(), emptyMap()).mainSpans.map { it.firstStation + it.lastStation }
+
+    @Test
+    fun `regularTrips counts the trips on the same weekday in at least 5 weeks`() {
+        assertEquals(0, regularTrips(emptyMap()))
+        assertEquals(listOf(0, 3), listOf(4, 5).map { regularTrips(weeks(it, trips = 3)) })
+        // Four Mondays and four Tuesdays are not five of the same weekday.
+        assertEquals(0, regularTrips(weeks(4, trips = 3) + weeks(4, trips = 3, day = 1)))
+        // Two trips run on seven Mondays, a third one on only four of them.
+        assertEquals(2, regularTrips(listOf(weeks(7, trips = 2), weeks(4, trips = 1)).total()))
+        // The best weekday counts, not the sum of both.
+        assertEquals(5, regularTrips(weeks(7, trips = 3) + weeks(5, trips = 5, day = 2)))
+    }
+
+    @Test
+    fun `main route spans have at least 8 regular trips, counting both directions together`() {
+        val primary = group("AB", 100, weeks(7, trips = 20))
+        assertEquals(listOf("AB"), mainEnds(primary, group("AC", 49, weeks(7, trips = 7))))
+        assertEquals(listOf("AB", "AC"), mainEnds(primary, group("AC", 40, weeks(5, trips = 8))))
+        assertEquals(listOf("AB"), mainEnds(primary, group("AC", 32, weeks(4, trips = 8))))
+        // Long-distance routes need only 4.
+        val rare = listOf(3, 4).map { group("AC", 7L * it, weeks(7, trips = it)) }
+        assertEquals(listOf(listOf("AB"), listOf("AB")), rare.map { mainEnds(primary, it) })
+        assertEquals(listOf(listOf("AB"), listOf("AB", "AC")), rare.map { mainEnds(primary, it, type = 102) })
+        // Both directions together.
+        val there = group("AC", 28, weeks(7, trips = 4))
+        assertEquals(listOf("AB"), mainEnds(primary, there))
+        assertEquals(listOf("AB", "AC"), mainEnds(primary, there, group("CA", 28, weeks(7, trips = 4))))
+        // Two weekdays don't add up.
+        assertEquals(
+            listOf("AB"),
+            mainEnds(primary, group("AC", 56, weeks(7, trips = 4) + weeks(7, trips = 4, day = 1))),
+        )
+    }
+
+    @Test
+    fun `the primary route span is the regular one with the most trip days, if there is one`() {
+        val often = group("AB", 80, weeks(4, trips = 20))
+        // Two trips that only together run in 5 weeks.
+        val first = group("ACD", 3, weeks(3, trips = 1))
+        val second = group("AD", 2, (weeks(5, trips = 1) - weeks(3, trips = 1).keys))
+        assertEquals(listOf("AD"), mainEnds(often, first, second))
+        assertEquals(listOf("AB"), mainEnds(often, first))
+        assertTrue(route("R", "RE1", first, second).mainSpans.first().isRegular)
+        assertFalse(route("R", "RE1", first, often).mainSpans.first().isRegular)
+    }
 
     /** A route with the trip groups [groups], whose stations are named by their IDs. */
     private fun route(id: String, shortName: String, vararg groups: TripGroup) =
         Route(id, shortName, 106, groups.toList(), emptyMap())
 
     @Test
-    fun `listedRoutes lists the route core and its candidates with their typical stop sequences`() {
-        // A–C is the route core, A–D its candidate. Most trips between A and C run via X, but more
+    fun `listedRoutes lists the main route spans with their typical stop sequences`() {
+        // A–C is the primary route span, A–D the other main one. Most trips between A and C run via X, but more
         // trips stopping at both A and C run via B.
-        val route = route("R", "RE1", group("AXC", 50), group("ABC", 10), group("ABCD", 45))
+        val daily = weeks(7, trips = 8)
+        val route = route("R", "RE1", group("AXC", 50, daily), group("ABC", 10, daily), group("ABCD", 45, daily))
         assertEquals(
             listOf("RE1a" to listOf("A", "B", "C"), "RE1b" to listOf("A", "B", "C", "D")),
             listedRoutes(listOf(route)).map { it.shortName to it.stationIds },
         )
+    }
+
+    @Test
+    fun `listedRoutes lists routes with the same name and ends once, whatever their suffix`() {
+        val daily = weeks(7, trips = 8)
+        // The span A–C is RB1b of the first route, but RB1 of the second one, which has more trip days there.
+        val first = route("R1", "RB1", group("AB", 90, daily), group("AC", 50, daily))
+        val second = route("R2", "RB1", group("CA", 60, daily))
+        val other = route("R3", "RB2", group("AC", 50, daily))
+        assertEquals(
+            listOf("R1" to "RB1a", "R2" to "RB1", "R3" to "RB2"),
+            listedRoutes(listOf(first, second, other)).map { it.routeId to it.shortName },
+        )
+        assertEquals(
+            listOf("R2" to "RB1", "R1" to "RB1a", "R3" to "RB2"),
+            listedRoutes(listOf(second, first, other)).map { it.routeId to it.shortName },
+        )
+    }
+
+    @Test
+    fun `the page of the hub stations marks routes that are not regular`() {
+        val regular = route("R1", "RB1", group("AB", 35, weeks(7, trips = 5)))
+        val irregular = route("R2", "RB2", group("CD", 4, weeks(4, trips = 1)))
+        val names = "ABCD".map { it.toString() }.associateWith { "Station $it" }
+        val listed = listedRoutes(listOf(regular, irregular))
+        assertEquals(listOf(true, false), listed.map { it.isRegular })
+        val page = withoutLayout(hubStationsPage(hubOverview(listed, names), names))
+        assertContains(page, "<td class=\"name\">RB1</td>")
+        assertContains(page, "<td class=\"name\">RB2 <small>irregular</small></td>")
     }
 
     @Test
@@ -198,7 +290,7 @@ class PipelineTest {
         val re1 = ListedRoute("r1", "RE1", 106, listOf("A", "B", "C"))
         val re2 = ListedRoute("r2", "RE2", 106, listOf("D", "A"))
         val ice = ListedRoute("r3", "ICE", 101, listOf("D", "A", "C"))
-        // Both route cores of S1 end at E, which makes E no hub. S1a ends at F, where RB9 stops,
+        // Both route spans of S1 end at E, which makes E no hub. S1a ends at F, where RB9 stops,
         // which makes F a hub.
         val s1a = ListedRoute("r4", "S1a", 109, listOf("E", "F"))
         val s1b = ListedRoute("r4", "S1b", 109, listOf("E", "F", "G"))
@@ -253,9 +345,9 @@ class PipelineTest {
         val services = Json.decodeFromString<ServicesFile>(servicesOut.readText())
         assertEquals(listOf("RE1"), services.routes.shortName)
         assertEquals(listOf(listOf(0, 0, 2)), services.routes.coverage)
-        // The route core Aheim – Cstadt stops at Bdorf; T3 skips it.
-        assertEquals(listOf(listOf<Int?>(0, 1, 2)), services.routeCores.stops)
-        assertEquals(listOf(listOf(0, 0, 2)), services.routeCores.path)
+        // The route span Aheim – Cstadt stops at Bdorf; T3 skips it.
+        assertEquals(listOf(listOf<Int?>(0, 1, 2)), services.mainRouteSpans.stops)
+        assertEquals(listOf(listOf(0, 0, 2)), services.mainRouteSpans.path)
         assertEquals(emptyList(), services.hubs.node)
         val file = Json.decodeFromString<NetworkFile>(out.readText())
         assertEquals(listOf("Aheim Hbf", "Bdorf", "Cstadt"), file.nodes.name)
@@ -340,8 +432,8 @@ class PipelineTest {
     }
 
     @Test
-    fun `SpanRule allows a factor, time per stop and an extra time`() {
-        val rule = SpanRule(factor = 1.5, stopAllowanceSecs = 60, extraSecs = 100)
+    fun `HopChainRule allows a factor, time per stop and an extra time`() {
+        val rule = HopChainRule(factor = 1.5, stopAllowanceSecs = 60, extraSecs = 100)
         // 1.5 * 200 + 2 * 60 + 100 = 520
         assertEquals(listOf(true, false), listOf(520L, 521L).map { rule.isConsistent(it, 200, 2) })
         // The hop is faster than 1.5 * 200 + 100 = 400.
@@ -351,7 +443,7 @@ class PipelineTest {
     /** A stop pattern stopping at the stations named by the letters of [stations] at the seconds [times]. */
     private fun pattern(stations: String, vararg times: Long, days: Long = 10): StopPattern {
         val secs = times.toList()
-        return StopPattern("r", stations.map { it.toString() }, listOf(TimedTrip(secs, secs, days)))
+        return StopPattern("r", stations.map { it.toString() }, listOf(TimedTrip(secs, secs, days)), emptyMap())
     }
 
     @Test
@@ -372,7 +464,7 @@ class PipelineTest {
             pattern("PQR", 0, 300, 600),
             pattern("RSP", 0, 300, 600),
         )
-        val network = deriveNetwork(patterns, { it }, SpanRule())
+        val network = deriveNetwork(patterns, emptySet(), { it }, HopChainRule())
         assertEquals(
             listOf("AB", "BC", "BYC", "CDGF", "CE", "PQRSP"),
             network.lines.map { it.stations.joinToString("") },
@@ -380,8 +472,8 @@ class PipelineTest {
         assertEquals(listOf(true), network.lines.filter { it.isRing }.map { it.stations.first() == "P" })
         assertEquals(
             listOf(
-                WarningKind.INCONSISTENT_SPANS,
-                WarningKind.FASTER_SPAN,
+                WarningKind.INCONSISTENT_HOP_CHAINS,
+                WarningKind.FASTER_HOP_CHAIN,
                 WarningKind.PARALLEL_LINES,
                 WarningKind.RING,
             ),
@@ -390,8 +482,8 @@ class PipelineTest {
         assertEquals(
             listOf(
                 "kind,stations,station_ids,involved",
-                "inconsistent-spans,B – C,B C,\"B > C: 5.0 min, 20 trip days; B > Y > C: 33.3 min, 10 trip days\"",
-                "faster-span,D – F,D F,\"D > F: 16.7 min, 10 trip days; D > G > F: 6.7 min, 10 trip days\"",
+                "inconsistent-hop-chains,B – C,B C,\"B > C: 5.0 min, 20 trip days; B > Y > C: 33.3 min, 10 trip days\"",
+                "faster-hop-chain,D – F,D F,\"D > F: 16.7 min, 10 trip days; D > G > F: 6.7 min, 10 trip days\"",
                 "parallel-lines,B – C,B C,\"B > C: 5.0 min, 20 trip days; B > Y > C: 16.7 + 16.7 min, 10 + 10 trip days\"",
                 "ring,P,P,\"P > Q > R > S > P: 5.0 + 5.0 + 5.0 + 5.0 min, 10 + 10 + 10 + 10 trip days\"",
             ),
@@ -399,27 +491,46 @@ class PipelineTest {
         )
     }
 
+    /**
+     * A trip stopping every 5 minutes at the stations named by the letters of [stations], on the given [dates] of
+     * November. Without dates, it has a weekly pattern and runs on seven Mondays.
+     */
+    private fun trip(route: String, stations: String, vararg dates: Int, tripDays: Long? = null): LoadedTrip {
+        val on = if (dates.isEmpty()) weeks(7, trips = 1).keys.toList() else dates.map { LocalDate.of(2026, 11, it) }
+        val secs = stations.indices.map { 300L * it }
+        val times = TimedTrip(secs, secs, tripDays ?: on.size.toLong())
+        return LoadedTrip(route, stations.map { it.toString() }, times, dates.isEmpty(), on)
+    }
+
     @Test
-    fun `stopPatterns leaves out the stop patterns that run on fewer than the minimum of dates`() {
-        fun trip(stations: String, weekly: Boolean, vararg dates: Int) = LoadedTrip(
-            "r",
-            stations.map { it.toString() },
-            TimedTrip(listOf(0, 60), listOf(0, 60), dates.size.toLong()),
-            weekly,
-            dates.map { "202611%02d".format(it) }.toSet(),
-        )
+    fun `hopsLeftOut finds the hops that run on fewer than the minimum of dates`() {
         val trips = listOf(
-            trip("AB", true),
-            // Together these run on 9 dates.
-            trip("AC", false, 1, 2, 3, 4, 5, 6),
-            trip("AC", false, 5, 6, 7, 8, 9),
-            trip("AD", false, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
-            // One trip of the pattern has a weekly pattern.
-            trip("AE", false, 1),
-            trip("AE", true),
+            trip("r", "AB"),
+            // Together these run from A to C on 9 dates.
+            trip("r", "AC", 1, 2, 3, 4, 5, 6),
+            trip("r", "AC", 5, 6, 7, 8, 9),
+            // The hop from D to E reaches 10 dates only with two stop patterns, F to G only with two routes.
+            trip("r", "ADE", 1, 2, 3, 4, 5),
+            trip("r", "DE", 6, 7, 8, 9, 10),
+            trip("r", "FG", 1, 2, 3, 4, 5),
+            trip("s", "GF", 6, 7, 8, 9, 10),
+            // One trip over the hop has a weekly pattern.
+            trip("r", "HI", 1),
+            trip("s", "HI"),
         )
-        assertEquals(listOf("AB", "AD", "AE"), stopPatterns(trips, 10).map { it.stations.joinToString("") })
-        assertEquals(4, stopPatterns(trips, 9).size)
+        assertEquals(setOf(Hop("A", "C"), Hop("A", "D")), hopsLeftOut(trips, 10))
+        assertEquals(setOf(Hop("A", "D")), hopsLeftOut(trips, 9))
+    }
+
+    @Test
+    fun `deriveNetwork ignores the hop chains containing a hop that is left out`() {
+        // The hop from A to C can't be replaced by the hop chain via B, because B to C runs only once.
+        val trips = listOf(trip("r", "AC"), trip("r", "AB"), trip("r", "ABC", 1))
+
+        fun lines(leftOut: Set<Hop>) = deriveNetwork(stopPatterns(trips), leftOut, { it }, HopChainRule())
+            .lines.map { it.stations.joinToString("") }
+        assertEquals(listOf("BAC"), lines(hopsLeftOut(trips, 10)))
+        assertEquals(listOf("ABC"), lines(emptySet()))
     }
 
     @Test
@@ -431,12 +542,12 @@ class PipelineTest {
             pattern("TJQRKU", 0, 300, 700, 1100, 1500, 1800),
             pattern("YZ", 0, 100),
         )
-        val network = deriveNetwork(patterns, { it }, SpanRule())
+        val network = deriveNetwork(patterns, emptySet(), { it }, HopChainRule())
         assertEquals(
             listOf("JPK", "JQRK", "JSK", "JT", "KU", "YZ"),
             network.lines.map { it.stations.joinToString("") },
         )
-        val finder = PathFinder(network, SpanRule(), 5)
+        val finder = PathFinder(network, HopChainRule(), 5)
         assertEquals(
             listOf("JPK" to 600L, "JSK" to 610L, "JQRK" to 1200L),
             finder.candidates("J", "K").map { it.stations.joinToString("") to it.secs },
@@ -446,7 +557,7 @@ class PipelineTest {
         assertEquals(PathOutcome.SECTION to listOf(LineRun(0, 2, 1)), path("K", "P", 300))
         assertEquals(PathOutcome.AMBIGUOUS to listOf(LineRun(0, 0, 2)), path("J", "K", 600))
         assertEquals(PathOutcome.MATCHED to listOf(LineRun(1, 3, 0)), path("K", "J", 1100))
-        // Even the shortest way takes far longer than the span rule allows.
+        // Even the shortest way takes far longer than the hop chain rule allows.
         assertEquals(PathOutcome.DETOUR to listOf(LineRun(0, 0, 2)), path("J", "K", 100))
         assertEquals(PathOutcome.UNCONNECTABLE to null, path("J", "Z", 100))
         assertEquals(
@@ -464,45 +575,70 @@ class PipelineTest {
     }
 
     @Test
-    fun `deriveServices finds the paths of route cores, the coverage of routes and the regional hubs`() {
-        fun trip(route: String, stations: String, days: Long, vararg dates: Int): LoadedTrip {
-            val secs = stations.indices.map { 300L * it }
-            val times = TimedTrip(secs, secs, days)
-            val weekly = dates.isEmpty()
-            return LoadedTrip(
-                route,
-                stations.map {
-                    it.toString()
-                },
-                times,
-                weekly,
-                dates.map { "202611%02d".format(it) }.toSet(),
-            )
-        }
+    fun `deriveServices finds the paths of main route spans, the coverage of routes and the regional hubs`() {
         val trips = listOf(
-            trip("r1", "ABCD", 100),
-            trip("r1", "BC", 10),
-            trip("r2", "CE", 10),
-            // The route core of RB2 runs on too few dates for the network, beyond E to H.
-            trip("r2", "CEH", 50, 1, 2, 3),
+            trip("r1", "ABCD", tripDays = 100),
+            trip("r1", "BC"),
+            trip("r2", "CE"),
+            // The primary route span of RB2 runs on too few dates for the network, beyond E to H.
+            trip("r2", "CEH", 1, 8, 15, 22, 29, tripDays = 50),
+            // All trips of RB3 run on few dates, but its hop is a line section because of RB1.
+            trip("r3", "CB", 1, 2),
         )
         val stations = "ABCDEH".map { it.toString() }.associateWith { StationInfo(it, 52.0, 13.0) }
-        val routes = mapOf("r1" to RouteInfo("RB1", 106, "DB"), "r2" to RouteInfo("RB2", 106, null))
+        val routes = mapOf(
+            "r1" to RouteInfo("RB1", 106, "DB"),
+            "r2" to RouteInfo("RB2", 106, null),
+            "r3" to RouteInfo("RB3", 106, null),
+        )
         val input = RegionalInput(trips, routes, stations, 0)
-        val patterns = stopPatterns(trips, 10)
-        val network = deriveNetwork(patterns, { it }, SpanRule())
+        val patterns = stopPatterns(trips)
+        val network = deriveNetwork(patterns, hopsLeftOut(trips, 10), { it }, HopChainRule())
         assertEquals(listOf("ABC", "CD", "CE"), network.lines.map { it.stations.joinToString("") })
-        val services = deriveServices(input, patterns, network, PathFinder(network, SpanRule(), 5))
+        val services = deriveServices(input, patterns, network, PathFinder(network, HopChainRule(), 5))
         val file = servicesFile(services, nodeIds(network, stations), ServicesSource(5, network.passSavingSecs))
 
-        assertEquals(listOf(listOf(0, 0, 2, 1, 0, 1), listOf(2, 0, 1)), file.routes.coverage)
-        assertEquals(listOf(listOf(0, 1, 2, 3), listOf(2, 4, null)), file.routeCores.stops)
-        assertEquals(listOf(listOf(0, 0, 2, 1, 0, 1), null), file.routeCores.path)
+        assertEquals(listOf(listOf(0, 0, 2, 1, 0, 1), listOf(2, 0, 1), emptyList()), file.routes.coverage)
+        assertEquals(listOf(listOf(0, 1, 2, 3), listOf(2, 4, null), listOf(1, 2)), file.mainRouteSpans.stops)
+        assertEquals(listOf(listOf(0, 0, 2, 1, 0, 1), null, listOf(0, 1, 2)), file.mainRouteSpans.path)
         assertEquals(listOf(2), file.hubs.node)
+        // The hop is part of a main route span; for the stop patterns alone, there would be no warning.
         assertEquals(
-            listOf(WarningKind.UNCONNECTABLE to listOf("E", "H"), WarningKind.CORE_LEFT_OUT to listOf("C", "H")),
+            listOf(WarningKind.UNCONNECTABLE to listOf("E", "H")),
             services.warnings.map { it.kind to it.stations },
         )
+    }
+
+    @Test
+    fun `regularCoverage has the sections used in at least 5 weeks, also if there is a gap`() {
+        fun section(line: Int, from: Int) = LineRun(line, from, from + 1)
+        val usage = mapOf(
+            section(1, 0) to weeks(5, trips = 1),
+            section(0, 3) to weeks(7, trips = 2),
+            section(0, 0) to weeks(5, trips = 1),
+            section(0, 1) to weeks(6, trips = 1),
+            // Used on enough days, but not on the same weekday.
+            section(0, 2) to weeks(4, trips = 9) + weeks(4, trips = 9, day = 1),
+        )
+        assertEquals(listOf(LineRun(0, 0, 2), LineRun(0, 3, 4), LineRun(1, 0, 1)), regularCoverage(usage))
+        assertEquals(emptyList(), regularCoverage(mapOf(section(0, 0) to weeks(4, trips = 1))))
+    }
+
+    @Test
+    fun `deriveServices counts the trips of all stop patterns together for the regular coverage`() {
+        val trips = listOf(
+            trip("r", "ABCD"),
+            // Only together, and by the path of the hop from B to D, these run on 5 Sundays.
+            trip("s", "ABD", 1, 8, 15),
+            trip("s", "BCD", 22, 29),
+        )
+        val stations = "ABCD".map { it.toString() }.associateWith { StationInfo(it, 52.0, 13.0) }
+        val routes = listOf("r", "s").associateWith { RouteInfo(it, 106, null) }
+        val network = deriveNetwork(stopPatterns(trips), hopsLeftOut(trips, 10), { it }, HopChainRule())
+        assertEquals(listOf("ABCD"), network.lines.map { it.stations.joinToString("") })
+        val input = RegionalInput(trips, routes, stations, 0)
+        val services = deriveServices(input, stopPatterns(trips), network, PathFinder(network, HopChainRule(), 5))
+        assertEquals(listOf(listOf(LineRun(0, 0, 3)), listOf(LineRun(0, 1, 3))), services.routes.map { it.coverage })
     }
 
     /** The page without the line breaks and indentation between its tags. */

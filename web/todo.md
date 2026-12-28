@@ -42,8 +42,6 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 (That routes stretch beyond the graph is solved in [../todo.md](../todo.md), "Additions to the network graph frontend": the
 graph will show the whole regular coverage of its routes.)
 
-- the line Bebra to Kassel shows RE5 in the top part of its tooltip (main route spans), but selecting RE5 doesn't 
-  highlight this line, not even as the rest of its regular coverage.
 - the lines Meiningen–Eisenach and Eisfeld–Sonneberg aren't shown – is this because they were under construction during 
   the validity of the timetable data?
 
@@ -51,7 +49,7 @@ graph will show the whole regular coverage of its routes.)
 
 - Cut the paths in step 3 of the design, and draw the arrows with their labels.
 - A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
-  `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
+  `addsRouteSpans` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After

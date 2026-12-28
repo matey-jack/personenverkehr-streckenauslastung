@@ -31,7 +31,7 @@ const pathsOfRb2 = [
   { line: WESTERN, from: 0, to: 1 },
 ]
 
-test('separates the paths of the route cores from the rest of the coverage', () => {
+test('separates the paths of the route spans from the rest of the coverage', () => {
   // The coverage up to Ost is far away, but shown because of RE1.
   expect(highlight(RB2_NORTH, HUBSTADT)).toEqual({
     paths: pathsOfRb2,
@@ -48,14 +48,22 @@ test('leaves the shown network only up to the distance', () => {
   expect(highlight(RB2_NORTH, GABEL, { ...network, nodes }).coverage).toEqual([{ line: EASTERN, from: 1, to: 2 }])
 })
 
-test('includes the paths of route cores that are not shown', () => {
-  const routeCores = network.routeCores.with(3, { ...network.routeCores[3], route: RB2_NORTH })
-  // This route core does not stop at Hubstadt; without RE1, nothing else would show its line.
-  const without = { ...network, routeCores: routeCores.with(0, { ...routeCores[0], stops: [OST, WEST] }) }
+test('includes the paths of route spans that are not shown', () => {
+  const routeSpans = network.routeSpans.with(3, { ...network.routeSpans[3], route: RB2_NORTH })
+  // This route span does not stop at Hubstadt; without RE1, nothing else would show its line.
+  const without = { ...network, routeSpans: routeSpans.with(0, { ...routeSpans[0], stops: [OST, WEST] }) }
   expect(highlight(RB2_NORTH, HUBSTADT, without).paths).toContainEqual({ line: DIRECT, from: 0, to: 1 })
 })
 
-test('a route whose route core has no path has only its coverage', () => {
+test('a route without regular coverage has only the paths of its route spans', () => {
+  const lines = network.lines.map((line) => ({
+    ...line,
+    sections: line.sections.map((section) => ({ ...section, routes: [] })),
+  }))
+  expect(highlight(RB2_NORTH, HUBSTADT, { ...network, lines })).toMatchObject({ paths: pathsOfRb2, coverage: [] })
+})
+
+test('a route whose route span has no path has only its coverage', () => {
   expect(highlight(S3, HUBSTADT)).toEqual({
     paths: [],
     coverage: [{ line: WESTERN, from: 0, to: 1 }],

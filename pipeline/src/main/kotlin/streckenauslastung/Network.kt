@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.asin
 import kotlin.math.cos
@@ -53,50 +54,75 @@ internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, v
 
 /**
  * A trip of a regional route as loaded: its [stations], [times], whether its service has a weekly
- * pattern, and the [dates] added to its service (yyyyMMdd).
+ * pattern, and the [dates] on which it runs.
  */
 internal class LoadedTrip(
     val routeId: String,
     val stations: List<String>,
     val times: TimedTrip,
     val weekly: Boolean,
-    val dates: Set<String>,
+    val dates: List<LocalDate>,
 )
 
-/** The trips of the route [routeId] that stop at the same [stations] in the same order. */
-internal class StopPattern(val routeId: String, val stations: List<String>, val trips: List<TimedTrip>)
-
 /**
- * The stop patterns of [trips] that the 10-date rule keeps (see pipeline/spec.md, "Derivation from
- * regional train data only"): those with a trip that has a weekly pattern, and those whose trips together run
- * on at least [minDates] dates.
+ * The trips of the route [routeId] that stop at the same [stations] in the same order, with their number
+ * on each date.
  */
-internal fun stopPatterns(trips: List<LoadedTrip>, minDates: Int): List<StopPattern> =
-    trips.groupBy { it.routeId to it.stations }
-        .filter { (_, same) -> same.any { it.weekly } || same.flatMap { it.dates }.toSet().size >= minDates }
-        .map { (key, same) -> StopPattern(key.first, key.second, same.map { it.times }) }
+internal class StopPattern(
+    val routeId: String,
+    val stations: List<String>,
+    val trips: List<TimedTrip>,
+    val tripsOn: Map<LocalDate, Int>,
+)
+
+/** The stop patterns of all [trips]. */
+internal fun stopPatterns(trips: List<LoadedTrip>): List<StopPattern> = trips.groupBy { it.routeId to it.stations }
+    .map { (key, same) -> StopPattern(key.first, key.second, same.map { it.times }, tripsOn(same)) }
+
+/** The number of [trips] on each date. */
+internal fun tripsOn(trips: List<LoadedTrip>): Map<LocalDate, Int> =
+    trips.flatMap { it.dates }.groupingBy { it }.eachCount()
 
 /**
- * The rule for consistent spans (see pipeline/spec.md, "Derivation from regional train data only"): a span
+ * The hops of [trips] that the 10-date rule leaves out (see pipeline/spec.md, "Derivation from regional train
+ * data only"): those that no trip with a weekly pattern makes, and whose trips, of all routes together, run on fewer
+ * than [minDates] dates.
+ */
+internal fun hopsLeftOut(trips: List<LoadedTrip>, minDates: Int): Set<Hop> {
+    val weekly = HashSet<Hop>()
+    val dates = HashMap<Hop, MutableSet<LocalDate>>()
+    for (trip in trips) {
+        for (hop in hops(trip.stations)) {
+            if (trip.weekly) weekly += hop else dates.getOrPut(hop) { HashSet() } += trip.dates
+        }
+    }
+    return dates.filter { (hop, on) -> hop !in weekly && on.size < minDates }.keys
+}
+
+/**
+ * The rule for consistent hop chains (see pipeline/spec.md, "Derivation from regional train data only"): a hop chain
  * between the two ends of a hop is consistent if its median travel time is at most [factor] times
  * that of the hop plus [stopAllowanceSecs] for each stop between the ends, plus [extraSecs].
  * The defaults here are the only place that sets these values; the `network` step can override them with -P options.
  */
-class SpanRule(val factor: Double = 1.33, val stopAllowanceSecs: Long = 180, val extraSecs: Long = 90) {
-    fun isConsistent(spanSecs: Long, hopSecs: Long, stopsBetween: Int) =
-        spanSecs <= factor * hopSecs + stopAllowanceSecs * stopsBetween + extraSecs
+class HopChainRule(val factor: Double = 1.33, val stopAllowanceSecs: Long = 180, val extraSecs: Long = 90) {
+    fun isConsistent(chainSecs: Long, hopSecs: Long, stopsBetween: Int) =
+        chainSecs <= factor * hopSecs + stopAllowanceSecs * stopsBetween + extraSecs
 
     /**
-     * Whether a span is faster than the hop, although it has more stops: the hop takes longer than
-     * [factor] times the span plus [extraSecs].
+     * Whether a hop chain is faster than the hop, although it has more stops: the hop takes longer than
+     * [factor] times the hop chain plus [extraSecs].
      */
-    fun isFaster(spanSecs: Long, hopSecs: Long) = hopSecs > factor * spanSecs + extraSecs
+    fun isFaster(chainSecs: Long, hopSecs: Long) = hopSecs > factor * chainSecs + extraSecs
 }
 
 /** The two stations of a hop or line section, without a direction: [a] is the one with the smaller ID. */
 internal data class Hop(val a: String, val b: String)
 
 internal fun hop(x: String, y: String) = if (x < y) Hop(x, y) else Hop(y, x)
+
+/** The hops of a trip stopping at [stations], in order. */
+internal fun hops(stations: List<String>) = stations.zipWithNext(::hop)
 
 /** The travel times of some trips over the same stretch, each with its trip days; at least one trip once in use. */
 internal class TravelTimes {
@@ -127,19 +153,21 @@ internal class Involved(val stations: List<String>, val parts: List<TravelTimes>
 
 /** The kinds of warnings, with the text that explains them in the report. */
 internal enum class WarningKind(val label: String, val text: String) {
-    INCONSISTENT_SPANS("inconsistent-spans", "a hop has only spans that take too long, so it stays a line section"),
-    FASTER_SPAN("faster-span", "a span with more stops is faster than the hop it fills"),
+    INCONSISTENT_HOP_CHAINS(
+        "inconsistent-hop-chains",
+        "a hop has only hop chains that take too long, so it stays a line section",
+    ),
+    FASTER_HOP_CHAIN("faster-hop-chain", "a hop chain with more stops is faster than the hop it fills"),
     PARALLEL_LINES("parallel-lines", "two or more lines connect the same two stations"),
     LOOP("loop", "a line starts and ends at the same junction"),
     RING("ring", "a line forms a ring without any junction"),
     UNCONNECTABLE("unconnectable", "no way through the network connects the two stations of a hop"),
     AMBIGUOUS("ambiguous", "two ways on different lines match the travel time of a hop about equally well"),
-    DETOUR("detour", "no way between the two stations of a hop is allowed by the span rule; the shortest is taken"),
-    REVERSAL("reversal", "the path of a stop pattern or route core uses a line section twice"),
-    CORE_LEFT_OUT(
-        "route-core-left-out",
-        "the typical stop sequence of a route core is in no stop pattern kept by the 10-date rule",
+    DETOUR(
+        "detour",
+        "no way between the two stations of a hop is allowed by the hop chain rule; the shortest is taken",
     ),
+    REVERSAL("reversal", "the path of a stop pattern or route span uses a line section twice"),
 }
 
 /** A warning of the kind [kind] about the [stations] (the ends of the hop or lines), with what is [involved]. */
@@ -154,13 +182,15 @@ internal class NetLine(val stations: List<String>, val sections: List<TravelTime
 }
 
 /**
- * The derived network: all [hops] and its line [sections] with their travel times, its lines and the
- * warnings. [passSavingSecs] is the time a train saves for each station it passes without stopping:
- * the median of (span − hop) / stops between over the consistent spans, counted in trip days.
+ * The derived network: all [hops] and its line [sections] with their travel times, the hops [leftOut] by the
+ * 10-date rule, its lines and the warnings. [passSavingSecs] is the time a train saves for each station it
+ * passes without stopping: the median of (hop chain − hop) / stops between over the consistent hop chains,
+ * counted in trip days.
  */
 internal class Network(
     val hops: Map<Hop, TravelTimes>,
     val sections: Map<Hop, TravelTimes>,
+    val leftOut: Set<Hop>,
     val lines: List<NetLine>,
     val warnings: List<NetworkWarning>,
     val passSavingSecs: Long,
@@ -172,9 +202,15 @@ internal class Network(
 
 /**
  * Derives the line sections and lines from the stop [patterns] (see pipeline/spec.md, "Derivation from
- * regional train data only"). [name] gives the name of a station, which orders lines and stations.
+ * regional train data only"). The hops [leftOut] by the 10-date rule become no line sections, and the hop chains
+ * containing one of them are ignored. [name] gives the name of a station, which orders lines and stations.
  */
-internal fun deriveNetwork(patterns: List<StopPattern>, name: (String) -> String, rule: SpanRule): Network {
+internal fun deriveNetwork(
+    patterns: List<StopPattern>,
+    leftOut: Set<Hop>,
+    name: (String) -> String,
+    rule: HopChainRule,
+): Network {
     val hops = LinkedHashMap<Hop, TravelTimes>()
     val at = HashMap<String, MutableList<Pair<StopPattern, Int>>>()
     for (pattern in patterns) {
@@ -188,9 +224,10 @@ internal fun deriveNetwork(patterns: List<StopPattern>, name: (String) -> String
     val sections = LinkedHashMap<Hop, TravelTimes>()
     val savings = TravelTimes()
     for ((hop, hopTimes) in hops) {
-        val spans = spans(hop, at)
+        if (hop in leftOut) continue
+        val chains = hopChains(hop, at).filterKeys { stations -> hops(stations).none { it in leftOut } }
         val hopSecs = hopTimes.median()
-        val consistent = spans.filter { (stations, times) ->
+        val consistent = chains.filter { (stations, times) ->
             rule.isConsistent(
                 times.median(),
                 hopSecs,
@@ -205,41 +242,41 @@ internal fun deriveNetwork(patterns: List<StopPattern>, name: (String) -> String
         }
         if (consistent.isEmpty()) {
             sections[hop] = hopTimes
-            if (spans.isNotEmpty()) warn(WarningKind.INCONSISTENT_SPANS, spans)
+            if (chains.isNotEmpty()) warn(WarningKind.INCONSISTENT_HOP_CHAINS, chains)
         } else {
             for ((stations, times) in consistent) {
                 savings.add((times.median() - hopSecs) / (stations.size - 2), times.tripDays)
             }
             val faster = consistent.filter { rule.isFaster(it.value.median(), hopSecs) }
-            if (faster.isNotEmpty()) warn(WarningKind.FASTER_SPAN, faster)
+            if (faster.isNotEmpty()) warn(WarningKind.FASTER_HOP_CHAIN, faster)
         }
     }
     val lines = joinLines(sections, name)
     warnings += lineWarnings(lines)
     val order = compareBy<NetworkWarning> { it.kind }.thenBy(stationOrder(name)) { it.stations }
     val passSavingSecs = if (savings.tripDays > 0) savings.median() else 0
-    return Network(hops, sections, lines, warnings.sortedWith(order), passSavingSecs)
+    return Network(hops, sections, leftOut, lines, warnings.sortedWith(order), passSavingSecs)
 }
 
 /**
- * The spans of the patterns in [at] between the two ends of [hop], listed from [Hop.a] to
- * [Hop.b], with their travel times. A span stops at each of its stations once.
+ * The hop chains of the patterns in [at] between the two ends of [hop], listed from [Hop.a] to
+ * [Hop.b], with their travel times. A hop chain stops at each of its stations once.
  */
-private fun spans(hop: Hop, at: Map<String, List<Pair<StopPattern, Int>>>): Map<List<String>, TravelTimes> {
-    val spans = LinkedHashMap<List<String>, TravelTimes>()
+private fun hopChains(hop: Hop, at: Map<String, List<Pair<StopPattern, Int>>>): Map<List<String>, TravelTimes> {
+    val chains = LinkedHashMap<List<String>, TravelTimes>()
     for ((pattern, i) in at[hop.a].orEmpty()) {
         val stations = pattern.stations
         for (step in listOf(1, -1)) {
             var k = i + step
             while (k in stations.indices && stations[k] != hop.a && stations[k] != hop.b) k += step
             if (k !in stations.indices || stations[k] != hop.b || (k - i) * step < 2) continue
-            val span = if (step > 0) stations.subList(i, k + 1) else stations.subList(k, i + 1).reversed()
-            if (span.toSet().size < span.size) continue
-            val times = spans.getOrPut(span) { TravelTimes() }
+            val chain = if (step > 0) stations.subList(i, k + 1) else stations.subList(k, i + 1).reversed()
+            if (chain.toSet().size < chain.size) continue
+            val times = chains.getOrPut(chain) { TravelTimes() }
             for (trip in pattern.trips) times.add(trip.secs(i, k), trip.days)
         }
     }
-    return spans
+    return chains
 }
 
 /** Orders lists of stations by their names, then by their IDs. */
@@ -350,9 +387,6 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
                 SELECT service_id FROM ${p("calendar")}
                 WHERE '1' IN (monday::VARCHAR, tuesday::VARCHAR, wednesday::VARCHAR, thursday::VARCHAR,
                               friday::VARCHAR, saturday::VARCHAR, sunday::VARCHAR)
-            ), added AS (
-                SELECT service_id, list(DISTINCT date) AS dates
-                FROM ${p("calendar_dates")} WHERE exception_type::INTEGER = 1 GROUP BY service_id
             ), stops AS (
                 SELECT st.trip_id,
                        list(so.station_id ORDER BY st.stop_sequence) AS stations,
@@ -362,14 +396,13 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
                 GROUP BY st.trip_id
             )
             SELECT t.route_id, s.stations, s.arrivals, s.departures, sd.num_days,
-                   w.service_id IS NOT NULL AS weekly, coalesce(a.dates, []) AS dates
+                   w.service_id IS NOT NULL AS weekly, sd.dates
             FROM ${p("trips")} t
             JOIN stops s USING (trip_id)
             JOIN service_days sd USING (service_id)
             JOIN ${p("routes")} r USING (route_id)
             LEFT JOIN ${p("agency")} ag USING (agency_id)
             LEFT JOIN weekly w USING (service_id)
-            LEFT JOIN added a USING (service_id)
             WHERE r.route_type IN (${regionalRouteTypes.joinToString()})
               AND (coalesce(ag.agency_name, '') IN ($excluded)) IS NOT TRUE
             ORDER BY t.route_id, t.trip_id
@@ -389,7 +422,7 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
                 firsts.map { all[it] },
                 TimedTrip(firsts.map { arrivals[it] }, lasts.map { departures[it] }, rs.getLong(5)),
                 rs.getBoolean(6),
-                (rs.getArray(7).array as Array<*>).map { it.toString() }.toSet(),
+                rs.getDates(7),
             )
         }
         db.forEachRow("""
@@ -581,7 +614,7 @@ fun network(
     outFile: Path,
     servicesFile: Path,
     warningsFile: Path,
-    rule: SpanRule = SpanRule(),
+    rule: HopChainRule = HopChainRule(),
     minDates: Int = 10,
     pathCandidates: Int = 5,
     maxTripKm: Int = MAX_REGIONAL_TRIP_KM,
@@ -596,10 +629,10 @@ fun network(
     for (f in listOf(outFile, servicesFile, warningsFile)) {
         f.toAbsolutePath().parent?.let { Files.createDirectories(it) }
     }
-    val patterns = stopPatterns(input.trips, minDates)
+    val patterns = stopPatterns(input.trips)
 
     fun name(id: String) = input.stations[id]?.name ?: id
-    val network = deriveNetwork(patterns, ::name, rule)
+    val network = deriveNetwork(patterns, hopsLeftOut(input.trips, minDates), ::name, rule)
     val source = NetworkSource(
         gtfsMetadata(railDir),
         regionalRouteTypes,
@@ -619,20 +652,10 @@ fun network(
     Files.writeString(warningsFile, warningsCsv(warnings, ::name))
 
     val routes = input.trips.map { it.routeId }.toSet()
-    val keptRoutes = patterns.map { it.routeId }.toSet()
-    val keptTrips = patterns.sumOf { it.trips.size }
-    val allPatterns = input.trips.map { it.routeId to it.stations }.toSet().size
     println("%,d regional trips left out for missing times".format(input.untimed))
     println(
-        "%,d regional trips in %,d stop patterns of %,d routes; the 10-date rule leaves out %,d trips, %,d stop patterns and %,d routes"
-            .format(
-                input.trips.size,
-                allPatterns,
-                routes.size,
-                input.trips.size - keptTrips,
-                allPatterns - patterns.size,
-                routes.size - keptRoutes.size,
-            ),
+        "%,d regional trips in %,d stop patterns of %,d routes; the 10-date rule leaves out %,d of %,d hops"
+            .format(input.trips.size, patterns.size, routes.size, network.leftOut.size, network.hops.size),
     )
     val degrees = network.degree.values
     println(
@@ -646,17 +669,18 @@ fun network(
     )
     println("%,d lines -> %s".format(network.lines.size, outFile))
     println("%d s saved per station passed without stopping".format(network.passSavingSecs))
-    println("hops of stop patterns and route cores by how their path was found:")
+    println("hops of stop patterns and main route spans by how their path was found:")
     for (outcome in PathOutcome.entries) {
         println("  %,6d %s".format(services.outcomes[outcome] ?: 0, outcome.text))
     }
     val nodes = ids.toSet()
-    val summary = "%,d routes, %,d route cores (%,d without a path), %,d regional hub stations (%,d of them no node)"
+    val summary = "%,d routes, %,d main route spans (%,d without a path), " +
+        "%,d regional hub stations (%,d of them no node)"
     println(
         "$summary -> %s".format(
             services.routes.size,
-            services.cores.size,
-            services.cores.count { it.path == null },
+            services.spans.size,
+            services.spans.count { it.path == null },
             services.hubs.size,
             services.hubs.count { it.stationId !in nodes },
             servicesFile,
@@ -676,13 +700,13 @@ fun main(args: Array<String>) {
     }
     // An empty argument means that the option is not given.
     fun option(i: Int) = args[i].ifEmpty { null }
-    val defaults = SpanRule()
+    val defaults = HopChainRule()
     val written = network(
         Path.of(args[0]),
         Path.of(args[1]),
         Path.of(args[2]),
         Path.of(args[3]),
-        SpanRule(
+        HopChainRule(
             option(5)?.toDouble() ?: defaults.factor,
             option(4)?.toLong() ?: defaults.stopAllowanceSecs,
             option(6)?.toLong() ?: defaults.extraSecs,

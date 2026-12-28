@@ -61,7 +61,7 @@ Heuristics:
 - A hop of a regional train is not a line section if there is another trip (of any route) which has a hop chain between
   the hop's end points and the travel times are consistent: the median travel time of the hop chain is at most that of the
   hop times a factor, plus an allowance per extra stop, plus a fixed extra allowance. The three values are the defaults of
-  `SpanRule` in `Network.kt`. (With them, most of the remaining warnings are real detours or real pairs of lines; they
+  `HopChainRule` in `Network.kt`. (With them, most of the remaining warnings are real detours or real pairs of lines; they
   may be tuned further.)
   + Print warnings for anything suspicious during this round; print the median travel time and occurrence count (in 
     trip-days) for all the hops involved.
@@ -113,6 +113,7 @@ The kinds of warnings are listed in `WarningKind` in `Network.kt`. What they usu
 
 - **parallel-lines**: often duplicate station IDs, see [gtfs_findings.md](gtfs_findings.md).
 - **unconnectable**: expected only for main route spans, whose hops may be left out of the network by the 10-date rule.
+  There are no warnings about such hops of other trips.
 - **ambiguous**: the two best ways use different lines and match the hop about equally well (within `AMBIGUITY_SECS` or
   the fraction given by `AMBIGUITY_DIVISOR` in `Paths.kt`). The report lists the way taken first.
 - **reversal**: most come from non-stop hops that stayed line sections, which send the path back over a stop
@@ -198,7 +199,8 @@ routes (see "Derivation from regional train data only").
 An overview page lists the hub stations in this order.
 With each hub station we list the routes starting or ending there, and below those the routes merely stopping
 at that station.
-The route is listed by route short name, route type, start and end station.
+The route is listed by route short name, route type, start and end station. Routes with the same name, type and ends are
+listed once, and a primary route span that is not regular is marked as "irregular".
 As a navigation aid, the station names in routes are clickable.
 
 And below all the hub stations we list all isolated routes.

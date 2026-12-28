@@ -99,7 +99,8 @@ In order to visualize routes and use them as part of timetables, we group their 
 - The **primary route span** of a route is its regular route span with the most trip days. If the route has no regular
   route span, it is the route span with the most trip days.
 - The **main route spans** of a route are its primary route span and all its route spans with at least 8 trips on the same
-  weekday in at least 5 of the 7 weeks, counting both directions together.
+  weekday in at least 5 of the 7 weeks, counting both directions together. For long-distance routes (types 101 to 103),
+  4 trips are enough (provisional).
 
 The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span
 only carries statistics on them: min, median, and max for each, counted in trip days.

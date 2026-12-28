@@ -189,7 +189,7 @@ interface StationProps {
   hovered: Signal<Hovered | null>
 }
 
-function Station({ station: { node, kind, addsRouteCores }, name, highlighted, position, hovered }: StationProps) {
+function Station({ station: { node, kind, addsRouteSpans }, name, highlighted, position, hovered }: StationProps) {
   const circle = (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
     <circle
@@ -205,7 +205,7 @@ function Station({ station: { node, kind, addsRouteCores }, name, highlighted, p
   if (kind !== 'hub') return circle
   const selected = selectedHubs.value.includes(node)
   const add = () => {
-    if (!addsRouteCores) return
+    if (!addsRouteSpans) return
     addHub(node)
     hovered.value = null // The station moves away from the mouse.
   }
@@ -214,10 +214,10 @@ function Station({ station: { node, kind, addsRouteCores }, name, highlighted, p
     <g
       class="hub-button"
       role="button"
-      tabindex={addsRouteCores || selected ? 0 : undefined} // In SVG, attribute names are case-sensitive.
+      tabindex={addsRouteSpans || selected ? 0 : undefined} // In SVG, attribute names are case-sensitive.
       aria-label={name}
       aria-pressed={selected}
-      aria-disabled={!addsRouteCores}
+      aria-disabled={!addsRouteSpans}
       onClick={add}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return

@@ -8,17 +8,17 @@ import type { Run } from './model.ts'
 // Checks on the committed data files, to notice when the pipeline changes the format without the frontend. They must
 // hold for any data, so they don't check numbers that change with the data set.
 
-const { nodes, lines, routes, routeCores, hubs } = decode(
+const { nodes, lines, routes, routeSpans, hubs } = decode(
   checkNetworkFile(JSON.parse(networkText)),
   checkServicesFile(JSON.parse(servicesText)),
 )
 
 const startOf = (run: Run) => lines[run.line].nodes[run.from]
 const endOf = (run: Run) => lines[run.line].nodes[run.to]
-const paths = routeCores.flatMap(({ name, stops, path }) => (path ? [{ name, stops, path }] : []))
+const paths = routeSpans.flatMap(({ name, stops, path }) => (path ? [{ name, stops, path }] : []))
 
 test('no table is empty', () => {
-  for (const table of [nodes, lines, routes, routeCores, hubs, paths]) expect(table).not.toHaveLength(0)
+  for (const table of [nodes, lines, routes, routeSpans, hubs, paths]) expect(table).not.toHaveLength(0)
 })
 
 test('all references exist', () => {
@@ -26,7 +26,7 @@ test('all references exist', () => {
   expect(lines.filter((line) => !line.nodes.every(isNode))).toEqual([])
   expect(lines.filter((line) => line.sections.length !== line.nodes.length - 1)).toEqual([])
   expect(hubs.filter((hub) => !isNode(hub.node))).toEqual([])
-  expect(routeCores.filter((core) => !core.stops.every((stop) => stop === null || isNode(stop)))).toEqual([])
+  expect(routeSpans.filter((span) => !span.stops.every((stop) => stop === null || isNode(stop)))).toEqual([])
   const runs = [...routes.flatMap((route) => route.coverage), ...paths.flatMap(({ path }) => path)]
   expect(runs.filter((run) => !isNode(startOf(run)) || !isNode(endOf(run)) || run.from === run.to)).toEqual([])
 })
@@ -36,7 +36,7 @@ test('consecutive runs of a path meet', () => {
   expect(broken).toEqual([])
 })
 
-test('each path starts and ends at the ends of its route core', () => {
+test('each path starts and ends at the ends of its route span', () => {
   const wrong = paths.filter(
     ({ stops, path }) => startOf(path[0]) !== stops[0] || endOf(path[path.length - 1]) !== stops[stops.length - 1],
   )

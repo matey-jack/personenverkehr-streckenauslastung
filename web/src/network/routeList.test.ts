@@ -5,7 +5,7 @@ import { listRoutes } from './routeList.ts'
 
 const network = decode(networkFile, servicesFile)
 
-test('lists each route once, and tells those with the same short name apart by the ends of all their route cores', () => {
+test('lists each route once, and tells those with the same short name apart by the ends of all their route spans', () => {
   expect(listRoutes(network, [0, 1, 2, 3])).toEqual([
     { route: 1, shortName: 'RB2', ends: ['Feld – Hubstadt', 'Dorf – Kreuz'] },
     { route: 2, shortName: 'RB2', ends: ['Gabel – Kreuz'] },

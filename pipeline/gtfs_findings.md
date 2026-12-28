@@ -67,6 +67,17 @@ one-offs and construction timetables, but also regular trips that Delfi publishe
 So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
 "trip day" under "Timetable terms" in [../spec.md](../spec.md)).
 
+## Diversions that became line sections
+
+These line sections come only from trips without a weekly pattern, on 10 to 13 scattered dates. They are trains diverted
+because of construction, over tracks that exist, so they stay in the network:
+
+- Dormagen – Köln Süd: RE5, RE6 and RE7 passing Köln Hbf by.
+- Langhagen – Plaaz: RE5 and RE50 between Waren (Müritz) and Rostock without Güstrow.
+- Hanau-Wolfgang – Großkrotzenburg: RB58, RE54 and RE55 running via Hanau-Wolfgang instead of Hanau-Großauheim.
+- Frankfurt (Main) Flughafen Fernbahnhof – Stadion: S8 and S9 using the long-distance station of the airport. Trains that
+  pass Stadion without stopping use this line regularly.
+
 ## Trips along a line
 
 - Trips that take another way between two stations of a line are common around junctions: between Pirschheide and Charlottenhof on the RB33 line, some trips run via Werder (Havel) and Potsdam Golm.
