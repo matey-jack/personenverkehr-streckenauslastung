@@ -1,4 +1,4 @@
-# Data format for hop disambiguation
+# Data format for resolving ambiguous line sections
 
 ## Rationale
 
@@ -8,12 +8,12 @@ We also want to regenerate when changing the derivation algorithms or one of the
 In all those cases, we want to reuse any manual decisions that have been made for previous runs, while also surfacing
 any new ambiguities. Therefore we separate:
 
-- a file written by the network derivation run, listing the ambiguous hops it found and how each is currently resolved.
+- a file written by the network derivation run, listing the doubtful hops it found and how each is currently resolved.
 - a file written by the user, the "manual input file", which states how specific hops should be resolved.
 
 ## Scope of this increment
 
-Only the regional network, and only one question per ambiguous hop: does it get a line section of its own? The possible
+Only the regional network, and only one question per hop: does it get a line section of its own? The possible
 answers are:
 
 - **section**: yes, the hop is a line section.
@@ -24,48 +24,36 @@ Which way a trip takes through the network is a separate question, and the input
 heuristic decides that. Manual decisions will get an input file of their own, see
 [feature-manual-pathing.md](feature-manual-pathing.md).
 
-## Two heuristics
+## Relation to the heuristics
 
-- The **section heuristic** decides for each hop whether it is a line section. It exists already and stays as it is (see
-  [pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only"). The input file overrides it.
-- The **path heuristic** then decides which way the trips take, separately for each stop pattern (the trips of a route with
-  the same stops). It exists as well (see [pipeline/spec.md](pipeline/spec.md), "Finding the path of a trip"), but so far
-  only for hops that are no line section: all others take their direct line section, however slow the trips are.
+The heuristics are described in [pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only", with
+the terms used here (hop chain, trip group, verdict). They have two steps, which are implemented before this feature:
 
-The path heuristic changes as follows, even without an input file:
+- **Step 1** decides for each hop whether it is a line section. The input file overrides it.
+- **Step 2** decides which way each trip group takes: the direct line section if there is one, otherwise the way that
+  matches its travel time best. The input file has no say in it, except that it changes which line sections there are.
 
-- The direct line section of a hop, if there is one, is a candidate like the other ways. So a slow train can run along the
-  stations of another line without stopping there, while a fast one takes the direct line.
-- If the direct line section matches the travel time about as well as the best other way, it is taken, and this is not
-  reported as a path ambiguity.
-- If no way matches the travel time, the direct line section is taken if there is one, otherwise the shortest way as before.
-
-Things to check when implementing this:
-
-- Trains can be slow for other reasons, for example because they stand before a terminus (see
-  [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md)). So the paths that change have to be reviewed, and the
-  heuristic may need to prefer the direct line section more strongly.
-- A line section may now be on the path of no trip. So far, the `network` step fails in that case; it should give a
-  warning instead.
-
-## Terms
-
-- A **filling trip** of a hop stops at both ends of the hop and at one or more stations in between.
-- A **filling hop chain** is the part of a filling trip between the two ends of the hop.
-- **Section ambiguity**: it is unclear whether a hop is a line section. This is what this document is about.
-- **Path ambiguity**: a hop is no line section, but several ways along existing line sections match its travel time.
-  This is left to the path heuristic, but it can be a sign that a line section is missing (see the example below).
+The two kinds of ambiguity are defined in [spec.md](spec.md), "Building the network graph from the timetable data". This
+document is about the **ambiguous line section**. **Ambiguous pathing** is left to step 2, but it can be a sign that a
+line section is missing.
 
 ## Example
 
-RB58 and several RE routes run non-stop between Frankfurt Süd and Frankfurt Hbf. The S-Bahn stops in between, in the
-tunnel, and takes about as long. So the section heuristic drops the direct hop, the direct line is missing in the network, and
-the trains are routed through the S-Bahn tunnel, RB58 even via Offenbach. The decision `section` for this hop adds the
-missing line, and the path heuristic can then choose it.
+RB58 and several RE routes run non-stop between Frankfurt Süd and Frankfurt Hbf, most of them in 5 to 7 minutes. The
+S-Bahn stops 5 times in between, in the tunnel, and takes 10 minutes. That is a normal saving for trains that don't stop, so
+step 1 finds that they fit the existing line and reports nothing. The direct line is missing in the network, and the trains
+are routed through the S-Bahn tunnel. The decision `section` for this hop adds the missing line, and step 2 sends these
+trains over it.
+
+This also shows that the input file is not only for hops in the output file: some wrong decisions look clear to the
+heuristic.
+
+The slow trips of RB58, with 12 to 15 minutes, take the new line section as well. They are listed as ambiguous pathing,
+because their travel time also fits the way via Offenbach.
 
 ## Input file
 
-`pipeline/data/manual/resolved-hops.csv`, one row per hop:
+`pipeline/data/manual/resolved-hops.csv`, one row per hop. Without this file, the heuristic decides everything.
 
 | Column | Content |
 |---|---|
@@ -94,26 +82,26 @@ Errors, which stop the run before anything is written:
 Warnings, because new GTFS data can cause them:
 
 - no trip has the hop anymore. This includes station IDs that are no longer in the data.
-- the decision is the same as that of the section heuristic, so the row may no longer be needed.
+- the decision is the same as that of step 1, so the row may no longer be needed.
 
 ### Effect of the decisions
 
 | Row for the hop | Line section? | Trips with the hop |
 |---|---|---|
-| none | the section heuristic decides, as without the file. This is the case for nearly all hops, and creates almost all of the network. | the path heuristic decides |
-| `section` | yes | the path heuristic decides, with the new line section as a candidate |
-| `path` | no, even if the section heuristic would make it one | the path heuristic decides (with no direct line section available)|
+| none | step 1 decides, as without the file. This is the case for nearly all hops, and creates almost all of the network. | step 2 decides |
+| `section` | yes | they take the new line section |
+| `path` | no, even if step 1 would make it one | step 2 finds a way along other line sections |
 | `ignore` | no | left out |
 
-The steps are:
+The order is:
 
-1. **Leave out the trips of `ignore` rows**, of all routes and with all their hops, not just the ambiguous one. So they are
-   no filling trips for other hops either, and count neither for coverage nor for route spans in the data of the
+1. **Leave out the trips of `ignore` rows**, of all routes and with all their hops, not just the ambiguous one. So their
+   hop chains fill no other hops either, and they count neither for coverage nor for route spans in the data of the
    frontend. Other steps, like the hub stations page, still include them.
-2. **Find the line sections**: by the input file for the hops with a row, by the section heuristic for all others. A
-   `section` row overrides both the rule for filling hop chains and the 10-date rule. The line sections are then joined to
-   lines.
-3. **Find the paths** of the trips with the path heuristic. If there is no way for a hop, for example after a `path` row, it
+2. **Find the line sections**: by the input file for the hops with a row, by step 1 for all others. A `section` row
+   overrides both the verdicts and the 10-date rule, so hop chains containing this hop are no longer ignored. The line
+   sections are then joined to lines.
+3. **Find the paths** of the trips with step 2. If there is no way for a hop, for example after a `path` row, it
    is reported as unconnectable.
 
 ## Output file
@@ -123,20 +111,22 @@ the other reports, so Git keeps the old versions, and a fixed name and sort orde
 
 ### Which hops are listed
 
-By the definition in [spec.md](spec.md), about 2,600 hops skip a station, but most of them are clear. Only hops with at 
-least one of these reasons are listed:
+Only hops with at least one of these reasons are listed. The conditions are in [pipeline/spec.md](pipeline/spec.md),
+"Step 1: deriving the line sections", "Finding the path of a trip" and "Inconsistencies".
 
-| `reasons` | Meaning | Section heuristic |
+| `reasons` | Meaning | Line section? |
 |---|---|---|
-| `inconsistent-hop-chains` | there are filling hop chains, but all take too long | section |
-| `slow-trips` | the hop is a line section, but the path heuristic sends some of its trips another way | any |
-| `faster-hop-chain` | a filling hop chain is faster than the hop | path |
-| `path-ambiguity` | the hop is no line section, and several ways match the travel time of some trips about equally well | path, or any if there is a `path` row |
-| `detour` | the hop is no line section, and no way matches the travel time of some trips | path, or any if there is a `path` row |
+| `rather-fast`, `rather-slow` | ambiguous line section, with the side on which the trips don't quite fit the hop chains | no |
+| `slow-hop` | the trips are too slow for the hop chains | no |
+| `ambiguous-pathing` | several ways could be the path of some trips. One of them can be the direct line section. | any |
+| `no-slow-way`, `no-fast-way`, `no-matching-way` | no way matches the travel time of some trips | no |
+| `unconnectable` | there is no way for the hop | no |
 | `manual` | the input file has a decision for this hop | any |
 
-All but `slow-trips` and `manual` already exist as warnings. In the current data they concern about 150 hops, 132 of them
-for path ambiguity. How many `slow-trips` adds is not known yet.
+"Line section?" is the decision of step 1. A row in the input file can change it, so that any reason of step 2 is possible.
+
+With this file, `network_warnings.csv` keeps only the warnings that are not about a single hop: `parallel-lines`, `loop`,
+`ring` and `reversal`.
 
 ### Columns
 
@@ -147,20 +137,20 @@ as in the input file, so that they can be copied over.
 |---|---|
 | `from_id`, `from_name`, `to_id`, `to_name` | the ends of the hop |
 | `reasons` | why the hop is listed, see above |
-| `heuristic_decision` | `section` or `path`: what the section heuristic decides without the input file |
+| `heuristic_decision` | `section` or `path`: what step 1 decides without the input file |
 | `manual_decision` | the decision from the input file, empty if there is none |
 | `num_routes`, `trip_days`, `median_mins` | routes with this hop, their trip days and median travel time |
 | `route_id`, `route`, `route_first_station`, `route_last_station` | the route with the most trip days on this hop: ID, short name without suffix, ends of its primary route span |
 | `route_trip_days`, `route_median_mins` | trip days and median travel time of that route on this hop |
-| `slow_routes` | for `slow-trips`: short names of the routes sent another way, with their median travel times |
-| `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with filling trips, their trip days and median travel time |
-| `filling_num_chains` | number of different filling hop chains |
-| `filling_route`, `filling_chain` | the filling hop chain with the most trip days: short name of its main route, and its stations |
+| `ambiguous_routes` | for `ambiguous-pathing`: short names of the routes concerned, with their median travel times |
+| `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with trips that have a hop chain filling the hop, their trip days and median travel time |
+| `filling_num_chains` | number of different hop chains filling the hop |
+| `filling_route`, `filling_chain` | the hop chain filling the hop with the most trip days: short name of its main route, and its stations |
 
 - Hops are sorted by trip days, most first, then by the names and IDs of their ends.
 - The numbers include the trips left out by `ignore`, so that these decisions can still be checked.
-- For a hop dropped by the section heuristic, the filling columns count only consistent filling hop chains. For a line section, they
-  count all of them.
-- Filling hop chains are listed even if they contain ambiguous hops themselves. If a trip runs A … B … Z, it shows that B is on a way
+- If step 1 makes the hop no line section, the filling columns leave out the hop chains that all trip groups are too fast
+  for. For a line section, they count all of them.
+- Hop chains are listed even if they contain ambiguous hops themselves. If a trip runs A … B … Z, it shows that B is on a way
   from A to Z, however the hop from A to B is resolved. So hops can be decided in any order, without extra runs.
 - We start with medians only. Minimum and maximum can be added if the medians turn out not to be enough to decide.
