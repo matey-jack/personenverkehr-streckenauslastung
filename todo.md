@@ -16,6 +16,8 @@ Make route names consistent in the hub stations HTML and the network graph viewe
    are in the hub station list already. 
  - count two routes with the same shortName as variants if the set of stops of all their trips intersects and extend this transitively. 
    Routes of the same shortName that don't share a stop below to different numbering groups.
+ - compute the groups and suffixes in the shared pre-processing, from all rail routes and not just the regional ones.
+   The network step loads only the regional routes, so grouping there could give a route a different suffix than in the hub stations report.
  - drop all route suffixes that were added in the old "route core / core route" logic (now route spans). 
    Instead of suffixes, route spans will be differentiated by naming their end points in all reports.
  - change the route list in the hub stations report and in the sidebar of the network graph to show route shortNames and route spans using the above conventions.
