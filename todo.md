@@ -16,6 +16,12 @@ whatever else might exist.
 We should also make sure that all user-facing artifacts (both static HTML and the json-based frontend) use the same 
 pre-processing, like station deduplication. 
 
+Make route names consistent in the hub stations HTML and the network graph viewer:
+ - two routes with the same shortName in the same region should be disambiguated with an "a, b, c, ..." suffix as they 
+   are in the hub station list already. (For now, we don't test if the routes are in the same region, but we assume 
+   that everything stopping at the same hub or showing on the same reginal graph is the same region.)
+ - TODO: how can we make sure that both the static HTML and the network graph use the same suffixes if their definition 
+   of "region" is different? 
 
 ## Additions to the network graph frontend
 
@@ -26,7 +32,10 @@ pre-processing, like station deduplication.
    - `highlight.ts`: the check of the distance for parts outside of the graph is no longer needed. The cut at `MAX_HUB_DISTANCE_KM` moves to `select.ts` and applies to everything shown.
    - Test: for a selected hub station, everything highlighted for a shown route is among the shown line sections.
    - Expected, measured with the old coverage and without the cut: the median graph of one hub station grows from 59 to 80 line sections, the largest from 441 (Frankfurt (Main) Hbf) to 547 (Karlsruhe Hbf). Its greatest distance from the hub station goes from 100 to 107 km (median). Update the table of amounts in [web/ReadMe-development.md](web/ReadMe-development.md).
- - when a route span is selected, list all the route spans of that route with some details below the graph. The details should be the same as on the hub station page's route lists: min/median/max of the number of stops and running time between the route span's ends.
+
+## Route details in the network graph frontend
+
+- when a route span is selected, list all the route spans of that route with some details below the graph. The details should be the same as on the hub station page's route lists: min/median/max of the number of stops and running time between the route span's ends.
 
 ## Reconstructing lines, regional part
 
