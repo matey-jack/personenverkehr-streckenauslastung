@@ -101,6 +101,16 @@ Expected, from a rough query by hops instead of line sections: about 15,500 pair
 Done when: tooltip and highlighting show regular coverage only, and the case of RE5 between Bebra and Kassel in
 [web/todo.md](web/todo.md) is explained or fixed.
 
+### 5. Additions to the network graph frontend
+
+ - the side bar should show all "main route spans" using their name and start and end.
+ - when a route span is selected, it's span should be shown as before, including the regular coverage of its route. (Thus, clicking on each of the different main spans of the same route, will show different spans, but the same regular coverage.)
+ - question: will every hop in a route's regular coverage by a regular hop of that route? This will ensure that the route coverage shown will not go outside the shown graph.
+ - when a route span is selected, list all the route spans of that route with some details below the graph. The details should be the same as on the hub station page's route lists: min/median/max of the number of stops and running time between the route span's ends.
+ 
+### 6. changes to the hub stations pipeline step
+
+
 ## Reconstructing lines, regional part
 
 The `network` step of the pipeline derives the network and the services on it (see [pipeline/spec.md](pipeline/spec.md)).
