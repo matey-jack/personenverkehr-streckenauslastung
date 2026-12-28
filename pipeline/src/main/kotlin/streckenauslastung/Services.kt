@@ -54,7 +54,8 @@ internal fun deriveServices(
     val sectionsUsed = HashSet<Hop>()
 
     fun warn(kind: WarningKind, stations: List<String>, involved: () -> List<Involved>) {
-        warnings.getOrPut(kind to stations) { NetworkWarning(kind, stations, involved()) }
+        val key = kind to stations
+        if (key !in warnings) warnings[key] = NetworkWarning(kind, stations, involved())
     }
 
     fun hopsInvolved(stations: List<String>) =
