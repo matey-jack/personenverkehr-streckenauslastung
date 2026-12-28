@@ -47,4 +47,4 @@ Questions about the data are answered with Kotlin code in the repository, not wi
     by hand first, with a named value or a helper function.
 - The Kotlin compiler treats all warnings as errors, with its extra checks (such as unused variables) switched on.
 
-GitHub Actions runs `./gradlew check` on every push and pull request (`../.github/workflows/tests.yml`). When Claude Code finishes a turn in which files of the pipeline changed, a Stop hook (`../.claude/hooks/gradle-check.sh`) runs it too and has Claude fix any failure.
+GitHub Actions runs `./gradlew check` on every pull request and every push to `main` (`../.github/workflows/tests.yml`). When Claude Code finishes a turn in which files of the pipeline changed, a Stop hook (`../.claude/hooks/gradle-check.sh`) runs it too and has Claude fix any failure.

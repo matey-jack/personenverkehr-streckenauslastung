@@ -1,7 +1,9 @@
 name: Tests
 
+# Pushes to other branches are only tested through their PR, so that the jobs don't run twice.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -14,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
