@@ -61,7 +61,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
         for (route in routes) {
             tr {
                 td("name") {
-                    +route.shortName
+                    +route.name
                     if (!route.isRegular) {
                         +" "
                         small { +"irregular" }
@@ -124,7 +124,9 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                     +"over its trips between both ends, counted in trip days. "
                     +"Hovering over the stops shows the typical stop sequence. "
                     +"A route is irregular if it has no trip on the same weekday in at least "
-                    +"$REGULAR_WEEKS weeks."
+                    +"$REGULAR_WEEKS weeks. "
+                    +"A letter or number added to the name tells apart routes of the same name that share a station. "
+                    +"A route is listed several times if many of its trips run between other ends."
                 }
                 for (hub in overview.hubs) {
                     section {

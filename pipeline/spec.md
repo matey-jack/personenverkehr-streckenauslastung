@@ -29,7 +29,10 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 - **Station coordinates:** those of the station's own stop or, if the data has none, the mean of its parts.
 - **Stops:** several stops of a trip in a row at the same station are one stop, from the first arrival to the last
   departure.
-- **Route names:** a few short names are replaced (`routeNameFixes`).
+- **Route names:** a few short names are replaced (`routeNameFixes`). Then the variants of a route get their suffixes (see
+  [../spec.md](../spec.md), "Timetable terms"). These are computed from all rail routes in every step, so that a regional
+  route has the same suffix whether or not the step loads the other routes. The reports of `tripGroups`, `specialRoutes` and
+  `longDistanceStations` show the short names without suffixes.
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
 - **Route types:** the long-distance routes known only by their agency (see [../spec.md](../spec.md), "Timetable terms")
@@ -38,7 +41,8 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 
 Which main route spans are shown is also decided in one place, for the hub stations page and the frontend alike 
 (`listedSpans` in `Routes.kt`): of those with the same route short name, route type and ends, only the one with the 
-most trip days. The data often has the same trains in several routes. In the data of the frontend, a route left out this
+most trip days. The data often has the same trains in several routes. Their suffixes are not compared, and a route left out
+keeps its suffix, so a letter can be missing in the lists. In the data of the frontend, a route left out this
 way keeps its regular coverage.
 
 The regional network leaves out some more trips, see "Derivation from regional train data only".
@@ -229,7 +233,7 @@ routes (see "Derivation from regional train data only").
 An overview page lists the hub stations in this order.
 With each hub station we list the routes starting or ending there, and below those the routes merely stopping
 at that station.
-The route is listed by route short name, route type, start and end station, and agency. Routes with the same name, type and ends are
+The route is listed by its name (with the suffix of a variant), route type, start and end station, and agency. Routes with the same short name, type and ends are
 listed once, and a primary route span that is not regular is marked as "irregular".
 As a navigation aid, the station names in routes are clickable.
 

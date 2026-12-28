@@ -9,8 +9,8 @@ import java.util.Locale
 /**
  * Writes the main route spans of all rail routes (see spec.md, "Timetable terms").
  *
- * Output CSV columns: route_id and route_short_name (with the suffixes of the route span, if the
- * route has several), route_type, then for the route span:
+ * Output CSV columns: route_id, route_name (the short name with the suffix that tells the route apart
+ * from its variants), route_type, then for the route span:
  *  - `is_primary`: whether it is the primary one, which is also the first one listed;
  *  - `regular_trips`: the largest number of its trips on the same weekday in at least [REGULAR_WEEKS] weeks, 0 if
  *    it is not regular;
@@ -20,14 +20,14 @@ import java.util.Locale
  *  - `min_travel_mins`, `median_travel_mins`, `max_travel_mins`: of its trips, empty if they have no times;
  *  - first_station, last_station, stations (" > "-separated station names): of its typical stop sequence.
  *
- * Rows are sorted by route_type, route_short_name, then route_id.
+ * Rows are sorted by route_type, short name, suffix, then route_id.
  */
 fun routeSpans(railDir: Path, outFile: Path) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }
     val routes = loadRoutes(railDir).routes
     Files.newBufferedWriter(outFile).use { out ->
         out.write(
-            "route_id,route_short_name,route_type,is_primary,regular_trips,share,num_trip_days," +
+            "route_id,route_name,route_type,is_primary,regular_trips,share,num_trip_days," +
                 "min_stops_between,median_stops_between,max_stops_between," +
                 "min_travel_mins,median_travel_mins,max_travel_mins,first_station,last_station,stations\n",
         )
@@ -39,7 +39,7 @@ fun routeSpans(railDir: Path, outFile: Path) {
                 val mins = secs.map { it?.let(::roundedMinutes) }
                 val stations = listOf(span.firstStation, span.lastStation, span.stationNames.joinToString(" > "))
                 val about =
-                    listOf(span.id, span.shortName, route.type.code, i == 0, span.regularTrips, share, span.tripDays)
+                    listOf(route.id, route.name, route.type.code, i == 0, span.regularTrips, share, span.tripDays)
                 val row = about + stops + mins + stations
                 out.write(row.joinToString(",") { csvField(it?.toString() ?: "") } + "\n")
             }

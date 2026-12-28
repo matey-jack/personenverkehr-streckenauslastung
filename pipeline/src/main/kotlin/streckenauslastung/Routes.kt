@@ -57,14 +57,12 @@ internal class Distribution(counts: Map<Long, Long>) {
 }
 
 /**
- * A main route span (see spec.md, "Timetable terms"), with its own [id] and [shortName].
+ * A main route span (see spec.md, "Timetable terms"). It has no name of its own, but is told apart by its two ends.
  * [stationIds] is its typical stop sequence, from its start to its end, and [stationNames] are their names.
  * [intermediateStops] and [travelSecs] are counted over the trips between its two ends, and [regularTrips]
  * is their number as given by the function of that name.
  */
 internal class RouteSpan(
-    val id: String,
-    val shortName: String,
     val stationIds: List<String>,
     val stationNames: List<String>,
     val tripDays: Long,
@@ -80,6 +78,7 @@ internal class RouteSpan(
 /**
  * A GTFS route with its trip [groups], all of which run on at least one day. [stationNames] gives the
  * name of each station ID; the start of a route span is the end with the alphabetically earlier name.
+ * The [suffix] is that of [RouteInfo].
  */
 internal class Route(
     val id: String,
@@ -88,7 +87,11 @@ internal class Route(
     val groups: List<TripGroup>,
     stationNames: Map<String, String>,
     val agency: String? = null,
+    suffix: String = "",
 ) {
+    /** The name shown to users. */
+    val name = shortName + suffix
+
     val tripDays = groups.sumOf { it.tripDays }
 
     /** The main route spans, the primary one first. */
@@ -113,12 +116,7 @@ internal class Route(
         val minTrips = if (type.isLongDistance) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
         val chosen = listOf(primary) +
             ranked.filter { it != primary && regularTripsOf.getValue(it) >= minTrips }
-        val suffixes = if (shortName.lastOrNull()?.isLetter() == true) {
-            chosen.indices.map { "-${it + 1}" }
-        } else {
-            chosen.indices.map { "${'a' + it}" }
-        }
-        chosen.mapIndexed { i, ends ->
+        chosen.map { ends ->
             val own = byEnds.getValue(ends)
             val stops = HashMap<Long, Long>()
             val travel = HashMap<Long, Long>()
@@ -128,8 +126,6 @@ internal class Route(
             }
             val sequence = typicalStopSequence(ends.first, ends.second, if (ends.first == ends.second) own else groups)
             RouteSpan(
-                id = if (chosen.size == 1) id else "$id:${'a' + i}",
-                shortName = if (chosen.size == 1) shortName else shortName + suffixes[i],
                 stationIds = sequence,
                 stationNames = sequence.map(::name),
                 tripDays = tripDaysOf.getValue(ends),
@@ -168,7 +164,7 @@ internal fun typicalStopSequence(start: String, end: String, groups: List<TripGr
 /** The rail routes and the names of their stations by station ID. */
 internal class Routes(val routes: List<Route>, val stationNames: Map<String, String>)
 
-/** Loads the routes with the trip groups that run on at least one day, sorted by route_type, route_short_name, then route_id. */
+/** Loads the routes with the trip groups that run on at least one day, sorted by route_type, short name, suffix, then route_id. */
 internal fun loadRoutes(railDir: Path): Routes {
     class Row(val id: String, val info: RouteInfo, val groups: MutableList<TripGroup>)
 
@@ -178,16 +174,15 @@ internal fun loadRoutes(railDir: Path): Routes {
         createTripGroupTable(db, railDir, minDays = 1)
         db.forEachRow("""
             SELECT g.route_id, g.route_short_name, g.route_type, g.num_trip_days, g.station_ids, g.trip_travel_secs,
-                   g.trip_days, g.trip_dates, r.agency_name
+                   g.trip_days, g.trip_dates, r.agency_name, r.suffix
             FROM trip_groups g JOIN rail_routes r USING (route_id) WHERE g.num_trip_days > 0
-            ORDER BY g.route_type, g.route_short_name, g.route_id, g.group_no
+            ORDER BY g.route_type, g.route_short_name, len(r.suffix), r.suffix, g.route_id, g.group_no
         """) { rs ->
             val row = rows.getOrPut(rs.getString(1)) {
-                Row(
-                    rs.getString(1),
-                    RouteInfo(rs.getString(2) ?: "", routeType(rs.getInt(3), rs.getString(9)), rs.getString(9)),
-                    ArrayList(),
-                )
+                val agency = rs.getString(9)
+                val info =
+                    RouteInfo(rs.getString(2) ?: "", routeType(rs.getInt(3), agency), agency, rs.getString(10))
+                Row(rs.getString(1), info, ArrayList())
             }
             val stationIds = (rs.getArray(5).array as Array<*>).map { it.toString() }
             val tripDays = (rs.getArray(7).array as Array<*>).map { (it as Number).toLong() }
@@ -202,7 +197,7 @@ internal fun loadRoutes(railDir: Path): Routes {
         }
     }
     val routes = rows.values.map {
-        Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.agency)
+        Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.agency, it.info.suffix)
     }
     return Routes(routes, stationNames)
 }
@@ -210,7 +205,7 @@ internal fun loadRoutes(railDir: Path): Routes {
 /**
  * The main route spans to show, each with its route, in the order of [routes]. Of those with
  * the same route type, short name and ends, only the one with the most trip days is listed. Their short names are
- * compared without the suffix, because it depends on how many main route spans each route has.
+ * compared without the suffix, which would tell apart the very routes that have the same trains.
  *
  * This is the only place that decides which route spans the hub stations page and the frontend show.
  */

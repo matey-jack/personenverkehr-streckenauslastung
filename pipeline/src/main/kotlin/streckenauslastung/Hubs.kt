@@ -2,13 +2,13 @@ package streckenauslastung
 
 /**
  * A main route span of the route [routeId] as listed on the page, where it is simply called a "route".
- * [stationIds] is its typical stop sequence, in the direction given by [hubOverview].
+ * [name] is that of the route, with its suffix. [stationIds] is its typical stop sequence, in the direction given by [hubOverview].
  * [intermediateStops] and [travelSecs] are those of the route span. If it is not [isRegular], it is only listed
  * because its route has no regular route span.
  */
 internal data class ListedRoute(
     val routeId: String,
-    val shortName: String,
+    val name: String,
     val type: RouteType,
     val stationIds: List<String>,
     val intermediateStops: Distribution = Distribution(emptyMap()),
@@ -93,7 +93,7 @@ internal fun hubOverview(routes: List<ListedRoute>, stationNames: Map<String, St
 internal fun listedRoutes(routes: List<Route>): List<ListedRoute> = listedSpans(routes).map { (route, span) ->
     ListedRoute(
         route.id,
-        span.shortName,
+        route.name,
         route.type,
         span.stationIds,
         span.intermediateStops,

@@ -109,9 +109,13 @@ In order to visualize routes and use them as part of timetables, we group their 
 The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span
 only carries statistics on them: min, median, and max for each, counted in trip days.
 
-If a route has several main route spans, the primary one is named "a" and the others "b", "c", and so on, in the order of
-their trip days (or "-1", "-2", … when the route's name already ends with a letter). If the primary route span is the
-only one, it will not have any suffix.
+Route spans have no names of their own: the route spans of a route are told apart by naming their end points.
+
+Different routes often have the same short name. They are **variants** of each other if the stations where any of their
+trips stop intersect. This extends transitively: two routes are also variants if a chain of variants connects them.
+Variants are named with a suffix in the order of their trip days: "a", "b", "c", and so on (or "-1", "-2", … when the short
+name already ends with a letter). Routes of the same short name that are no variants of each other are in different regions.
+Each group of variants is numbered on its own, and a route without variants has no suffix.
 
 The **typical stop sequence** of a route span is the most frequent sequence of stops between its two ends, counted in
 trip days over all trips of its route that stop at both ends, each cut down to the part between them. So it counts

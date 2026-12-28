@@ -24,7 +24,7 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
   return (
     <nav class="route-list" aria-label="Shown routes" onScroll={hide}>
       <ul>
-        {routes.map(({ route, shortName, agency, ends }) => (
+        {routes.map(({ route, name, agency, ends }) => (
           <li key={route}>
             <button
               type="button"
@@ -36,7 +36,7 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
               onFocus={show(agency)}
               onBlur={hide}
             >
-              {shortName}
+              {name}
               {ends.map((pair) => (
                 <small key={pair}>{pair}</small>
               ))}

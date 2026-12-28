@@ -46,12 +46,12 @@ export const networkFile: NetworkFile = {
 
 export const servicesFile: ServicesFile = {
   format: 'streckenauslastung-services',
-  version: 3,
+  version: 4,
   network: { version: 1 },
   routes: {
-    // Two routes have the same short name.
+    // The two routes RB2 are variants of each other.
     id: ['re1', 'rb2-north', 'rb2-south', 's3'],
-    shortName: ['RE1', 'RB2', 'RB2', 'S3'],
+    name: ['RE1', 'RB2a', 'RB2b', 'S3'],
     type: [106, 106, 106, 109],
     agency: ['Fernbahn', 'Nordbahn', 'Südbahn', null],
     coverage: [
@@ -64,7 +64,6 @@ export const servicesFile: ServicesFile = {
   },
   mainRouteSpans: {
     route: [0, 1, 1, 2, 3],
-    suffix: [null, 'a', 'b', null, null],
     tripDays: [300, 700, 450, 350, 50],
     stops: [
       // Passes the hub station Gabel without stopping, and reaches far beyond Hubstadt on both sides.

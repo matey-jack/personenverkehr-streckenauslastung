@@ -36,15 +36,11 @@ test('turns columns into objects', () => {
   expect(network.nodes[GABEL]).toMatchObject({ id: 'gabel', name: 'Gabel' })
   expect(network.lines[EASTERN].nodes).toEqual([GABEL, FELD, OST])
   expect(network.lines[EASTERN].sections[1]).toMatchObject({ medianSecs: 5400, tripDays: 300 })
-  expect(network.routes[1]).toMatchObject({ id: 'rb2-north', shortName: 'RB2', agency: 'Nordbahn', routeSpans: [1, 2] })
+  expect(network.routes[1]).toMatchObject({ id: 'rb2-north', name: 'RB2a', agency: 'Nordbahn', routeSpans: [1, 2] })
   expect(network.hubs).toEqual([
     { node: HUBSTADT, rank: 3 },
     { node: GABEL, rank: 2 },
   ])
-})
-
-test('names route spans with their suffix', () => {
-  expect(network.routeSpans.map((span) => span.name)).toEqual(['RE1', 'RB2a', 'RB2b', 'RB2', 'S3'])
 })
 
 test('turns flat runs into objects, keeping their direction', () => {

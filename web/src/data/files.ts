@@ -28,14 +28,13 @@ export interface ServicesFile {
   network: { version: number }
   routes: {
     id: string[]
-    shortName: string[]
+    name: string[]
     type: number[]
     agency: (string | null)[]
     coverage: number[][]
   }
   mainRouteSpans: {
     route: number[]
-    suffix: (string | null)[]
     tripDays: number[]
     stops: (number | null)[][]
     path: (number[] | null)[]
@@ -49,7 +48,7 @@ export interface ServicesFile {
 const NETWORK_FORMAT = 'streckenauslastung-network'
 const NETWORK_VERSION = 1
 const SERVICES_FORMAT = 'streckenauslastung-services'
-const SERVICES_VERSION = 3
+const SERVICES_VERSION = 4
 
 /** Returns the parsed JSON of `network.json` if it has the format and version that the frontend can read, else throws. */
 export function checkNetworkFile(json: unknown): NetworkFile {

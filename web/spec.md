@@ -31,8 +31,9 @@ Main area:
 - The stops between the nodes are drawn as small dots.
 
 Sidebar:
-- A list of all shown routes in natural order of their names (RE3 before RE16). Routes with the same short name are told
-  apart by the end stations of their main route spans. Clicking one highlights it, until it is clicked again, and dims
+- A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its main
+  route spans. The names have the suffixes of variants (see [../spec.md](../spec.md), "Timetable terms"), as on the hub
+  stations page of the pipeline. Clicking one highlights it, until it is clicked again, and dims
   the rest: the paths of its main route spans bold, the rest of its regular coverage thin. The main route spans are drawn
   over the regular coverage, which may miss a primary route span that isn't regular.
   For validation, a tooltip shows the agency of the route.
@@ -42,8 +43,8 @@ Behavior:
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
  - A hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
    already: it would add nothing.
- - Hovering over a line section shows a tooltip with the main route spans passing there and, below a separator, the
-   other routes with this line section in their regular coverage. Names are listed once each;
+ - Hovering over a line section shows a tooltip with the names of the routes that have a main route span passing there
+   and, below a separator, of the other routes with this line section in their regular coverage. Names are listed once each;
    one that is on both sides of the separator is listed only above it.
  - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
 

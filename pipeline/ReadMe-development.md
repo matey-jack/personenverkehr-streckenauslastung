@@ -12,7 +12,7 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. It has only what is
 particular to its output. What several steps share is in files of its own:
 
-- `Preprocessing.kt`: the data pre-processing (see [spec.md](spec.md), "Data pre-processing"): stations, names, the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
+- `Preprocessing.kt`: the data pre-processing (see [spec.md](spec.md), "Data pre-processing"): stations, names (with the suffixes of route variants), the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
 - `RouteTypes.kt`: the type of a route (`RouteType`), which routes are long-distance ones, and which types and agencies the regional network has.
 - `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, the typical stop sequence, and which main route spans are shown (`listedSpans`).
 - `RegionalTrips.kt`: loads the trips of the regional network.

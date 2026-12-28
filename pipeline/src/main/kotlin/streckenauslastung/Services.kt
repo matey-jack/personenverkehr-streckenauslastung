@@ -8,13 +8,7 @@ import java.util.EnumMap
 internal class ServiceRoute(val id: String, val info: RouteInfo, val coverage: List<LineRun>)
 
 /** A main route span of the route at index [route], with its [stations] (typical stop sequence) and [path] (null if unconnectable). */
-internal class ServiceSpan(
-    val route: Int,
-    val suffix: String?,
-    val tripDays: Long,
-    val stations: List<String>,
-    val path: List<LineRun>?,
-)
+internal class ServiceSpan(val route: Int, val tripDays: Long, val stations: List<String>, val path: List<LineRun>?)
 
 /**
  * The services on the regional network: its [routes], their main route [spans], the regional [hubs], the
@@ -123,7 +117,11 @@ internal fun deriveServices(
     val stationNames = input.stations.mapValues { it.value.name }
     val tripsByRoute = input.trips.groupBy { it.routeId }
     val routeIds = tripsByRoute.keys.sortedWith(
-        compareBy({ input.routes.getValue(it).type.code }, { input.routes.getValue(it).shortName }, { it }),
+        compareBy<String> { input.routes.getValue(it).type.code }
+            .thenBy { input.routes.getValue(it).shortName }
+            .thenBy { input.routes.getValue(it).suffix.length }
+            .thenBy { input.routes.getValue(it).suffix }
+            .thenBy { it },
     )
     val routes = ArrayList<ServiceRoute>()
     val gtfsRoutes = ArrayList<Route>()
@@ -138,15 +136,14 @@ internal fun deriveServices(
             }
             TripGroup(stations, trips.sumOf { it.times.days }, tripsOn(trips), travelSecs)
         }
-        gtfsRoutes += Route(id, info.shortName, info.type, groups, stationNames, info.agency)
+        gtfsRoutes += Route(id, info.shortName, info.type, groups, stationNames, info.agency, info.suffix)
     }
     val indexOf = routeIds.withIndex().associate { (index, id) -> id to index }
     for ((route, span) in listedSpans(gtfsRoutes)) {
         val hopsOfRoute = routeHops.getValue(route.id)
         val (path, connected) = pathOf(span.stationIds, unwarned = emptySet()) { hopsOfRoute.getValue(it).median() }
-        val suffix = span.shortName.removePrefix(route.shortName).ifEmpty { null }
         spans +=
-            ServiceSpan(indexOf.getValue(route.id), suffix, span.tripDays, span.stationIds, path.takeIf { connected })
+            ServiceSpan(indexOf.getValue(route.id), span.tripDays, span.stationIds, path.takeIf { connected })
     }
     val hubs = hubOverview(listedRoutes(gtfsRoutes), stationNames).hubs
     return Services(routes, spans, hubs, warnings.values.toList(), outcomes.mapValues { it.value.size })
@@ -176,7 +173,7 @@ internal class NetworkReference(val version: Int)
 @Serializable
 internal class ServiceRoutes(
     val id: List<String>,
-    val shortName: List<String>,
+    val name: List<String>,
     val type: List<Int>,
     val agency: List<String?>,
     val coverage: List<List<Int>>,
@@ -186,7 +183,6 @@ internal class ServiceRoutes(
 @Serializable
 internal class ServiceRouteSpans(
     val route: List<Int>,
-    val suffix: List<String?>,
     val tripDays: List<Long>,
     val stops: List<List<Int?>>,
     val path: List<List<Int>?>,
@@ -206,15 +202,15 @@ internal class ServiceHubs(val node: List<Int>, val rank: List<Int>)
  * - A path or coverage is a flat list of runs along lines: `line, from, to, line, from, to, …`, with
  *   `from` and `to` the positions of nodes on the line; `from > to` runs against the direction in which
  *   the line is listed.
- * - [routes]: the GTFS route ID, short name (after the fixes of `Preprocessing.kt`), route type and agency
- *   name of each regional route, sorted by route type, short name,
- *   then ID. Its `coverage` is its regular coverage (see spec.md, "Timetable terms"): the
+ * - [routes]: the GTFS route ID, name (the short name after the fixes of `Preprocessing.kt`, with the suffix that tells
+ *   the route apart from its variants), route type and agency name of each regional route, sorted by route type, short
+ *   name, suffix, then ID. Its `coverage` is its regular coverage (see spec.md, "Timetable terms"): the
  *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
  *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
  *   regularly used sections.
  * - [mainRouteSpans]: the main route spans of these routes (see spec.md, "Timetable terms"), without those that
  *   `listedSpans` in `Routes.kt` leaves out as duplicates, so a route can have none: the index of its
- *   route, its suffix (null if it is the only one), its trip days, its typical stop sequence as nodes (null for a
+ *   route, its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).
  * - [hubs]: the regional hub stations (see pipeline/spec.md) that are nodes, in hub order, with their rank.
  */
@@ -230,7 +226,7 @@ internal class ServicesFile(
 )
 
 internal const val SERVICES_FORMAT = "streckenauslastung-services"
-internal const val SERVICES_VERSION = 3
+internal const val SERVICES_VERSION = 4
 
 /** The services file of [services]; [nodeIds] are the nodes in the order of the network file. */
 internal fun servicesFile(services: Services, nodeIds: List<String>, source: ServicesSource): ServicesFile {
@@ -247,14 +243,13 @@ internal fun servicesFile(services: Services, nodeIds: List<String>, source: Ser
         source,
         ServiceRoutes(
             routes.map { it.id },
-            routes.map { it.info.shortName },
+            routes.map { it.info.name },
             routes.map { it.info.type.code },
             routes.map { it.info.agency },
             routes.map { flat(it.coverage) },
         ),
         ServiceRouteSpans(
             spans.map { it.route },
-            spans.map { it.suffix },
             spans.map { it.tripDays },
             spans.map { span -> span.stations.map { index[it] } },
             spans.map { span -> span.path?.let(::flat) },

@@ -74,7 +74,7 @@ class PipelineTest {
         // All three trips run between Aheim and Cstadt; the one back to Aheim skips Bdorf.
         assertEquals(
             listOf(
-                "route_id,route_short_name,route_type,is_primary,regular_trips,share,num_trip_days," +
+                "route_id,route_name,route_type,is_primary,regular_trips,share,num_trip_days," +
                     "min_stops_between,median_stops_between,max_stops_between," +
                     "min_travel_mins,median_travel_mins,max_travel_mins,first_station,last_station,stations",
                 "R1,RE1,106,true,3,1.00,867,0,1,1,20,20,20,Aheim Hbf,Cstadt,Aheim Hbf > Bdorf > Cstadt",
@@ -101,7 +101,6 @@ class PipelineTest {
             names,
         )
         val (a, b) = route.mainSpans.also { assertEquals(2, it.size) }
-        assertEquals(listOf("R:a", "RE6a-1", "R:b", "RE6a-2"), listOf(a.id, a.shortName, b.id, b.shortName))
         // Each starts at the end with the alphabetically earlier name.
         assertEquals(listOf("C", "B", "A"), a.stationIds)
         assertEquals(listOf("D", "C", "B", "A"), b.stationIds)
@@ -189,6 +188,36 @@ class PipelineTest {
         // Git may have checked out the files with CRLF, which must not be mixed with the LF of [new].
         source.resolve("$table.txt").let { it.writeText(it.readText().replace("\r\n", "\n").replace(old, new)) }
         return tmp.resolve("rail").also { filterRail(source, it) }
+    }
+
+    /** The suffixes of routes given as "id name trip-days stations", with a letter for each station. */
+    private fun suffixes(vararg routes: String) = routeSuffixes(
+        routes.map { route ->
+            val (id, name, tripDays, stations) = route.split(" ")
+            RouteStops(id, name, tripDays.toLong(), stations.map { it.toString() }.toSet())
+        },
+    )
+
+    @Test
+    fun `routes of the same short name that share a station get suffixes by their trip days`() {
+        // r1 and r3 share a station only with r2, which comes last. r4 and r5 are in another region, r6 is alone.
+        assertEquals(
+            mapOf("r1" to "c", "r2" to "b", "r3" to "a", "r4" to "a", "r5" to "b"),
+            suffixes("r1 RB1 10 AB", "r3 RB1 30 CD", "r2 RB1 20 BC", "r5 RB1 5 XY", "r4 RB1 5 YZ", "r6 RB1 90 Q"),
+        )
+        // Another name is no variant, nor is a missing one.
+        assertEquals(emptyMap(), suffixes("r1 RB1 1 AB", "r2 RB2 1 AB", "r3  1 AB", "r4  1 AB"))
+        assertEquals(mapOf("r1" to "-1", "r2" to "-2"), suffixes("r1 RE6a 2 AB", "r2 RE6a 1 AB"))
+        val many = suffixes(*Array(28) { "r$it S1 ${100 - it} A" })
+        assertEquals(listOf("a", "z", "aa", "ab"), listOf(0, 25, 26, 27).map { many["r$it"] })
+    }
+
+    @Test
+    fun `a regional route has the same name in all steps, also if its variant is not regional`(@TempDir tmp: Path) {
+        // The bus becomes a long-distance train stopping at Bdorf, as RE1 does.
+        val rail = railWith(tmp, "routes", "B1,2,100,,700", "B1,2,RE1,,101")
+        assertEquals(mapOf("R1" to "RE1a", "B1" to "RE1b"), loadRoutes(rail).routes.associate { it.id to it.name })
+        assertEquals(mapOf("R1" to "RE1a"), loadRegionalTrips(rail).routes.mapValues { it.value.name })
     }
 
     @Test
@@ -304,8 +333,8 @@ class PipelineTest {
     }
 
     /** A route with the trip groups [groups], whose stations are named by their IDs. */
-    private fun route(id: String, shortName: String, vararg groups: TripGroup) =
-        Route(id, shortName, RouteType(106), groups.toList(), emptyMap())
+    private fun route(id: String, shortName: String, vararg groups: TripGroup, suffix: String = "") =
+        Route(id, shortName, RouteType(106), groups.toList(), emptyMap(), suffix = suffix)
 
     @Test
     fun `listedRoutes lists the main route spans with their typical stop sequences`() {
@@ -314,25 +343,25 @@ class PipelineTest {
         val daily = weeks(7, trips = 8)
         val route = route("R", "RE1", group("AXC", 50, daily), group("ABC", 10, daily), group("ABCD", 45, daily))
         assertEquals(
-            listOf("RE1a" to listOf("A", "B", "C"), "RE1b" to listOf("A", "B", "C", "D")),
-            listedRoutes(listOf(route)).map { it.shortName to it.stationIds },
+            listOf("RE1" to listOf("A", "B", "C"), "RE1" to listOf("A", "B", "C", "D")),
+            listedRoutes(listOf(route)).map { it.name to it.stationIds },
         )
     }
 
     @Test
     fun `listedRoutes lists routes with the same name and ends once, whatever their suffix`() {
         val daily = weeks(7, trips = 8)
-        // The span A–C is RB1b of the first route, but RB1 of the second one, which has more trip days there.
-        val first = route("R1", "RB1", group("AB", 90, daily), group("AC", 50, daily))
-        val second = route("R2", "RB1", group("CA", 60, daily))
+        // Both routes have the span A–C, and RB1b has more trip days there.
+        val first = route("R1", "RB1", group("AB", 90, daily), group("AC", 50, daily), suffix = "a")
+        val second = route("R2", "RB1", group("CA", 60, daily), suffix = "b")
         val other = route("R3", "RB2", group("AC", 50, daily))
         assertEquals(
-            listOf("R1" to "RB1a", "R2" to "RB1", "R3" to "RB2"),
-            listedRoutes(listOf(first, second, other)).map { it.routeId to it.shortName },
+            listOf("R1" to "RB1a", "R2" to "RB1b", "R3" to "RB2"),
+            listedRoutes(listOf(first, second, other)).map { it.routeId to it.name },
         )
         assertEquals(
-            listOf("R2" to "RB1", "R1" to "RB1a", "R3" to "RB2"),
-            listedRoutes(listOf(second, first, other)).map { it.routeId to it.shortName },
+            listOf("R2" to "RB1b", "R1" to "RB1a", "R3" to "RB2"),
+            listedRoutes(listOf(second, first, other)).map { it.routeId to it.name },
         )
     }
 
@@ -354,10 +383,10 @@ class PipelineTest {
         val re1 = ListedRoute("r1", "RE1", RouteType(106), listOf("A", "B", "C"))
         val re2 = ListedRoute("r2", "RE2", RouteType(106), listOf("D", "A"))
         val ice = ListedRoute("r3", "ICE", RouteType(101), listOf("D", "A", "C"))
-        // Both route spans of S1 end at E, which makes E no hub. S1a ends at F, where RB9 stops,
+        // Both route spans of S1 end at E, which makes E no hub. The first one ends at F, where RB9 stops,
         // which makes F a hub.
-        val s1a = ListedRoute("r4", "S1a", RouteType(109), listOf("E", "F"))
-        val s1b = ListedRoute("r4", "S1b", RouteType(109), listOf("E", "F", "G"))
+        val s1a = ListedRoute("r4", "S1", RouteType(109), listOf("E", "F"))
+        val s1b = ListedRoute("r4", "S1", RouteType(109), listOf("E", "F", "G"))
         val rb9 = ListedRoute("r5", "RB9", RouteType(106), listOf("I", "F", "J", "P"))
         // RB7 ends at B, where RE1 stops, which makes B a hub.
         val rb7 = ListedRoute("r6", "RB7", RouteType(106), listOf("H", "B"))
@@ -407,7 +436,7 @@ class PipelineTest {
         val servicesOut = tmp.resolve("services.json")
         assertTrue(network(tmp.resolve("rail"), out, servicesOut, warnings))
         val services = Json.decodeFromString<ServicesFile>(servicesOut.readText())
-        assertEquals(listOf("RE1"), services.routes.shortName)
+        assertEquals(listOf("RE1"), services.routes.name)
         assertEquals(listOf(listOf(0, 0, 2)), services.routes.coverage)
         // The route span Aheim – Cstadt stops at Bdorf; T3 skips it.
         assertEquals(listOf(listOf<Int?>(0, 1, 2)), services.mainRouteSpans.stops)

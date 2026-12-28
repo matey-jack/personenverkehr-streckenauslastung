@@ -41,8 +41,9 @@ To write the files again, run `./gradlew network` in `pipeline/`.
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
-- Neither names of nodes nor short names of routes are unique. Use the index as the key.
-- The suffix of a main route span is `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
+- Neither names of nodes nor names of routes are unique: routes in different regions can have the same name. Use the index as the key.
+- The name of a route includes the suffix of a variant: `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
+  Letters can be missing, because the pipeline numbers all rail routes, not only the regional ones.
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
 
 ## How much data there is
@@ -51,12 +52,12 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 
 | | |
 |---|---|
-| Size of `network.json` / `services.json` | 481 / 240 kB, gzipped 151 / 59 kB |
+| Size of `network.json` / `services.json` | 481 / 234 kB, gzipped 151 / 59 kB |
 | Nodes | 6458: 751 junctions, 279 terminals, 5428 stopping stations; all have coordinates |
 | Lines / line sections | 1413 / 6841 |
 | Routes / main route spans | 886 / 1313; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither; 18 routes have no main route span |
 | Regional hub stations | 471, of which 99 are stopping stations |
-| Short names shared by several routes | 163; the most frequent, S6, by 17 routes |
+| Names (with suffix) shared by several routes | 180; the most frequent, S1 and S3, by 11 routes each |
 | Pairs of nodes connected by two lines | 12; there are no loops |
 | Main route spans passing a hub station without stopping | 122 |
 | Main route spans / routes on one section | at most 55 / 40, median 2 / 2 |

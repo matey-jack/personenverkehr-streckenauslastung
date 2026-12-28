@@ -55,7 +55,7 @@ function decodeLines({ lines }: NetworkFile): Line[] {
 function decodeRoutes({ routes }: ServicesFile): Route[] {
   return routes.id.map((id, i) => ({
     id,
-    shortName: routes.shortName[i],
+    name: routes.name[i],
     type: routes.type[i],
     agency: routes.agency[i],
     coverage: decodeRuns(routes.coverage[i]),
@@ -70,7 +70,6 @@ function decodeRouteSpans({ mainRouteSpans }: ServicesFile, routes: Route[]): Ro
     const path = mainRouteSpans.path[i]
     return {
       route,
-      name: routes[route].shortName + (mainRouteSpans.suffix[i] ?? ''),
       tripDays: mainRouteSpans.tripDays[i],
       stops: mainRouteSpans.stops[i],
       path: path && decodeRuns(path),

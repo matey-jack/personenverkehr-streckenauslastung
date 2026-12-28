@@ -46,7 +46,8 @@ export interface Run {
 
 export interface Route {
   id: string
-  shortName: string
+  /** The short name with the suffix that tells the route apart from its variants. Not unique: other regions can have it too. */
+  name: string
   type: number
   agency: string | null
   /** The regular coverage: disjoint runs with `from < to`, several per line if there is a gap. Can be empty. */
@@ -56,8 +57,6 @@ export interface Route {
 
 export interface RouteSpan {
   route: number
-  /** The short name of the route with the suffix of the route span, if it has one. */
-  name: string
   tripDays: number
   /** The nodes of the typical stop sequence; null for a station that is not in the network. */
   stops: (number | null)[]

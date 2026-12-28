@@ -15,7 +15,7 @@ const { nodes, lines, routes, routeSpans, hubs } = decode(
 
 const startOf = (run: Run) => lines[run.line].nodes[run.from]
 const endOf = (run: Run) => lines[run.line].nodes[run.to]
-const paths = routeSpans.flatMap(({ name, stops, path }) => (path ? [{ name, stops, path }] : []))
+const paths = routeSpans.flatMap(({ stops, path }) => (path ? [{ stops, path }] : []))
 
 test('no table is empty', () => {
   for (const table of [nodes, lines, routes, routeSpans, hubs, paths]) expect(table).not.toHaveLength(0)

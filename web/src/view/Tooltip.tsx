@@ -47,11 +47,11 @@ export function Tooltip({ network, hovered, size }: TooltipProps) {
   )
 }
 
-function ServiceNames({ routeSpans, otherRoutes }: Services) {
+function ServiceNames({ routesOfSpans, otherRoutes }: Services) {
   return (
     <>
-      {routeSpans.length > 0 && <Names names={routeSpans} />}
-      {routeSpans.length > 0 && otherRoutes.length > 0 && <hr />}
+      {routesOfSpans.length > 0 && <Names names={routesOfSpans} />}
+      {routesOfSpans.length > 0 && otherRoutes.length > 0 && <hr />}
       {otherRoutes.length > 0 && <Names names={otherRoutes} />}
     </>
   )
