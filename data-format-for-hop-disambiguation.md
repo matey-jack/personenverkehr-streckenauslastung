@@ -1,71 +1,147 @@
-# data format for hop disambiguation
+# Data format for hop disambiguation
 
 ## Rationale
 
 We want to regenerate the network graph from new GTFS data when that comes out.
-We also want to regenerate when changing the derivation algorithms or one of its parameters.
+We also want to regenerate when changing the derivation algorithms or one of their parameters.
 
-In all those cases, we want to reuse any manual decisions that have been made in previous run, while also surfacing any new ambiguities. Therefore we separate:
- - files written by the network derivation run, listing found ambiguities (and their current resolution either by heuristic or from the manual input files).
- - files written by the user ("manual input files") which state how specific hops should be resolved.
+In all those cases, we want to reuse any manual decisions that have been made for previous runs, while also surfacing
+any new ambiguities. Therefore we separate:
 
-An ambiguous hop contains data on the hop itself and the subsuming hop chain from another trip. 
+- a file written by the network derivation run, listing the ambiguous hops it found and how each is currently resolved.
+- a file written by the user, the "manual input file", which states how specific hops should be resolved.
 
-The resolution is either to derive a seperate line section for the hop or to consider its trip to pass through the stated hop chain. It should be enough to state only one of the intermediate stops to identify the hop chain to use. If the hop chain passes through a hub station or junction, we name that.
+## Scope of this increment
 
-## Behavior notes
+Only the regional network, and only one question per ambiguous hop: does it get a line section of its own? The possible
+answers are:
 
-When a trip includes a hop that has both a direct line section (maybe added because of another trip which does that 
-same hop faster) and another path passing several stops, it might still pass via the indirect route.
-This needs to be recorded on the trip somehow, so it can be shown correctly in the network graph now and timetables 
-later.
+- **section**: yes, the hop is a line section.
+- **path**: no, its trips run along existing line sections.
+- **ignore**: the trips with this hop are left out, because they are too unusual to derive a network from.
 
+Choosing manually *which* existing line sections a trip takes will be done later, together with the long-distance trains,
+which need it more. For now, all paths are found by the existing heuristics (see
+[pipeline/spec.md](pipeline/spec.md), "Finding the path of a trip").
 
-## Output Files
+## Terms
 
-Filename: found-ambiguities.csv
-to decide: should we include the date of the run and a counter in the filename, so we can keep old versions and better compare them? probably yes!
+- A **filling trip** of a hop stops at both ends of the hop and at one or more stations in between.
+- A **filling hop chain** is the part of a filling trip between the two ends of the hop.
+- **Section ambiguity**: it is unclear whether a hop is a line section. This is what this document is about.
+- **Path ambiguity**: a hop is no line section, but several ways along existing line sections match its travel time.
+  This is left to the heuristics for now, but it can be a sign that a line section is missing (see the example below).
 
-A route in this file will always be added with four columns:
- - ID
- - shortName
- - both ends of its primary span
+## Example
 
-A stop in this file always has its ID, GTFS name, and the user-facing names as resolved by TODO{name of the component that does that resolving}.
+RB58 and several RE routes run non-stop between Frankfurt Süd and Frankfurt Hbf. The S-Bahn stops in between, in the
+tunnel, and takes about as long. So the heuristic drops the direct hop, the direct line is missing in the network, and
+the trains are routed through the S-Bahn tunnel, RB58 even via Offenbach. The decision `section` for this hop adds the
+missing line.
 
-Columns in the file for the hop itself:
- - number of routes which have this hop; route which has the most trips with this hop.
- - number of trips of the named route with this hop; number of all trips with this hop.
- - the two stops of the hop.
- - the min, median, and max travel time of trips for that hop, separately for the named route and over all routes
- 
-A "subsuming hop chain" can be found in trips that have different, but travel-time-consistent, stopping patterns between the hop ends. If an ambiguous hop between A and Z has a possibly subsuming trip with stops A ... B ... Z where one of the hops is itself ambiguous, the output file should not list any candidate for the A to Z hop until a resolution for the possibly subsuming hop chain has been defined.
+## Input file
 
-If all the possible subsuming hop chains are consistent with each other, then aggregated all trips containing any of them in the following columns
+`pipeline/data/manual/resolved-hops.csv`, one row per decision:
 
-TODO: is there actually a better word than "subsuming" for this? 
+| Column | Content |
+|---|---|
+| `from_id`, `from_name` | one end of the hop: station ID and user-facing name |
+| `to_id`, `to_name` | the other end |
+| `route` | optional: short name of the route the decision is for |
+| `decision` | `section`, `path` or `ignore` |
+| `comment` | optional: the reason for the decision |
 
-Columns in the file for the candidate subsuming hop chain:
- - number of routes which have trips with an intermediate stop on the hop
- - route with the most such trips
- - number of such trips within the named route; total number of such trips
- - min, median, and max travel time of such trips, both for trips on the named route and all trips
- - min, median, and max intermediate stops on such trips, both for trips on the named route and all trips
- - full list of all the intermediate stops aggregated from all such trips (even if none of the trips stops at all of them).
- 
-TODO: how should we call a trip that fills in stops on the ambiguous hop? "filling trip"?
+```csv
+from_id,from_name,to_id,to_name,route,decision,comment
+de:06412:912,Frankfurt (Main) Südbahnhof,de:06412:10,Frankfurt (Main) Hbf,,section,direct line beside the S-Bahn tunnel
+```
 
-## Input files
+- A hop has no direction: the two ends can be given in either order.
+- `route` is the short name after the fixes of `Preprocessing.kt`, but without the suffix of a variant ("RB61", not
+  "RB61a"), because suffixes can change with new data. It applies to all routes of that name which have the hop. No agency
+  is needed: routes with the same short name in the same region belong to one family, and in different regions the ends of
+  the hop tell them apart.
+- A row without a route applies to all routes that have no row of their own for this hop.
 
-Filename: resolved-hops.csv
+### Checks when reading the file
 
-Fields:
- - ends of the ambiguous hops with ID and user-facing name
- - optionally, name of an intermediate hop
- 
-If no intermediate hop is given, then the ambiguous hop defines its own line segment, otherwise it doesn't.
-The user-facing name of the stops should be validated (but leniently) when reading the file.
-This is to avoid errors, because users might have copy-pasted a wrong stop-id and then completely misread the entry in the file.
+Errors, which stop the run before anything is written:
 
-Is that enough information? Is it practical to use?
+- an unknown or empty `decision`. An empty one is not taken as a default, because it could also mean "not decided yet".
+- a name that clearly doesn't belong to its station ID. The comparison is lenient (upper and lower case, punctuation,
+  additions like "Bahnhof" or "Bf"). This catches a wrongly copied ID, which would otherwise be easy to misread.
+- two rows for the same hop and route.
 
+Warnings, because new GTFS data can cause them:
+
+- no trip has the hop any more, or none of the given route. This includes station IDs that are no longer in the data.
+- the decision is the same as that of the heuristic, so the row may no longer be needed.
+
+### Effect of the decisions
+
+The decisions are applied in this order:
+
+1. **ignore**: the trips are left out of the `network` step entirely, with all their hops and not just the ambiguous one.
+   So they are no filling trips for other hops either, and count neither for coverage nor for route spans in the data
+   of the frontend. Other steps, like the hub stations page, still include them.
+2. **section**: the hop becomes a line section, before the line sections are joined to lines. This overrides both the rule for
+   filling hop chains and the 10-date rule.
+3. For a hop without a `section` row, the heuristic decides as before, but only from the travel times of the trips that no
+   `path` row applies to. If there are no such trips, the hop is no line section.
+4. **path**: when finding the path of these trips, the direct line section of the hop is not used, even if there is one. If
+   no other way exists, the hop is reported as unconnectable.
+
+All other trips with the hop take its line section if there is one, as before. So `section` for a single route affects the
+other routes as well, unless they have a `path` row.
+
+Step 4 is new behaviour: so far, a hop always takes its direct line section if there is one, however slow the trip is. It is
+needed where a fast train uses a direct line and a slower one runs along the stations without stopping there. The
+decision shows in the path of the trip, and thus in the network graph now and the timetables later.
+
+## Output file
+
+`pipeline/data/reports/found-ambiguities.csv`, one row per hop. The name has no date or counter: the file is committed like
+the other reports, so Git keeps the old versions, and a fixed name and sort order make them easy to compare.
+
+### Which hops are listed
+
+By the definition in [spec.md](spec.md), nearly every hop that skips a station is ambiguous. That would be up to about 2,600
+hops, most of them clear. So only hops with at least one of these reasons are listed:
+
+| `reasons` | Meaning | Heuristic decision |
+|---|---|---|
+| `inconsistent-hop-chains` | there are filling hop chains, but all take too long | section |
+| `slow-trips` | for the trips of some route, a filling hop chain would be consistent with their travel time | section |
+| `faster-hop-chain` | a filling hop chain is faster than the hop | path |
+| `path-ambiguity` | several ways match the travel time about equally well | path |
+| `detour` | no way matches the travel time | path |
+| `manual` | the input file has a decision for this hop | any |
+
+All but `slow-trips` and `manual` already exist as warnings. In the current data they concern about 150 hops, 132 of them
+for path ambiguity. How many `slow-trips` adds is not known yet.
+
+### Columns
+
+Stations are given by ID and user-facing name, as resolved by `Preprocessing.kt`. The first four columns have the same names
+as in the input file, so that they can be copied over.
+
+| Column | Content |
+|---|---|
+| `from_id`, `from_name`, `to_id`, `to_name` | the ends of the hop |
+| `reasons` | why the hop is listed, see above |
+| `heuristic_decision` | `section` or `path`: what the heuristic decides without `section` and `path` rows |
+| `manual_decisions` | decisions from the input file, such as `section` or `RB58: path`; empty if there are none |
+| `num_routes`, `trip_days`, `median_mins` | routes with this hop, their trip days and median travel time |
+| `route_id`, `route`, `route_first_station`, `route_last_station` | the route with the most trip days on this hop: ID, short name without suffix, ends of its primary route span |
+| `route_trip_days`, `route_median_mins` | trip days and median travel time of that route on this hop |
+| `slow_routes` | for `slow-trips`: short names and median travel times of these routes |
+| `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with filling trips, their trip days and median travel time |
+| `filling_num_chains` | number of different filling hop chains |
+| `filling_route`, `filling_chain` | the filling hop chain with the most trip days: short name of its main route, and its stations |
+
+- Hops are sorted by trip days, most first, then by the names and IDs of their ends.
+- For a hop dropped by the heuristic, the filling columns count only consistent filling hop chains. For a line section, they
+  count all of them.
+- Filling hop chains are listed even if they contain ambiguous hops themselves. If a trip runs A … B … Z, it shows that B is on a way
+  from A to Z, however the hop from A to B is resolved. So hops can be decided in any order, without extra runs.
+- We start with medians only. Minimum and maximum can be added if the medians turn out not to be enough to decide.
