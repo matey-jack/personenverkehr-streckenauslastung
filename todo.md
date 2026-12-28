@@ -105,7 +105,11 @@ Done when: tooltip and highlighting show regular coverage only, and the case of 
 
  - the side bar should show all "main route spans" using their name and start and end.
  - when a route span is selected, it's span should be shown as before, including the regular coverage of its route. (Thus, clicking on each of the different main spans of the same route, will show different spans, but the same regular coverage.)
- - question: will every hop in a route's regular coverage by a regular hop of that route? This will ensure that the route coverage shown will not go outside the shown graph.
+ - the graph shows the whole regular coverage of the shown routes and the paths of all their main route spans (see [web/spec.md](web/spec.md), "Network viewer"). So the regular coverage of a selected route never goes outside the graph.
+   - `select.ts`: first find the routes with a main route span stopping at a selected hub station, then collect the line sections of these routes. `addsRouteSpans` (now `addsRouteCores`) becomes "adds a route".
+   - `highlight.ts`: the check of the distance for parts outside of the graph is no longer needed. The cut at `MAX_HUB_DISTANCE_KM` moves to `select.ts` and applies to everything shown.
+   - Test: for a selected hub station, everything highlighted for a shown route is among the shown line sections.
+   - Expected, measured with the old coverage and without the cut: the median graph of one hub station grows from 59 to 80 line sections, the largest from 441 (Frankfurt (Main) Hbf) to 547 (Karlsruhe Hbf). Its greatest distance from the hub station goes from 100 to 107 km (median). Update the table of amounts in [web/ReadMe-development.md](web/ReadMe-development.md).
  - when a route span is selected, list all the route spans of that route with some details below the graph. The details should be the same as on the hub station page's route lists: min/median/max of the number of stops and running time between the route span's ends.
  
 ### 6. changes to the hub stations pipeline step

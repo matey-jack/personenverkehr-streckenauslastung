@@ -15,8 +15,9 @@ The steps from the data to the drawing are pure functions, tested without a brow
    into objects. Then add what the files leave out: the number of sections at each node, and the main route spans and
    routes on each section.
 2. **Project** (`src/geo/`): kilometres, once on loading.
-3. **Select** (`src/network/`): from the selected hub stations to what is shown: the main route spans stopping at one of
-   them, their paths cut at `MAX_HUB_DISTANCE_KM` with the arrows, their routes, the used ranges of lines, the
+3. **Select** (`src/network/`): from the selected hub stations to what is shown: the routes with a main route span
+   stopping at one of them, their regular coverage and the paths of all their main route spans, both cut at
+   `MAX_HUB_DISTANCE_KM`, with the arrows for the paths, the used ranges of lines, the
    nodes (junctions, terminals and hub stations) and the path ends.
 4. **Lay out**: from that to pieces of line, one per section, each with its geometry.
 5. **Draw**: each piece once, however many main route spans use it, with a wide invisible stroke on top as the hover target.
@@ -36,11 +37,11 @@ Tests: `mini_gtfs` has only one line and no hub station, so the JSON written fro
 
 ## Increments
 
-### find out why some routes stretch beyond the graph and if we want it like that.
+### Open questions about what is shown
 
-or should we adapt the definition of how far the graph stretches to include all segments of all contained routes?
+(That routes stretch beyond the graph is solved in [../todo.md](../todo.md), "Additions to the network graph frontend": the
+graph will show the whole regular coverage of its routes.)
 
-also: 
 - the line Bebra to Kassel shows RE5 in the top part of its tooltip (main route spans), but selecting RE5 doesn't 
   highlight this line, not even as the rest of its regular coverage.
 - the lines Meiningen–Eisenach and Eisfeld–Sonneberg aren't shown – is this because they were under construction during 
@@ -49,7 +50,7 @@ also:
 ### Overly long routes
 
 - Cut the paths in step 3 of the design, and draw the arrows with their labels.
-- A hub station that adds no main route span, but with which a cut path is drawn further, has to be clickable: extend
+- A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
   `addsRouteCores` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 

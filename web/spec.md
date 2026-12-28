@@ -5,7 +5,7 @@ The pages of the frontend. The aim, the architecture and the terms used here are
 # Network viewer
 
 An interactive page to validate the derived network: the user selects a set of hub stations, and the page shows the
-network of the regional main route spans that are connected to them.
+network of the regional routes that have a main route span connected to one of them. These are the **shown routes**.
 
 Header:
  - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
@@ -14,8 +14,9 @@ Header:
    some background color and an X icon next to each). Additionally, a "clear all" button.
 
 Main area:
-- The network is drawn as SVG using the station coordinates: the lines, or parts of them, used by the paths of the shown
-  main route spans.
+- The network is drawn as SVG using the station coordinates: the line sections in the regular coverage of the shown
+  routes, and those on the paths of all their main route spans. (The latter matter for a primary route span that isn't
+  regular.) So nothing that is highlighted for a shown route lies outside of the graph.
 - All junctions and terminals and hub stations on the shown lines are labeled nodes. A main route span that ends at
   a stopping station just ends there, unlabeled: the graph shows the end, and the name of the route span includes its
   end stations. When there are too many labels close to each other, hubs of lower rank can be shown only while hovering 
@@ -26,21 +27,20 @@ Main area:
   graph. A press that hardly moves is still a click.
   Buttons zoom in and out and fit the drawing again. Highlighting a route and resizing the window keep the zoom;
   selecting or removing a hub station fits the drawing again, so that no added line is out of sight.
-- Zooming out goes beyond the fitted drawing, to see where a highlighted route leaves the shown network. The drawing can't
-  be moved out of sight.
+- Zooming out goes beyond the fitted drawing. The drawing can't be moved out of sight.
 - The stops between the nodes are drawn as small dots.
 
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16). Routes with the same short name are told
   apart by the end stations of their main route spans. Clicking one highlights it, until it is clicked again, and dims
   the rest: the paths of its main route spans bold, the rest of its regular coverage thin. The main route spans are drawn
-  over the regular coverage, which may miss a primary route span that isn't regular. The highlighted route may leave the
-  shown network, but the drawing is not fitted to it.
+  over the regular coverage, which may miss a primary route span that isn't regular.
 
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
- - A hub station whose main route spans are all shown already is drawn paler and can't be clicked: it would add nothing.
+ - A hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
+   already: it would add nothing.
  - Hovering over a line section shows a tooltip with the main route spans passing there and, below a separator, the
    other routes with this line section in their regular coverage. Names are listed once each;
    one that is on both sides of the separator is listed only above it.
@@ -52,13 +52,13 @@ European Sleeper and WESTbahn trains count as regional in the data, which stretc
 others also very wide. We should filter most of those in the pipeline, but just in case those heuristics fail, the
 frontend limits the graph to the surroundings of the selected hub stations:
 
-- The path of a main route span is drawn only as far as its stations are within `MAX_HUB_DISTANCE_KM` of at least one selected
-  hub station, as the crow flies. This applies to all main route spans, so long regional routes are cut as well.
-- Where a path is cut, an arrow starts at the last station within the distance. It points in the geographic direction of
-  the route span's last stop on that side (the destination) and is labeled with its name. Main route spans cut at the same
-  station with the same destination share an arrow.
+- Regular coverage and paths are drawn only as far as their stations are within `MAX_HUB_DISTANCE_KM` of at least one
+  selected hub station, as the crow flies. This applies to all shown routes, so long regional routes are cut as well.
+- Where the path of a main route span is cut, an arrow starts at the last station within the distance. It points in the
+  geographic direction of the route span's last stop on that side (the destination) and is labeled with its name. Main
+  route spans cut at the same station with the same destination share an arrow.
 - The arrows have a fixed length on the screen, and the drawing is fitted without the destinations.
-- The regular coverage of a highlighted route is cut at the same distance, but without arrows.
+- Where only the regular coverage is cut, there is no arrow.
 
 As a validation measure, the main route spans that have been cut are listed by name and abridged stop order below the graph.
 The abridged stop order is the first and last stop as well as any intermediate stops that are hubs in the graph. (If it
