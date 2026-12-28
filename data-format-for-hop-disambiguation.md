@@ -77,10 +77,22 @@ Errors, which stop the run before anything is written:
 
 Warnings, because new GTFS data can cause them:
 
-- no trip has the hop any more, or none of the given route. This includes station IDs that are no longer in the data.
+- no trip has the hop anymore, or none of the given route. This includes station IDs that are no longer in the data.
 - the decision is the same as that of the heuristic, so the row may no longer be needed.
 
 ### Effect of the decisions
+
+The main purpose of the file is to decide whether a hop is a line section. Which routes take that section is secondary:
+the heuristic can find that out, or the pathing input file that we add later. So for the line sections, there are three cases:
+
+| The hop has | Line section? |
+|---|---|
+| no row in the file | the heuristic decides, as without the file. This is the case for nearly all hops, and creates almost all of the network. |
+| at least one `section` row, with or without a route | yes |
+| only `path` or `ignore` rows, with or without a route | no, even if the heuristic would make it one |
+
+The last case means that a `path` or `ignore` row for a single route also decides for all other routes with this hop. To
+keep the line section for them, add a `section` row as well.
 
 The decisions are applied in this order:
 
@@ -88,10 +100,8 @@ The decisions are applied in this order:
    So they are no filling trips for other hops either, and count neither for coverage nor for route spans in the data
    of the frontend. Other steps, like the hub stations page, still include them.
 2. **section**: the hop becomes a line section, before the line sections are joined to lines. This overrides both the 
-   rule for filling hop chains and the 10-date rule. 
-
-   - For a hop without a `section` row, the hop is no line section. (If one is needed, there has to be another row for 
-     it, either with another route or no route.)
+   rule for filling hop chains and the 10-date rule.
+   A hop that has only other rows becomes no line section, see the table above.
 
 3. **path**: when finding the path of these trips, the direct line section of the hop is not used, even if there is 
    one. If no other way exists, the hop is reported as unconnectable.
@@ -107,8 +117,8 @@ the other reports, so Git keeps the old versions, and a fixed name and sort orde
 
 ### Which hops are listed
 
-By the definition in [spec.md](spec.md), nearly every hop that skips a station is ambiguous. That would be up to about 2,600
-hops, most of them clear. So only hops with at least one of these reasons are listed:
+By the definition in [spec.md](spec.md), about 2,600 hops skip a station, but most of them are clear. Only hops with at 
+least one of these reasons are listed:
 
 | `reasons` | Meaning | Heuristic decision |
 |---|---|---|
