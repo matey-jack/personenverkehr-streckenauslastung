@@ -61,6 +61,9 @@ de:06412:912,Frankfurt (Main) Südbahnhof,de:06412:10,Frankfurt (Main) Hbf,,sect
   "RB61a"), because suffixes can change with new data. It applies to all routes of that name which have the hop. No agency
   is needed: routes with the same short name in the same region belong to one family, and in different regions the ends of
   the hop tell them apart.
+- The route field only matters for removing trips and for pathing a route via the filling hop chain, since adding a 
+  line section adds it globally to the network. (This way, we can give pathing hints before adding the pathing input 
+  file.)
 - A row without a route applies to all routes that have no row of their own for this hop.
 
 ### Checks when reading the file
@@ -84,19 +87,18 @@ The decisions are applied in this order:
 1. **ignore**: the trips are left out of the `network` step entirely, with all their hops and not just the ambiguous one.
    So they are no filling trips for other hops either, and count neither for coverage nor for route spans in the data
    of the frontend. Other steps, like the hub stations page, still include them.
-2. **section**: the hop becomes a line section, before the line sections are joined to lines. This overrides both the rule for
-   filling hop chains and the 10-date rule.
-3. For a hop without a `section` row, the heuristic decides as before, but only from the travel times of the trips that no
-   `path` row applies to. If there are no such trips, the hop is no line section.
-4. **path**: when finding the path of these trips, the direct line section of the hop is not used, even if there is one. If
-   no other way exists, the hop is reported as unconnectable.
+2. **section**: the hop becomes a line section, before the line sections are joined to lines. This overrides both the 
+   rule for filling hop chains and the 10-date rule. 
 
-All other trips with the hop take its line section if there is one, as before. So `section` for a single route affects the
-other routes as well, unless they have a `path` row.
+   - For a hop without a `section` row, the hop is no line section. (If one is needed, there has to be another row for 
+     it, either with another route or no route.)
 
-Step 4 is new behaviour: so far, a hop always takes its direct line section if there is one, however slow the trip is. It is
-needed where a fast train uses a direct line and a slower one runs along the stations without stopping there. The
-decision shows in the path of the trip, and thus in the network graph now and the timetables later.
+3. **path**: when finding the path of these trips, the direct line section of the hop is not used, even if there is 
+   one. If no other way exists, the hop is reported as unconnectable.
+
+If a direct line section is added for a hop, all trips with the hop in routes not explicitly mentioned in the file, 
+continue to use the travel-time heuristic to route via this section or not. Using the `path` or `section` decisions 
+with specific routes can override this per route.
 
 ## Output file
 

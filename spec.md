@@ -144,9 +144,9 @@ information of a main route span.)
 see [pipeline/spec.md](pipeline/spec.md). Some basic concepts are repeated here. 
 
 An "ambiguous hop" in a trip is one that could define a separate line section or simply skip stops while running 
-on a sequence of line sections defined by other trips.
-(If those other trips belong to the same line, it's actually highly likely that the latter is the case. In other 
-cases, we use the run-time comparisons to decide.) 
+on a sequence of line sections defined by other trips, because its travel time differs from the trips with intermediate 
+stops. (But trips of the same route are usually pathed along the same line segments, we might have more lenient 
+travel-time comparison for those, or none at all.)
 If an ambiguous hop is erroneously added to the network graph as a line section, we call it a "ghost section".
 If the ambiguous hop is an actual line section, we call that a "parallel line section". 
 
