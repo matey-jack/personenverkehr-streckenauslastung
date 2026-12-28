@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals'
 import type { ListedRoute } from '../network/routeList.ts'
-import { highlightedRoute, toggleHighlight } from '../state.ts'
+import { highlight, highlightedRoute, toggleHighlight } from '../state.ts'
 
 /** Between a route and its tooltip, in pixels. */
 const TOOLTIP_OFFSET = 4
@@ -24,7 +24,7 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
   return (
     <nav class="route-list" aria-label="Shown routes" onScroll={hide}>
       <ul>
-        {routes.map(({ route, name, agency, ends }) => (
+        {routes.map(({ route, name, agency, routeSpans }) => (
           <li key={route}>
             <button
               type="button"
@@ -37,8 +37,10 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
               onBlur={hide}
             >
               {name}
-              {ends.map((pair) => (
-                <small key={pair}>{pair}</small>
+              {routeSpans.map(({ routeSpan, ends }) => (
+                <small key={routeSpan} class={colorClass(routeSpan)}>
+                  {ends}
+                </small>
               ))}
             </button>
           </li>
@@ -55,4 +57,10 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
       )}
     </nav>
   )
+}
+
+/** For the color in which the graph shows a route span of the highlighted route. */
+function colorClass(routeSpan: number) {
+  const color = highlight.value?.coloredSpans.indexOf(routeSpan) ?? -1
+  return color >= 0 ? `color-${color}` : undefined
 }

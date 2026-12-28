@@ -56,6 +56,7 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 | Nodes | 6458: 751 junctions, 279 terminals, 5428 stopping stations; all have coordinates |
 | Lines / line sections | 1413 / 6841 |
 | Routes / main route spans | 886 / 1313; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither; 18 routes have no main route span |
+| Main route spans of one route that have a path | at most 7; 36 routes have more than 3, and on 29 routes more than 3 share a section |
 | Regional hub stations | 471, of which 99 are stopping stations |
 | Names (with suffix) shared by several routes | 180; the most frequent, S1 and S3, by 11 routes each |
 | Pairs of nodes connected by two lines | 12; there are no loops |

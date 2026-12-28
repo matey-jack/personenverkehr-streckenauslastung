@@ -6,22 +6,24 @@ export interface ListedRoute {
   route: number
   name: string
   agency: string | null
-  /** The end stations of each of its route spans, the primary one first. */
-  ends: string[]
+  /** Its route spans with the names of their end stations, the primary one first. */
+  routeSpans: { routeSpan: number; ends: string }[]
 }
+
+const allEnds = ({ routeSpans }: ListedRoute) => routeSpans.map(({ ends }) => ends).join()
 
 /** The shown routes in the natural order of their names. */
 export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shownRoutes: number[]): ListedRoute[] {
   const nameOf = (stop: number | null | undefined) => (stop == null ? '?' : nodes[stop].name)
-  const endsOf = (route: number) =>
+  const spansOf = (route: number) =>
     routes[route].routeSpans.map((span) => {
       const { stops } = routeSpans[span]
-      return `${nameOf(stops[0])} – ${nameOf(stops.at(-1))}`
+      return { routeSpan: span, ends: `${nameOf(stops[0])} – ${nameOf(stops.at(-1))}` }
     })
   return shownRoutes
     .map((route) => {
       const { name, agency } = routes[route]
-      return { route, name, agency, ends: endsOf(route) }
+      return { route, name, agency, routeSpans: spansOf(route) }
     })
-    .sort((a, b) => compareNames(a.name, b.name) || compareNames(a.ends.join(), b.ends.join()))
+    .sort((a, b) => compareNames(a.name, b.name) || compareNames(allEnds(a), allEnds(b)))
 }

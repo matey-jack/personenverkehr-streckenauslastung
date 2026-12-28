@@ -13,9 +13,17 @@ const named = (names: string[]) => ({
 
 test('lists each route once, with the ends of all its route spans', () => {
   expect(listRoutes(network, [0, 1, 2])).toEqual([
-    { route: 1, name: 'RB2a', agency: 'Nordbahn', ends: ['Feld – Hubstadt', 'Dorf – Kreuz'] },
-    { route: 2, name: 'RB2b', agency: 'Südbahn', ends: ['Gabel – Kreuz'] },
-    { route: 0, name: 'RE1', agency: 'Fernbahn', ends: ['Ost – West'] },
+    {
+      route: 1,
+      name: 'RB2a',
+      agency: 'Nordbahn',
+      routeSpans: [
+        { routeSpan: 1, ends: 'Feld – Hubstadt' },
+        { routeSpan: 2, ends: 'Dorf – Kreuz' },
+      ],
+    },
+    { route: 2, name: 'RB2b', agency: 'Südbahn', routeSpans: [{ routeSpan: 3, ends: 'Gabel – Kreuz' }] },
+    { route: 0, name: 'RE1', agency: 'Fernbahn', routeSpans: [{ routeSpan: 0, ends: 'Ost – West' }] },
   ])
 })
 
@@ -26,7 +34,7 @@ test('sorts the numbers in the names by value', () => {
 
 test('sorts routes of the same name, which are in different regions, by their ends', () => {
   const listed = listRoutes(named(['S1', 'S1', 'S1', 'S1']), [0, 1, 2, 3])
-  expect(listed.map(({ ends }) => ends[0])).toEqual([
+  expect(listed.map(({ routeSpans }) => routeSpans[0].ends)).toEqual([
     'Feld – Hubstadt',
     'Gabel – Kreuz',
     'Hubstadt – Kreuz',

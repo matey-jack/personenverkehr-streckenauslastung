@@ -1,5 +1,6 @@
 import type { RegionalNetwork, Run } from '../data/model.ts'
 import type { Point } from '../geo/project.ts'
+import type { PathSection } from './highlight.ts'
 
 /** A piece of a line that is drawn as one element, with the sections it stands for. */
 export interface Piece {
@@ -18,5 +19,33 @@ export function layOutSegments({ nodes, lines }: RegionalNetwork, ranges: Run[])
       start: points[i],
       end,
     }))
+  })
+}
+
+/** The piece of a line section that stands for one of the route spans using it. */
+export interface Lane {
+  section: PathSection
+  /** One of the `colors` of the section. */
+  color: number
+  start: Point
+  end: Point
+}
+
+/**
+ * One lane per section and color. The lanes of a section are side by side, centered on it.
+ * @param distance between the middles of two lanes, in kilometres
+ */
+export function layOutLanes({ nodes, lines }: RegionalNetwork, sections: PathSection[], distance: number): Lane[] {
+  return sections.flatMap((section) => {
+    const { line, i, colors, reversed } = section
+    const [a, b] = lines[line].nodes.slice(i, i + 2).map((node) => nodes[node].position)
+    const [start, end] = reversed ? [b, a] : [a, b]
+    const length = Math.hypot(end.x - start.x, end.y - start.y) || 1 // Two stations can have the same coordinates.
+    const across = { x: -(end.y - start.y) / length, y: (end.x - start.x) / length }
+    return colors.map((color, lane) => {
+      const offset = (lane - (colors.length - 1) / 2) * distance
+      const move = ({ x, y }: Point) => ({ x: x + across.x * offset, y: y + across.y * offset })
+      return { section, color, start: move(start), end: move(end) }
+    })
   })
 }

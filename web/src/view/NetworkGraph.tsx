@@ -4,7 +4,7 @@ import type { RegionalNetwork } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import type { Highlight } from '../network/highlight.ts'
-import { layOutSegments, type Piece } from '../network/layout.ts'
+import { type Lane, layOutLanes, layOutSegments, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import { addHub, selectedHubs, zoom } from '../state.ts'
 import { type Hovered, showTooltip, Tooltip } from './Tooltip.tsx'
@@ -12,6 +12,9 @@ import { useZoom } from './useZoom.ts'
 
 /** Around the outermost stations, in pixels. */
 const MARGIN = 24
+
+/** Between the middles of route spans drawn side by side, in pixels. */
+const LANE_DISTANCE = 4
 
 /** Of the buttons. */
 const ZOOM_FACTOR = 1.5
@@ -82,17 +85,14 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const lines = useMemo(
     () => (
       <>
-        <Pieces class="line" pieces={layOutSegments(network, shown.ranges)} hovered={hovered} />
-        {highlight && (
-          <>
-            <Pieces class="coverage" pieces={layOutSegments(network, highlight.coverage)} hovered={hovered} />
-            <Pieces class="path" pieces={layOutSegments(network, highlight.paths)} hovered={hovered} />
-          </>
-        )}
+        <Pieces pieces={layOutSegments(network, shown.ranges)} hovered={hovered} />
+        {highlight && <Coverage pieces={layOutSegments(network, highlight.coverage)} />}
       </>
     ),
     [network, shown, highlight, hovered],
   )
+  // Their distance is fixed on the screen, so these few do change when zooming.
+  const lanes = highlight ? layOutLanes(network, highlight.paths, LANE_DISTANCE / transform.scale) : []
   return (
     <>
       {/* Not a title element, which the browser would show as a second tooltip. */}
@@ -109,7 +109,10 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
           hovered.value = null // Something else is under the mouse now.
         }}
       >
-        <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>{lines}</g>
+        <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
+          {lines}
+          <Lanes lanes={lanes} />
+        </g>
         {/* Below all visible circles, so that they don't cover those of other stations. */}
         {stations
           .filter(({ station: { kind } }) => kind === 'junction' || kind === 'terminal')
@@ -157,25 +160,59 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
 }
 
 interface PiecesProps {
-  /** Of the visible lines. */
-  class: string
   pieces: Piece[]
   hovered: Signal<Hovered | null>
 }
 
-function Pieces({ class: className, pieces, hovered }: PiecesProps) {
+function Pieces({ pieces, hovered }: PiecesProps) {
   return (
     <g>
       {pieces.map(({ sections, start, end }) => {
         const ends = { x1: start.x, y1: start.y, x2: end.x, y2: end.y }
         return (
           <g key={`${sections.line}-${sections.from}`}>
-            <line class={className} {...ends} />
+            <line class="line" {...ends} />
             {/* biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information. */}
             <line class="hover-target" {...ends} onMouseMove={showTooltip(hovered, { sections })} />
           </g>
         )
       })}
+    </g>
+  )
+}
+
+/** Drawn over the lines, but the mouse reaches the targets of the lines through it. */
+function Coverage({ pieces }: { pieces: Piece[] }) {
+  return (
+    <g>
+      {pieces.map(({ sections, start, end }) => (
+        <line
+          key={`${sections.line}-${sections.from}`}
+          class="coverage color-0"
+          x1={start.x}
+          y1={start.y}
+          x2={end.x}
+          y2={end.y}
+        />
+      ))}
+    </g>
+  )
+}
+
+/** The paths of the colored route spans. Like the coverage, it lets the mouse through. */
+function Lanes({ lanes }: { lanes: Lane[] }) {
+  return (
+    <g>
+      {lanes.map(({ section: { line, i, colors }, color, start, end }) => (
+        <line
+          key={`${line}-${i}-${color}`}
+          class={`path color-${color}${colors.length > 1 ? ' shared' : ''}`}
+          x1={start.x}
+          y1={start.y}
+          x2={end.x}
+          y2={end.y}
+        />
+      ))}
     </g>
   )
 }

@@ -33,9 +33,13 @@ Main area:
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its main
   route spans. The names have the suffixes of variants (see [../spec.md](../spec.md), "Timetable terms"), as on the hub
-  stations page of the pipeline. Clicking one highlights it, until it is clicked again, and dims
-  the rest: the paths of its main route spans bold, the rest of its regular coverage thin. The main route spans are drawn
-  over the regular coverage, which may miss a primary route span that isn't regular.
+  stations page of the pipeline. Clicking one highlights it, until it is clicked again, and dims the rest.
+  - The first main route spans, up to `MAX_COLORED_SPANS`, each have a color of their own: their paths are drawn bold in it,
+    and the list marks their end stations with it. The primary route span comes first, the others follow by trip days.
+  - Where several of them share a line section, they are drawn side by side and less bold, in the same order along the
+    whole route.
+  - The paths of the other main route spans and the rest of the regular coverage are drawn thin, in the first color.
+
   For validation, a tooltip shows the agency of the route.
 
 Behavior:

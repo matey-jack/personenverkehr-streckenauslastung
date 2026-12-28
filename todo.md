@@ -9,17 +9,7 @@ stays here as a whole and is not cut into a pipeline part and a frontend part.
 Maybe create a visual glossary of all the terms, maybe as a simple Mermaid flowchart. But only after cleaning the doc.
 Make sure to include all terms, even those defined outside the "definitions" section.
 
-## 1. Route highlighting with different colors for each span
-
-to decide: which color to use for the "remaining regular coverage" of the route? Maybe simply the one from the first 
-span? Or use black and the same line thinkness as the others? Let's go with the first, first!
-
-Each route span of the selected route should be shown in a different color. Where several share a line section, they 
-should show side-by side with reduced line thickness. 
-
-To keep it uncluttered, we might cap this at showing only 3 route spans? how many of the shown ones does that exclude?
-
-## 2. Route details in the network graph frontend
+## 1. Route details in the network graph frontend
 
 When a route span is selected, list all the route spans of that route with some details below the graph. The details 
 should be the same as on the hub station page's route lists: min/median/max of the number of stops, running time 

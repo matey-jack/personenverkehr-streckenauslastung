@@ -17,7 +17,7 @@ import {
   WESTERN,
   withDistance,
 } from '../testing/smallNetwork.ts'
-import { highlightRoute } from './highlight.ts'
+import { highlightRoute, MAX_COLORED_SPANS, type PathSection } from './highlight.ts'
 import { selectNetwork } from './select.ts'
 
 const RB2_NORTH = 1
@@ -29,14 +29,29 @@ const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
 const highlight = (route: number, hub: number, on = network) =>
   highlightRoute(on, route, selectNetwork(on, [hub]).ranges)
 
-const pathsOfRb2 = [
-  { line: VIA_DORF, from: 0, to: 2 },
-  { line: EASTERN, from: 0, to: 1 },
-  { line: WESTERN, from: 0, to: 1 },
+/** The network with these paths as the only route spans, all of RB2a. */
+const withPaths = (...path: number[][]) =>
+  decode(networkFile, {
+    ...servicesFile,
+    mainRouteSpans: {
+      route: path.map(() => RB2_NORTH),
+      tripDays: path.map(() => 100),
+      stops: path.map(() => [HUBSTADT]),
+      path,
+    },
+  })
+
+// The second route span runs only from Dorf to Kreuz.
+const pathsOfRb2: PathSection[] = [
+  { line: VIA_DORF, i: 0, colors: [0], reversed: false },
+  { line: VIA_DORF, i: 1, colors: [0, 1], reversed: false },
+  { line: EASTERN, i: 0, colors: [0], reversed: true },
+  { line: WESTERN, i: 0, colors: [0], reversed: false },
 ]
 
 test('separates the paths of the route spans from the rest of the coverage', () => {
   expect(highlight(RB2_NORTH, HUBSTADT, compact)).toEqual({
+    coloredSpans: [1, 2],
     paths: pathsOfRb2,
     coverage: [{ line: EASTERN, from: 1, to: 2 }],
     stations: new Set([GABEL, DORF, KREUZ, FELD, HUBSTADT, OST]),
@@ -56,7 +71,7 @@ test('everything of a shown route is in the shown network, so all of it is highl
       const { paths, coverage } = highlightRoute(compact, route, ranges)
       const spans = compact.routeSpans.filter((span) => span.route === route)
       const all = [...compact.routes[route].coverage, ...spans.flatMap(({ path }) => path ?? [])]
-      const highlighted = new Set(sectionsOf([...paths, ...coverage]))
+      const highlighted = new Set([...paths.map(({ line, i }) => `${line}/${i}`), ...sectionsOf(coverage)])
       expect(highlighted).toEqual(new Set(sectionsOf(all)))
       expect([...highlighted].filter((section) => !shown.has(section))).toEqual([])
     }
@@ -68,10 +83,35 @@ test('is cut where the shown network is', () => {
 })
 
 test('includes the paths of route spans that are not connected to the hub station', () => {
-  const routeSpans = network.routeSpans.with(3, { ...network.routeSpans[3], route: RB2_NORTH })
-  // This route span does not stop at Hubstadt; without RE1, nothing else would show its line.
-  const without = { ...network, routeSpans: routeSpans.with(0, { ...routeSpans[0], stops: [OST, WEST] }) }
-  expect(highlight(RB2_NORTH, HUBSTADT, without).paths).toContainEqual({ line: DIRECT, from: 0, to: 1 })
+  // The second route span stops only at Gabel.
+  const on = withPaths([WESTERN, 0, 1], [DIRECT, 0, 1])
+  const spans = on.routeSpans.with(1, { ...on.routeSpans[1], stops: [GABEL] })
+  expect(highlight(RB2_NORTH, HUBSTADT, { ...on, routeSpans: spans }).paths).toContainEqual({
+    line: DIRECT,
+    i: 0,
+    colors: [1],
+    reversed: false,
+  })
+})
+
+test('only the first route spans have a color, the paths of the others are drawn like the coverage', () => {
+  const western = Array.from({ length: MAX_COLORED_SPANS }, () => [WESTERN, 0, 1])
+  const { coloredSpans, paths, coverage } = highlight(RB2_NORTH, HUBSTADT, withPaths(...western, [DIRECT, 0, 1]))
+  const colors = [...western.keys()]
+  expect(coloredSpans).toEqual(colors)
+  expect(paths).toEqual([{ line: WESTERN, i: 0, colors, reversed: false }])
+  expect(coverage).toContainEqual({ line: DIRECT, from: 0, to: 1 })
+})
+
+test('has the same direction where route spans overlap, even if their paths run in opposite directions', () => {
+  // From Gabel to Hubstadt, and from Hubstadt to Feld.
+  const on = withPaths([VIA_DORF, 0, 2, WESTERN, 0, 1], [WESTERN, 1, 0, VIA_DORF, 2, 0, EASTERN, 0, 1])
+  expect(highlight(RB2_NORTH, HUBSTADT, on).paths).toEqual([
+    { line: VIA_DORF, i: 0, colors: [0, 1], reversed: false },
+    { line: VIA_DORF, i: 1, colors: [0, 1], reversed: false },
+    { line: EASTERN, i: 0, colors: [1], reversed: true },
+    { line: WESTERN, i: 0, colors: [0, 1], reversed: false },
+  ])
 })
 
 test('a route without regular coverage has only the paths of its route spans', () => {
@@ -84,6 +124,7 @@ test('a route without regular coverage has only the paths of its route spans', (
 
 test('a route whose route span has no path has only its coverage', () => {
   expect(highlight(S3, HUBSTADT)).toEqual({
+    coloredSpans: [],
     paths: [],
     coverage: [{ line: WESTERN, from: 0, to: 1 }],
     stations: new Set([KREUZ, HUBSTADT]),

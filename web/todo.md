@@ -21,6 +21,7 @@ The steps from the data to the drawing are pure functions, tested without a brow
    nodes (junctions, terminals and hub stations) and the path ends.
 4. **Lay out**: from that to pieces of line, one per section, each with its geometry.
 5. **Draw**: each piece once, however many main route spans use it, with a wide invisible stroke on top as the hover target.
+   Only the main route spans of the highlighted route are drawn over it, side by side.
    Only the lines are scaled by an SVG transform (`vector-effect: non-scaling-stroke`). Nodes and labels are placed in
    pixels, so that they keep their size and overlaps can be computed.
 

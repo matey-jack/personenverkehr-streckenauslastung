@@ -1,7 +1,11 @@
 :root {
   --accent: #1f5fbf;
   --accent-light: #dbe8fa;
-  --highlight: #c2410c;
+  /* Of the route spans of the highlighted route. Checked to be distinct from each other and from the accent color, also
+     with color blindness. */
+  --span-0: #d9480f;
+  --span-1: #0f9d8a;
+  --span-2: #86198f;
   --border: #8a8a8a;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
@@ -151,7 +155,7 @@ button {
 
 .route-button {
   width: 100%;
-  padding: 0.125rem 0.5rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.75rem;
   border: none;
   border-radius: 0.25rem;
   background: none;
@@ -168,13 +172,31 @@ button {
   outline-offset: -2px;
 }
 
+/* Light, so that the colors of the route spans stand out. */
 .route-button[aria-pressed="true"] {
-  background: var(--highlight);
-  color: #fff;
+  background: #eee;
+  box-shadow: inset 0 0 0 2px #555;
 }
 
+/* The bar with the color is in the padding of the button, so that the text stays in place. */
 .route-list small {
   display: block;
+  margin-left: -0.5rem;
+  border-left: 0.25rem solid var(--span-color, transparent);
+  padding-left: 0.25rem;
+}
+
+/* The number of these is MAX_COLORED_SPANS. */
+.color-0 {
+  --span-color: var(--span-0);
+}
+
+.color-1 {
+  --span-color: var(--span-1);
+}
+
+.color-2 {
+  --span-color: var(--span-2);
 }
 
 /* Graph */
@@ -269,13 +291,22 @@ button {
   fill: #ccd8ea;
 }
 
+.path,
+.coverage {
+  stroke: var(--span-color);
+  pointer-events: none;
+}
+
 .path {
-  stroke: var(--highlight);
   stroke-width: 5;
 }
 
+/* Side by side with other route spans. */
+.path.shared {
+  stroke-width: 3;
+}
+
 .coverage {
-  stroke: var(--highlight);
   stroke-width: 2;
 }
 
