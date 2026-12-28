@@ -9,13 +9,6 @@ stays here as a whole and is not cut into a pipeline part and a frontend part.
 Maybe create a visual glossary of all the terms, maybe as a simple Mermaid flowchart. But only after cleaning the doc.
 Make sure to include all terms, even those defined outside the "definitions" section.
 
-## 1. Route details in the network graph frontend
-
-When a route span is selected, list all the route spans of that route with some details below the graph. The details 
-should be the same as on the hub station page's route lists: min/median/max of the number of stops, running time 
-between the route span's ends, agency, etc.
-
-
 # Later iterations
 
 - [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
@@ -32,4 +25,13 @@ between the route span's ends, agency, etc.
 If routes of such a group have their trips stopping considerably more often, use RB for those route and RE for the others.
 (In most cases the group has just two members, so the split into RE/RB prefixes can replace the a/b suffix.)
 
-Those cases should be logged to a file together with a summarized rationale (depending on how "considerably more often" is formalized). 
+Those cases should be logged to a file together with a summarized rationale (depending on how "considerably more often" is formalized).
+
+## route details in the network graph frontend
+
+postponed because it needs an update of the pipeline to web data structure.
+
+When a route span is selected, list all the route spans of that route with some details below the graph. The details
+should be the same as on the hub station page's route lists: min/median/max of the number of stops, running time
+between the route span's ends, agency, etc.
+

@@ -106,6 +106,15 @@ In order to visualize routes and use them as part of timetables, we group their 
   weekday in at least 5 of the 7 weeks, counting both directions together. For long-distance routes,
   4 trips are enough (provisional).
 
+The number of routes by how many main route spans they have (all rail routes, from
+[route_spans.csv](pipeline/data/reports/route_spans.csv) of 2026-12-28):
+
+| Main route spans | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Total |
+|---|---|---|---|---|---|---|---|---|
+| Long-distance routes | 109 | 21 | 5 | 3 | 0 | 0 | 0 | 138 |
+| Other routes | 662 | 215 | 68 | 30 | 11 | 4 | 1 | 991 |
+| All routes | 771 | 236 | 73 | 33 | 11 | 4 | 1 | 1129 |
+
 The intermediate stops of the trips of a route span as well as their travel times might be different, so the route span
 only carries statistics on them: min, median, and max for each, counted in trip days.
 
