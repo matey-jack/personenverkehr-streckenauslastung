@@ -50,11 +50,9 @@ internal class Distribution(counts: Map<Long, Long>) {
 
     /** The value that half of the trip days do not exceed. */
     val median: Long? = run {
-        var daysLeft = (counts.values.sum() + 1) / 2
-        values.firstOrNull { value ->
-            daysLeft -= counts.getValue(value)
-            daysLeft <= 0
-        }
+        val half = (counts.values.sum() + 1) / 2
+        val daysUpTo = values.runningFold(0L) { days, value -> days + counts.getValue(value) }.drop(1)
+        values.getOrNull(daysUpTo.indexOfFirst { it >= half })
     }
 }
 
