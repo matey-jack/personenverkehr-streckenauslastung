@@ -25,7 +25,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * A station as in [createTripGroupTable]. [longDistanceRoutes] and [regionalRoutes] are the routes with a trip
+ * A station as in [createRailTables]. [longDistanceRoutes] and [regionalRoutes] are the routes with a trip
  * stopping here; every route that is not a long-distance one counts as regional. [longDistanceTripDays] counts
  * the long-distance trips stopping here, each once per day it runs.
  */
@@ -50,7 +50,7 @@ internal fun loadRailStations(railDir: Path): List<RailStation> {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
     val calls = ArrayList<Call>()
     openDuckDb().use { db ->
-        createTripGroupTable(db, railDir)
+        createRailTables(db, railDir)
         db.forEachRow("""
             WITH calls AS (SELECT DISTINCT station_id, trip_id FROM trip_stops)
             SELECT c.station_id, n.station_name, coalesce(r.short_name, '') AS short_name, r.route_type, r.agency_name,
@@ -59,7 +59,7 @@ internal fun loadRailStations(railDir: Path): List<RailStation> {
             JOIN ${p("trips")} t USING (trip_id)
             JOIN rail_routes r USING (route_id)
             JOIN service_days sd USING (service_id)
-            JOIN station_names n USING (station_id)
+            JOIN stations n USING (station_id)
             GROUP BY c.station_id, n.station_name, r.route_id, r.short_name, r.route_type, r.agency_name
             ORDER BY c.station_id, short_name, r.route_id
         """) { rs ->

@@ -205,14 +205,14 @@ internal class ServiceHubs(val node: List<Int>, val rank: List<Int>)
  * - A path or coverage is a flat list of runs along lines: `line, from, to, line, from, to, …`, with
  *   `from` and `to` the positions of nodes on the line; `from > to` runs against the direction in which
  *   the line is listed.
- * - [routes]: the GTFS route ID, short name (after the fixes of `TripGroups.kt`), route type and agency
+ * - [routes]: the GTFS route ID, short name (after the fixes of `Preprocessing.kt`), route type and agency
  *   name of each regional route, sorted by route type, short name,
  *   then ID. Its `coverage` is its regular coverage (see spec.md, "Timetable terms"): the
  *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
  *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
  *   regularly used sections.
  * - [mainRouteSpans]: the main route spans of these routes (see spec.md, "Timetable terms"), without those that
- *   `listedSpans` in `HubStations.kt` leaves out as duplicates, so a route can have none: the index of its
+ *   `listedSpans` in `Routes.kt` leaves out as duplicates, so a route can have none: the index of its
  *   route, its suffix (null if it is the only one), its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).
  * - [hubs]: the regional hub stations (see pipeline/spec.md) that are nodes, in hub order, with their rank.

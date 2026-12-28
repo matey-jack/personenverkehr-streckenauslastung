@@ -9,16 +9,21 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 
 ## Where to find what
 
-Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. Rules that several steps share:
+Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. It has only what is
+particular to its output. What several steps share is in files of its own:
 
-- `TripGroups.kt`: the data pre-processing (see [spec.md](spec.md), "Data pre-processing"): stations, names, the stops and days of each trip, and which routes are long-distance ones (`isLongDistance`). New steps load the data through its tables, not from the raw `routes` or `stop_times`.
-- `RouteSpans.kt`: what is regular (`regularTrips`), the main route spans, the primary one first, and the typical stop sequence.
-- `HubStations.kt`: rank and choice of the hub stations, also used for the regional ones, and which main route spans are shown (`listedSpans`).
-- `Network.kt`: the regional trips, the 10-date rule, the rule for consistent travel times (`HopChainRule`), line sections and lines. `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
+- `Preprocessing.kt`: the data pre-processing (see [spec.md](spec.md), "Data pre-processing"): stations, names, the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
+- `RouteTypes.kt`: which routes are long-distance ones, and which types and agencies the regional network has.
+- `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, the typical stop sequence, and which main route spans are shown (`listedSpans`).
+- `RegionalTrips.kt`: loads the trips of the regional network.
+- `Hubs.kt`: rank and choice of the hub stations, also used for the regional ones.
+- `ReportFormats.kt`: helpers for writing HTML and CSV reports.
+
+The `network` step is spread over several files: `Network.kt` has the 10-date rule, the rule for consistent travel times (`HopChainRule`), line sections and lines, `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
 
 Things to watch out for:
 
-- "Regional" means the route types and agencies of the regional network in `Network.kt`, but every route that is not a long-distance one in `LongDistanceStations.kt`.
+- "Regional" means the route types and agencies of the regional network in `RouteTypes.kt`, but every route that is not a long-distance one in `LongDistanceStations.kt`.
 - The files in `data/` are committed. After changing a rule, run the steps that depend on it again and commit their output with the change.
 
 ## Data exploration
@@ -26,7 +31,7 @@ Things to watch out for:
 Questions about the data are answered with Kotlin code in the repository, not with throwaway scripts, so that everyone sees the same result: a step in the `pipeline` task group that writes a report to `data/reports/` and prints a short summary. A report is a CSV file, or an HTML page for browsing: one self-contained file written with kotlinx.html, with its style and script in `src/main/resources`. Each step gets a row in the task table of [ReadMe.md](ReadMe.md) and a test against `mini_gtfs`.
 
 - On an HTML page with headings and tables, decide what has to stay visible while scrolling (page heading, navigation, section heading, table header) and make it stick to the top.
-- Tooltips on an HTML page are set with `tooltip` (in `HubStations.kt`) and shown by `tooltip.js`, not with `title`, which appears late and in small print.
+- Tooltips on an HTML page are set with `tooltip` (in `ReportFormats.kt`) and shown by `tooltip.js`, not with `title`, which appears late and in small print.
 - Concepts are refined by comparing variants ("how would the rate change if…"). Make variants cheap to compare, with summary lines or a `-P` option, instead of hard-wiring one.
 - Before validating a concept against the data, check what the data means by "the same station" and "how often": both changed the resulting route spans more than the definition itself did.
 - For a quick SQL query that is not worth keeping, use the DuckDB JDBC driver that Gradle has downloaded. DuckDB 2 only accepts the lambda syntax `lambda x: ...`, not `x -> ...`.

@@ -17,7 +17,7 @@ Fun fact: I really had to run this only one time. Thereafter, I worked from the 
 The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in [ReadMe.md](ReadMe.md), "Running". 
 Every step of the pipeline applies the following rules when loading it, so everything written for users (the HTML 
 reports and the data files of the frontend) agrees on stations, names and days. The rules are implemented once, in 
-`TripGroups.kt`, which also has the lists of fixes. The reasons for the fixes are in [gtfs_findings.md](gtfs_findings.md). 
+`Preprocessing.kt`, which also has the lists of fixes. The reasons for the fixes are in [gtfs_findings.md](gtfs_findings.md). 
 (Exception: `routeCounts` shows the route names as they are in the data.)
 
 - **Stations:** each stop is mapped to its station. That is its parent station or, if it has none, the stop itself, 
@@ -26,6 +26,7 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 - **Station names:** the name of a station is that of its own stop or, if the data has none, the alphabetically first 
   name of its parts. An "S " or "S+U " in front is removed, and "Hauptbahnhof" is shortened to "Hbf". A few names are
   replaced entirely (`stationNameFixes`).
+- **Station coordinates:** those of the station's own stop or, if the data has none, the mean of its parts.
 - **Stops:** several stops of a trip in a row at the same station are one stop, from the first arrival to the last
   departure.
 - **Route names:** a few short names are replaced (`routeNameFixes`).
@@ -34,7 +35,7 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 - **Long-distance routes** are told apart as defined in [../spec.md](../spec.md), "Timetable terms".
 
 Which main route spans are shown is also decided in one place, for the hub stations page and the frontend alike 
-(`listedSpans` in `HubStations.kt`): of those with the same route short name, route type and ends, only the one with the 
+(`listedSpans` in `Routes.kt`): of those with the same route short name, route type and ends, only the one with the 
 most trip days. The data often has the same trains in several routes. In the data of the frontend, a route left out this
 way keeps its regular coverage.
 
@@ -64,7 +65,7 @@ Pragmatic definitions:
  - Regional routes are route_type 106 and 109, except the S-Bahn Berlin and Hamburg, because those have so many stops 
    they crowd out the graph. (Also they mostly have their own tracks, thus don't interfere with other rail services.) 
  - Some long-distance trains and one museum railway's specials also have a regional route type. They are left out by a
-   list of agencies, `agenciesNotRegional` in `Network.kt`, which includes all `longDistanceAgencies`. As a safeguard for a new timetable, the `network` step fails
+   list of agencies, `agenciesNotRegional` in `RouteTypes.kt`, which includes all `longDistanceAgencies`. As a safeguard for a new timetable, the `network` step fails
    without writing anything if any other regional trip is longer than `MAX_REGIONAL_TRIP_KM`, summing up the distances
    between its stops as the crow flies.
  - The trains of Ceske Drahy are left out as well (`foreignAgencies`), to focus on the German part of the network. Trains

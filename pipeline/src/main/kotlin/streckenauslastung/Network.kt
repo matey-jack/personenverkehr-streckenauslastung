@@ -10,58 +10,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
 import java.util.Locale
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.system.exitProcess
-
-/** The route types of the regional network (see pipeline/spec.md, "Derivation from regional train data only"). */
-internal val regionalRouteTypes = listOf(106, 109)
-
-/**
- * The agencies whose trips are left out of the regional network (see pipeline/spec.md, "Derivation from
- * regional train data only").
- */
-internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
-
-/**
- * The agencies whose trains have a regional route type, but are no regional trains (see pipeline/spec.md,
- * "Derivation from regional train data only"): the [longDistanceAgencies] and others. The `specialRoutes` step helps
- * to keep these lists up to date.
- */
-internal val agenciesNotRegional = longDistanceAgencies + setOf(
-    "Nebenbahn Gaildorf-Untergröningen", // steam specials, one of them Schorndorf – Erfurt
-)
-
-/** The foreign agencies whose regional trains are left out, to focus on the German part of the network. */
-internal val foreignAgencies = setOf("Ceske Drahy")
-
-/** All agencies left out of the regional network. */
-internal val excludedAgencies = agenciesOnOwnTracks + agenciesNotRegional + foreignAgencies
-
-/** A regional trip longer than this is taken for a long-distance train that is missing in [agenciesNotRegional]. */
-internal const val MAX_REGIONAL_TRIP_KM = 450
-
-/** The seconds at which one trip arrives at and departs from each of its stops, and its days. */
-internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, val days: Long) {
-    /** The seconds from leaving stop [from] to reaching stop [to], both given by index, in either order. */
-    fun secs(from: Int, to: Int) = arrivals[maxOf(from, to)] - departures[minOf(from, to)]
-}
-
-/**
- * A trip of a regional route as loaded: its [stations], [times], whether its service has a weekly
- * pattern, and the [dates] on which it runs.
- */
-internal class LoadedTrip(
-    val routeId: String,
-    val stations: List<String>,
-    val times: TimedTrip,
-    val weekly: Boolean,
-    val dates: List<LocalDate>,
-)
 
 /**
  * The trips of the route [routeId] that stop at the same [stations] in the same order, with their number
@@ -349,120 +299,6 @@ private fun lineWarnings(lines: List<NetLine>): List<NetworkWarning> {
     return warnings
 }
 
-/** The name and coordinates of a station; the coordinates are null if the data has none. */
-internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
-
-/** The regional trips, routes and the stations of the rail data, and the number of [untimed] trips left out. */
-internal class RegionalInput(
-    val trips: List<LoadedTrip>,
-    val routes: Map<String, RouteInfo>,
-    val stations: Map<String, StationInfo>,
-    val untimed: Int,
-)
-
-/**
- * Loads the trips of the regional routes that run on at least one day (see pipeline/spec.md,
- * "Derivation from regional train data only"), with their stops mapped to stations as for the hub stations.
- * Trips without an arrival or departure time at some stop are left out, and so are those of the agencies [without].
- */
-internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAgencies): RegionalInput {
-    fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
-
-    fun secsList(array: java.sql.Array): List<Long>? =
-        (array.array as Array<*>).map { (it as Number?)?.toLong() ?: return null }
-
-    val trips = ArrayList<LoadedTrip>()
-    var untimed = 0
-    val stations = HashMap<String, StationInfo>()
-    val routes = HashMap<String, RouteInfo>()
-    val excluded = without.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
-    openDuckDb().use { db ->
-        createTripGroupTable(db, railDir)
-        db.forEachRow("""
-            WITH weekly AS (
-                SELECT service_id FROM ${p("calendar")}
-                WHERE '1' IN (monday::VARCHAR, tuesday::VARCHAR, wednesday::VARCHAR, thursday::VARCHAR,
-                              friday::VARCHAR, saturday::VARCHAR, sunday::VARCHAR)
-            ), stops AS (
-                SELECT trip_id,
-                       list(station_id ORDER BY pos) AS stations,
-                       list(arrival_secs ORDER BY pos) AS arrivals,
-                       list(departure_secs ORDER BY pos) AS departures
-                FROM trip_stops GROUP BY trip_id
-            )
-            SELECT t.route_id, s.stations, s.arrivals, s.departures, sd.num_days,
-                   w.service_id IS NOT NULL AS weekly, sd.dates
-            FROM ${p("trips")} t
-            JOIN stops s USING (trip_id)
-            JOIN service_days sd USING (service_id)
-            JOIN rail_routes r USING (route_id)
-            LEFT JOIN weekly w USING (service_id)
-            WHERE r.route_type IN (${regionalRouteTypes.joinToString()})
-              AND (coalesce(r.agency_name, '') IN ($excluded)) IS NOT TRUE
-            ORDER BY t.route_id, t.trip_id
-        """) { rs ->
-            val arrivals = secsList(rs.getArray(3))
-            val departures = secsList(rs.getArray(4))
-            if (arrivals == null || departures == null) {
-                untimed++
-                return@forEachRow
-            }
-            trips += LoadedTrip(
-                rs.getString(1),
-                (rs.getArray(2).array as Array<*>).map { it.toString() },
-                TimedTrip(arrivals, departures, rs.getLong(5)),
-                rs.getBoolean(6),
-                rs.getDates(7),
-            )
-        }
-        db.forEachRow("SELECT route_id, short_name, route_type, agency_name FROM rail_routes") { rs ->
-            routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", rs.getInt(3), rs.getString(4))
-        }
-        // The coordinates of a station are those of its own stop or, if the data has none, the mean of its parts.
-        db.forEachRow("""
-            SELECT so.station_id, coalesce(any_value(n.station_name), so.station_id),
-                   coalesce(avg(TRY_CAST(s.stop_lat AS DOUBLE)) FILTER (s.stop_id = so.station_id), avg(TRY_CAST(s.stop_lat AS DOUBLE))),
-                   coalesce(avg(TRY_CAST(s.stop_lon AS DOUBLE)) FILTER (s.stop_id = so.station_id), avg(TRY_CAST(s.stop_lon AS DOUBLE)))
-            FROM station_of so
-            JOIN ${p("stops")} s USING (stop_id)
-            LEFT JOIN station_names n ON n.station_id = so.station_id
-            GROUP BY so.station_id
-        """) { rs ->
-            fun double(column: Int) = rs.getDouble(column).takeUnless { rs.wasNull() }
-            stations[rs.getString(1)] = StationInfo(rs.getString(2), double(3), double(4))
-        }
-    }
-    val regional = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed)
-}
-
-/** The distance between two stations as the crow flies, in kilometres; 0 if one of them has no coordinates. */
-private fun km(a: StationInfo?, b: StationInfo?): Double {
-    val (latA, lonA) = (a?.lat ?: return 0.0) to (a.lon ?: return 0.0)
-    val (latB, lonB) = (b?.lat ?: return 0.0) to (b.lon ?: return 0.0)
-
-    fun haversine(degrees: Double) = sin(Math.toRadians(degrees) / 2).pow(2)
-    val cosines = cos(Math.toRadians(latA)) * cos(Math.toRadians(latB))
-    return 2 * 6371 * asin(sqrt(haversine(latB - latA) + cosines * haversine(lonB - lonA)))
-}
-
-/** The length of a trip stopping at [stations]: the sum of the distances between its stops as the crow flies. */
-internal fun tripKm(stations: List<String>, infos: Map<String, StationInfo>): Double =
-    stations.map { infos[it] }.filter { it?.lat != null && it.lon != null }.zipWithNext(::km).sum()
-
-/** An error message for each stop pattern of [input] whose trips are longer than [maxKm], the longest first. */
-internal fun overlongTrips(input: RegionalInput, maxKm: Int): List<String> =
-    input.trips.groupBy { it.routeId to it.stations }
-        .map { (key, trips) -> Triple(key, trips.size, tripKm(key.second, input.stations)) }
-        .filter { (_, _, km) -> km > maxKm }
-        .sortedByDescending { (_, _, km) -> km }
-        .map { (key, trips, km) ->
-            val (routeId, stations) = key
-            val route = input.routes.getValue(routeId)
-            val ends = listOf(stations.first(), stations.last()).joinToString(" – ") { input.stations[it]?.name ?: it }
-            "${route.shortName} of ${route.agency} (route $routeId), $ends: ${km.roundToInt()} km, $trips trips"
-        }
-
 /** The parameters the network is derived with. */
 @Serializable
 internal class NetworkSource(
@@ -501,7 +337,7 @@ internal class NetworkLines(
  * - [source]: the GTFS data set as described by `data/rail/metadata.json5` (null without that file) and
  *   the parameters the network is derived with (see the `network` step in pipeline/ReadMe.md).
  * - Tables are objects of columns of equal length; other tables refer to a row by its index.
- * - [nodes]: the GTFS station ID (after the joins of `stationParts` in `TripGroups.kt`), name,
+ * - [nodes]: the GTFS station ID (after the joins of `stationParts` in `Preprocessing.kt`), name,
  *   latitude and longitude in units of 10⁻⁵ degrees (null where the data has none) and whether the
  *   node is a station. Nodes are sorted by name, then ID. Whether a node is a junction, terminal or
  *   stopping station follows from the number of line sections it connects to.
@@ -547,10 +383,6 @@ internal fun networkFile(network: Network, stations: Map<String, StationInfo>, s
     return NetworkFile(NETWORK_FORMAT, NETWORK_VERSION, source, nodes, lines)
 }
 
-/** Quotes a CSV field if it needs it. */
-private fun csv(field: String) =
-    if (field.any { it == ',' || it == '"' || it == '\n' }) "\"" + field.replace("\"", "\"\"") + "\"" else field
-
 /**
  * The warnings report: one row per warning with its kind, the names and IDs of the stations it is
  * about, and for each sequence of stations involved the median travel times and trip days of its parts.
@@ -571,7 +403,7 @@ internal fun warningsCsv(warnings: List<NetworkWarning>, name: (String) -> Strin
             warning.stations.joinToString(" "),
             involved,
         )
-        appendLine(fields.joinToString(",", transform = ::csv))
+        appendLine(fields.joinToString(",", transform = ::csvField))
     }
 }
 
@@ -609,7 +441,7 @@ fun network(
     val overlong = overlongTrips(input, maxTripKm)
     if (overlong.isNotEmpty()) {
         for (trips in overlong) System.err.println("ERROR: regional trips longer than $maxTripKm km: $trips")
-        System.err.println("Nothing written. Add long-distance trains to agenciesNotRegional in Network.kt.")
+        System.err.println("Nothing written. Add long-distance trains to agenciesNotRegional in RouteTypes.kt.")
         return false
     }
     for (f in listOf(outFile, servicesFile, warningsFile)) {
