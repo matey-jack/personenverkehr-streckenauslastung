@@ -141,40 +141,46 @@ information of a main route span.)
 
 # Building the network graph from the timetable data
 
-see [pipeline/spec.md](pipeline/spec.md). Some basic concepts are repeated here. 
+see [pipeline/spec.md](pipeline/spec.md) (which needs updating with the upcoming implementation changes already 
+described here.)
 
-An "ambiguous hop" in a trip is one that could define a separate line section or simply skip stops while running 
-on a sequence of line sections defined by other trips, because its travel time doesn't clearly differ from the trips 
-with intermediate stops. If the travel time clearly differs, a heuristic will add the direct line section 
-automatically. (This could still be overwritten, see data-format-for-hop-disambiguation.md.)
-If an ambiguous hop is erroneously added to the network graph as a line section, we call it a "ghost section".
-If the ambiguous hop is an actual line section, we call that a "parallel line section". 
+Network building has two parts:
+ 1. deriving the lines and junctions in the network. This especially tricky when there could be parallel paths between 
+    two junctions.
+ 2. pathing the trips onto the lines. This is trivial for trips that stop everywhere, but those who don't need to be 
+    assigned to one of several parallel paths where the first step has created such. 
 
-## Fine-tuning with added information
+Our initial (prototypical) implementation had mixed both aspects: whenever a direct line section was added for a hop,
+this was automatically used by all trips having this hop. The new version will separate both decisions: 
+ - the line section will be added if at least one eligible trip group (see pipeline/spec.md) needs it, either by 
+   heuristic decision on the travel time or because of a manual hop disambiguation entry (see below). 
+ - then every trip group decides via a separate evaluation of the heuristic (or separate manual input file, see below) 
+   whether it will use the direct line section.
 
-For regional trains, the work is mostly filtering the hops down to line sections. Most of this is automatic, but we 
-might need to add some data files to manually resolve edge cases. 
+Where we previously used the term "ambiguous hop" for one that was possibly missing a line section, we now use 
+different terms:
+ - "ambiguous line section" when a hop's travel time doesn't clearly suggest if it goes via a direct line section or an 
+   existing line with intermediate stops.
+ - "ambiguous pathing" when a hop has several paths in the network that fit its travel time. (One of them could be a 
+   direct line section.)
 
-For long-distance trains, we will have more parallel line sections, that is an actual line segment A to B which 
-exists in the network graph in addition to another line A to B with intermediate stops. (In the regional network this 
-is rare, mostly happening when regional trains use high-speed routes.) Anyway, this won't be new for long-distance 
-trains, but what is new are two other things:
- - the need to manually add junctions where lines meet without any station there (aka no trip ever stopping there). 
-   See todo.md. Move this here, once implemented.
- - the need to manually specify a path for a trip that has a large hop whose travel time could fit several paths to the 
-   network graph. (Actually this will apply to a group of trips of a route that make the same hop). We have not yet 
-   specified the data format for this. As above, the network-generation algorithm should output a template of this to 
-   fill out. TODO: we need a new term for a hop that is ambigous, because it can resolve to several paths along 
-   existing line sections that would all roughly accomodate its travel time. (And we should base the travel-time 
-   comparison on trains of the same type, at least sub-urban vs regional vs long-distance.)
+Pathing is very important for long-distance trains, because they can have huge hops with many eligible paths.
+For reginal trains, there is much less ambiguity, and we can work with the heuristic for pathing while already adding
+the manual input for deciding on adding the line section.
 
-### Data format for manually resolving ambiguous hops
+### Data format for manually resolving ambiguous line sections
 
-TODO: specify the data format for this and how the network-derivation algorithm could create a template file where only
-the decision "parallel line section or not" needs to be added. (Or maybe a third option "exclude the trips which use
-this, because they are weird".)
+see [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md)
+
+### Data format for pathing long hops (ambiguous pathing)
+
+see [feature-manual-pathing.md](feature-manual-pathing.md)
 
 ### Data format for manually added junctions
+
+This section describes an optimization to make the network graph more accurate that is not mentioned above. 
+It replaces the automatically derived line sections with more precise ones, which matters in the timetables when direct 
+hops partially run over existing lines.
 
 In the GTFS-derived data, lines always branch off at stations, which is an acceptable approximation for regional lines
 where the distance from the station to the actual physical junction is not large. On long-distance lines this causes
@@ -204,9 +210,6 @@ Data format:
 - list of hops that are to be replaced or re-routed via the new junctions. This data will also be accessed by the
   network-derivation algorithm, automatically taking the hint that this hop is to be routed via the declared subnetwork.
 - finally list of new sections with their length in km.
-
-### Data format for pathing very long hops
-
 
 # Notes on the Graphical Timetable
 

@@ -9,6 +9,14 @@ stays here as a whole and is not cut into a pipeline part and a frontend part.
 Maybe create a visual glossary of all the terms, maybe as a simple Mermaid flowchart. But only after cleaning the doc.
 Make sure to include all terms, even those defined outside the "definitions" section.
 
+## 1. Separate Network derivation from train pathing
+
+as described in the spec
+
+## 2. feature hop disambiguation
+
+see [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md)
+
 # Later iterations
 
 - [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
