@@ -56,14 +56,38 @@ Done when: the results are near these numbers, and the added and dropped route s
 RE5 Wesel – Koblenz and RB13 Augsburg – Augsburg-Hochzoll have to stay the primary ones, although none of their trips
 runs in 5 weeks on its own.
 
-### 3. Regular coverage
+### 3. The 10-date rule per hop
+
+The rule is in [pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only". The code still applies it
+to each stop pattern of a route.
+
+- `Network.kt`: collect the dates and weekly patterns of each hop over all trips. `stopPatterns` no longer leaves out
+  anything. `deriveNetwork` skips the hops left out by the rule, and ignores the hop chains that contain one of them.
+- `Services.kt`: all regional routes are written with their main route spans, without a rule of their own. A main route
+  span without a path is still listed, with `path` null.
+- Remove the warning `route-span-left-out`: it is about stop patterns, and `unconnectable` covers the case that matters.
+  The summary of the step counts the hops left out.
+- Tests: a hop that reaches 10 dates only with trips of two stop patterns or two routes; a hop chain that is ignored
+  because of one hop, so that the hop it would replace stays a line section.
+- Frontend: check how routes look whose only main route span has no path. They are listed, but nothing can be drawn.
+
+Expected, from a trial run: 6841 line sections instead of 6832 and 10 more stations. Added are Markt Schwaben – Erding (S2)
+and the Brohltalbahn; five hops with stops in between are no longer line sections, such as Offenbach (Main) Hbf – Hanau
+Hbf. The services have all 886 regional routes with trip times instead of 836. 16 main route spans have no path, 15 of
+them not regular.
+
+- Review four new line sections that may be diversions: Dormagen – Köln Süd, Langhagen – Plaaz, Hanau-Wolfgang –
+  Großkrotzenburg, and Frankfurt Flughafen Fernbahnhof – Stadion.
+
+Done when: the network differs from the old one only by these line sections, and the four are explained or left out.
+
+### 4. Regular coverage
 
 - `Services.kt`: for each route, collect the dates on which its trips use each line section, from the paths of its stop
   patterns. The section belongs to the regular coverage if these dates have the same weekday in at least `REGULAR_WEEKS`
   weeks. Use the same function as for the route spans.
-- The stop patterns left out by the 10-date rule count as well, as far as they have a path. First check how many regularly
-  used hops occur only in such stop patterns: their line sections are missing in the network, so the rule may have to
-  keep them.
+- Use the paths of all stop patterns, also of the hops left out by the 10-date rule. In the trial run for step 3, every
+  regularly used hop had a path; hops without one are not regularly used and are skipped.
 - Store the sections really used instead of one range per line: several runs per line if there is a gap. The frontend can
   read this already, but its tests should cover it.
 - A route without regularly used sections gets an empty coverage. Check that the frontend highlights it by the path of its

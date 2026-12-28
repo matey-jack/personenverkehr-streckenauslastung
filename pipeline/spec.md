@@ -43,10 +43,14 @@ Pragmatic definitions:
  - The trains of Ceske Drahy are left out as well (`foreignAgencies`), to focus on the German part of the network. Trains
    of German agencies are kept on their whole way, also abroad.
  - Stopping sequences that occur only in a single trip are to be included as valuable (usually off-hours) input data.
- - But trips that occur only on less than 10 (configurable) specific dates (instead of a weekly pattern) should be 
-   excluded to remove extreme cases and clutter. This is decided per stop pattern of a route: its trips are excluded
-   if none of them has a weekly pattern, and together they run on fewer than 10 dates. (Delfi publishes many regular
-   trips as lists of a few dates each; applied per trip, the rule would exclude 42% of the regional trips.)
+ - But a hop can only become a line section if at least one of the trips making it has a weekly pattern, or if these trips
+   together run on at least 10 (configurable) dates. This **10-date rule** removes extreme cases and clutter. It counts
+   the trips of all routes together, because Delfi publishes many regular trips as lists of a few dates each.
+ - The trips themselves stay complete. Only a hop chain that contains a hop left out by this rule is ignored: it would
+   replace a hop with line sections that don't exist in the network.
+ - The 10-date rule is deliberately weaker than the rule for regular coverage (see [../spec.md](../spec.md), "Timetable
+   terms"): a line that is closed for construction in most weeks of our data still exists. Requiring 5 of the 7 weeks
+   would remove about 180 line sections, most of them real.
  - The 10-date rule does not apply to route spans: they are computed from all trips of their route, as everywhere.
  - Trips without an arrival or departure time at some stop are left out, so every hop and hop chain has a travel time.
 
@@ -108,7 +112,7 @@ like Berlin's Ringbahn is neither: several junctions split it into plain lines.)
 The kinds of warnings are listed in `WarningKind` in `Network.kt`. What they usually mean:
 
 - **parallel-lines**: often duplicate station IDs, see [gtfs_findings.md](gtfs_findings.md).
-- **unconnectable**: expected only for main route spans, whose trips may be left out of the network by the 10-date rule.
+- **unconnectable**: expected only for main route spans, whose hops may be left out of the network by the 10-date rule.
 - **ambiguous**: the two best ways use different lines and match the hop about equally well (within `AMBIGUITY_SECS` or
   the fraction given by `AMBIGUITY_DIVISOR` in `Paths.kt`). The report lists the way taken first.
 - **reversal**: most come from non-stop hops that stayed line sections, which send the path back over a stop
@@ -188,9 +192,8 @@ Hub stations are ordered by rank, then by the number of routes stopping there, t
 given the direction from its end that comes first in this order to its other end, where a station that is no hub
 station comes after all hub stations.
 
-**Regional hub stations** are found by the same rules, but only from the main route spans of the routes in the regional
-network: the routes of its route types and agencies that keep at least one trip under its 10-date rule (see
-"Derivation from regional train data only").
+**Regional hub stations** are found by the same rules, but only from the main route spans of the regional
+routes (see "Derivation from regional train data only").
 
 An overview page lists the hub stations in this order.
 With each hub station we list the routes starting or ending there, and below those the routes merely stopping
