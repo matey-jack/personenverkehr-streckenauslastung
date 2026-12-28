@@ -4,6 +4,30 @@ Notes on how we work on the TypeScript code, in addition to the project-wide one
 [../ReadMe-development.md](../ReadMe-development.md). What the pages do is in [spec.md](spec.md), the open work in
 [todo.md](todo.md).
 
+## Design
+
+The steps from the data to the drawing are pure functions, tested without a browser. Only the last one is Preact:
+
+1. **Load and decode** (`src/data/`): fetch both files, check their format and version, and turn them into objects.
+   This also projects the coordinates to kilometres (`src/geo/`) and adds what the files leave out, like the number of
+   sections at each node.
+2. **Select** (`src/network/`): from the selected hub stations to what is shown of the network, and from the highlighted
+   route to what is highlighted of that.
+3. **Lay out** (`src/network/layout.ts`): from that to pieces of line with their geometry, still in kilometres.
+4. **Draw** (`src/view/`): each line section is drawn once, however many routes use it, with a wide invisible stroke on
+   top as the hover target. Only the highlighted route is drawn over it.
+
+Only the lines are scaled by an SVG transform. Stations are placed in pixels, so that they keep their size.
+
+The state shared by the views is in `src/state.ts`, as Preact Signals. It is kept minimal: whatever can be computed from
+other state is a `computed`.
+
+The tests don't use the `mini_gtfs` of the pipeline, because it has only one line and no hub station. Instead there are:
+
+- a small network written by hand (`src/testing/smallNetwork.ts`), which has the special cases;
+- checks on the two committed data files (`src/data/committedFiles.test.ts`). They also notice when the pipeline changes
+  the format without the frontend.
+
 ## Where the data formats are documented
 
 The frontend reads two files, both written by the `network` step of the pipeline and committed. Their formats are
