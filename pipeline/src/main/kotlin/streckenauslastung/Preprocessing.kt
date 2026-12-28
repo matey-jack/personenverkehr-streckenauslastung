@@ -48,9 +48,7 @@ private fun normalizedName(stopName: String) =
     """regexp_replace(regexp_replace(regexp_replace($stopName, '^S(\+U)? ', ''), 'Hauptbahnhof', 'Hbf', 'g'), ', Hbf', ' Hbf', 'g')"""
 
 /** The short name (after `routeNameFixes`), route type and agency name of a route. */
-internal class RouteInfo(val shortName: String, val type: Int, val agency: String?) {
-    val isLongDistance get() = isLongDistance(type, agency)
-}
+internal class RouteInfo(val shortName: String, val type: RouteType, val agency: String?)
 
 /**
  * The data pre-processing that all steps share (see pipeline/spec.md, "Data pre-processing"). Creates the tables

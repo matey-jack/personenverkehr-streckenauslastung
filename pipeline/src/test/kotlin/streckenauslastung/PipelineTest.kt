@@ -89,7 +89,7 @@ class PipelineTest {
         val route = Route(
             "R",
             "RE6a",
-            106,
+            RouteType(106),
             listOf(
                 group("AXC", 50, weeks(7, trips = 5), 1200L to 30L, 1500L to 20L),
                 group("CBA", 10, weeks(5, trips = 3), 1000L to 10L),
@@ -121,11 +121,12 @@ class PipelineTest {
         assertContains(page, "1 touching no hub station")
         assertContains(
             page,
-            "<td class=\"name\" data-tooltip=\"DB Regio\">RE1</td><td class=\"type\">Regional <small>106</small></td>" +
+            "<td class=\"name\">RE1</td><td class=\"type\">Regional <small>106</small></td>" +
                 "<td>Aheim Hbf</td><td>–</td><td>Cstadt</td>" +
                 "<td class=\"stops\" data-tooltip=\"Aheim Hbf\nBdorf\nCstadt\">" +
                 "<small>0 / 1 / 1 stops between</small></td>" +
-                "<td class=\"time\"><small>20 min</small></td>",
+                "<td class=\"time\"><small>20 min</small></td>" +
+                "<td class=\"agency\"><small>DB Regio</small></td>",
         )
     }
 
@@ -159,8 +160,8 @@ class PipelineTest {
             id,
             "Station $id",
             tripDays,
-            longDistance.map { RouteInfo(it, 101, "DB Fernverkehr") },
-            regional.map { RouteInfo(it, 106, if (it == "S1") "S-Bahn" else "DB Regio") },
+            longDistance.map { RouteInfo(it, RouteType(101), "DB Fernverkehr") },
+            regional.map { RouteInfo(it, RouteType(106), if (it == "S1") "S-Bahn" else "DB Regio") },
         )
         val stations = listOf(
             station("mixed", 50, listOf("ICE 1"), listOf("RE3", "RE3", "S1")),
@@ -213,7 +214,13 @@ class PipelineTest {
         assertEquals(
             listOf(true, true, false, true, false),
             listOf(101 to null, 103 to "SBB", 106 to "DB Regio", 106 to "WESTbahn", 106 to null)
-                .map { (type, agency) -> isLongDistance(type, agency) },
+                .map { (code, agency) -> routeType(code, agency).isLongDistance },
+        )
+        // The code stays the same, but the name tells them apart from the regional ones.
+        assertEquals(
+            listOf("Regional" to 106, "Other Long Distance" to 106, "High Speed" to 101),
+            listOf(106 to "DB Regio", 106 to "WESTbahn", 101 to "WESTbahn")
+                .map { (code, agency) -> routeType(code, agency).let { it.name to it.code } },
         )
         val rail = railWith(tmp, "agency", "DB Regio", "WESTbahn")
         val aheim = loadRailStations(rail).first()
@@ -224,7 +231,9 @@ class PipelineTest {
         val groups = listOf(group("AB", 100, weeks(7, trips = 20)), group("AC", 28, weeks(7, trips = 4)))
         assertEquals(
             listOf(1, 2),
-            listOf("DB Regio", "WESTbahn").map { Route("R", "RE1", 106, groups, emptyMap(), it).mainSpans.size },
+            listOf("DB Regio", "WESTbahn").map {
+                Route("R", "RE1", routeType(106, it), groups, emptyMap(), it).mainSpans.size
+            },
         )
     }
 
@@ -245,7 +254,9 @@ class PipelineTest {
 
     /** The ends of the main route spans of a route with [groups], the primary one first. */
     private fun mainEnds(vararg groups: TripGroup, type: Int = 106) =
-        Route("R", "RE1", type, groups.toList(), emptyMap()).mainSpans.map { it.firstStation + it.lastStation }
+        Route("R", "RE1", RouteType(type), groups.toList(), emptyMap()).mainSpans.map {
+            it.firstStation + it.lastStation
+        }
 
     @Test
     fun `regularTrips counts the trips on the same weekday in at least 5 weeks`() {
@@ -294,7 +305,7 @@ class PipelineTest {
 
     /** A route with the trip groups [groups], whose stations are named by their IDs. */
     private fun route(id: String, shortName: String, vararg groups: TripGroup) =
-        Route(id, shortName, 106, groups.toList(), emptyMap())
+        Route(id, shortName, RouteType(106), groups.toList(), emptyMap())
 
     @Test
     fun `listedRoutes lists the main route spans with their typical stop sequences`() {
@@ -340,22 +351,22 @@ class PipelineTest {
     @Test
     fun `hubOverview finds hubs, stopping routes and isolated routes`() {
         val names = "ABCDEFGHIJKLMNOPQR".map { it.toString() }.associateWith { "Station $it" }
-        val re1 = ListedRoute("r1", "RE1", 106, listOf("A", "B", "C"))
-        val re2 = ListedRoute("r2", "RE2", 106, listOf("D", "A"))
-        val ice = ListedRoute("r3", "ICE", 101, listOf("D", "A", "C"))
+        val re1 = ListedRoute("r1", "RE1", RouteType(106), listOf("A", "B", "C"))
+        val re2 = ListedRoute("r2", "RE2", RouteType(106), listOf("D", "A"))
+        val ice = ListedRoute("r3", "ICE", RouteType(101), listOf("D", "A", "C"))
         // Both route spans of S1 end at E, which makes E no hub. S1a ends at F, where RB9 stops,
         // which makes F a hub.
-        val s1a = ListedRoute("r4", "S1a", 109, listOf("E", "F"))
-        val s1b = ListedRoute("r4", "S1b", 109, listOf("E", "F", "G"))
-        val rb9 = ListedRoute("r5", "RB9", 106, listOf("I", "F", "J", "P"))
+        val s1a = ListedRoute("r4", "S1a", RouteType(109), listOf("E", "F"))
+        val s1b = ListedRoute("r4", "S1b", RouteType(109), listOf("E", "F", "G"))
+        val rb9 = ListedRoute("r5", "RB9", RouteType(106), listOf("I", "F", "J", "P"))
         // RB7 ends at B, where RE1 stops, which makes B a hub.
-        val rb7 = ListedRoute("r6", "RB7", 106, listOf("H", "B"))
+        val rb7 = ListedRoute("r6", "RB7", RouteType(106), listOf("H", "B"))
         // J has the same rank as F, so RB9 is still dangling there, which makes J a hub as well.
-        val rb5 = ListedRoute("r7", "RB5", 106, listOf("J", "D"))
+        val rb5 = ListedRoute("r7", "RB5", RouteType(106), listOf("J", "D"))
         // RB8 and RB6 only cross at M, where neither ends: a hub of rank 0.
-        val rb8 = ListedRoute("r8", "RB8", 106, listOf("K", "M", "L"))
-        val rb6 = ListedRoute("r9", "RB6", 106, listOf("N", "M", "O"))
-        val rb4 = ListedRoute("r10", "RB4", 106, listOf("Q", "R"))
+        val rb8 = ListedRoute("r8", "RB8", RouteType(106), listOf("K", "M", "L"))
+        val rb6 = ListedRoute("r9", "RB6", RouteType(106), listOf("N", "M", "O"))
+        val rb4 = ListedRoute("r10", "RB4", RouteType(106), listOf("Q", "R"))
         val overview = hubOverview(listOf(re1, re2, ice, s1a, s1b, rb9, rb7, rb5, rb8, rb6, rb4), names)
 
         assertEquals(listOf("D", "A", "C", "F", "B", "J", "M"), overview.hubs.map { it.stationId })
@@ -640,9 +651,9 @@ class PipelineTest {
         )
         val stations = "ABCDEH".map { it.toString() }.associateWith { StationInfo(it, 52.0, 13.0) }
         val routes = mapOf(
-            "r1" to RouteInfo("RB1", 106, "DB"),
-            "r2" to RouteInfo("RB2", 106, null),
-            "r3" to RouteInfo("RB3", 106, null),
+            "r1" to RouteInfo("RB1", RouteType(106), "DB"),
+            "r2" to RouteInfo("RB2", RouteType(106), null),
+            "r3" to RouteInfo("RB3", RouteType(106), null),
         )
         val input = RegionalInput(trips, routes, stations, 0)
         val patterns = stopPatterns(trips)
@@ -686,7 +697,7 @@ class PipelineTest {
             trip("s", "BCD", 22, 29),
         )
         val stations = "ABCD".map { it.toString() }.associateWith { StationInfo(it, 52.0, 13.0) }
-        val routes = listOf("r", "s").associateWith { RouteInfo(it, 106, null) }
+        val routes = listOf("r", "s").associateWith { RouteInfo(it, RouteType(106), null) }
         val network = deriveNetwork(stopPatterns(trips), hopsLeftOut(trips, 10), { it }, HopChainRule())
         assertEquals(listOf("ABCD"), network.lines.map { it.stations.joinToString("") })
         val input = RegionalInput(trips, routes, stations, 0)

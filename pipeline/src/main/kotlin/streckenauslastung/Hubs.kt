@@ -9,7 +9,7 @@ package streckenauslastung
 internal data class ListedRoute(
     val routeId: String,
     val shortName: String,
-    val type: Int,
+    val type: RouteType,
     val stationIds: List<String>,
     val intermediateStops: Distribution = Distribution(emptyMap()),
     val travelSecs: Distribution = Distribution(emptyMap()),

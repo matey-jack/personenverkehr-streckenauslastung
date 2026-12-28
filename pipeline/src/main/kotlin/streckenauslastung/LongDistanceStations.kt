@@ -63,12 +63,12 @@ internal fun loadRailStations(railDir: Path): List<RailStation> {
             GROUP BY c.station_id, n.station_name, r.route_id, r.short_name, r.route_type, r.agency_name
             ORDER BY c.station_id, short_name, r.route_id
         """) { rs ->
-            val route = RouteInfo(rs.getString(3), rs.getInt(4), rs.getString(5))
+            val route = RouteInfo(rs.getString(3), routeType(rs.getInt(4), rs.getString(5)), rs.getString(5))
             calls += Call(rs.getString(1), rs.getString(2), route, rs.getLong(6))
         }
     }
     return calls.groupBy { it.stationId }.map { (id, here) ->
-        val (longDistance, regional) = here.partition { it.route.isLongDistance }
+        val (longDistance, regional) = here.partition { it.route.type.isLongDistance }
         val tripDays = longDistance.sumOf { it.tripDays }
         RailStation(id, here.first().stationName, tripDays, longDistance.map { it.route }, regional.map { it.route })
     }

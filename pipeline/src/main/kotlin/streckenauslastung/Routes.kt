@@ -86,7 +86,7 @@ internal class RouteSpan(
 internal class Route(
     val id: String,
     val shortName: String,
-    val type: Int,
+    val type: RouteType,
     val groups: List<TripGroup>,
     stationNames: Map<String, String>,
     val agency: String? = null,
@@ -112,7 +112,7 @@ internal class Route(
         )
         val regularTripsOf = byEnds.mapValues { (_, groups) -> regularTrips(groups.map { it.tripsOn }.total()) }
         val primary = ranked.firstOrNull { regularTripsOf.getValue(it) > 0 } ?: ranked.first()
-        val minTrips = if (isLongDistance(type, agency)) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
+        val minTrips = if (type.isLongDistance) MIN_MAIN_TRIPS_LONG_DISTANCE else MIN_MAIN_TRIPS
         val chosen = listOf(primary) +
             ranked.filter { it != primary && regularTripsOf.getValue(it) >= minTrips }
         val suffixes = if (shortName.lastOrNull()?.isLetter() == true) {
@@ -185,7 +185,11 @@ internal fun loadRoutes(railDir: Path): Routes {
             ORDER BY g.route_type, g.route_short_name, g.route_id, g.group_no
         """) { rs ->
             val row = rows.getOrPut(rs.getString(1)) {
-                Row(rs.getString(1), RouteInfo(rs.getString(2) ?: "", rs.getInt(3), rs.getString(9)), ArrayList())
+                Row(
+                    rs.getString(1),
+                    RouteInfo(rs.getString(2) ?: "", routeType(rs.getInt(3), rs.getString(9)), rs.getString(9)),
+                    ArrayList(),
+                )
             }
             val stationIds = (rs.getArray(5).array as Array<*>).map { it.toString() }
             val tripDays = (rs.getArray(7).array as Array<*>).map { (it as Number).toLong() }

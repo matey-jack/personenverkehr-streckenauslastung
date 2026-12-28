@@ -32,7 +32,9 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 - **Route names:** a few short names are replaced (`routeNameFixes`).
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
-- **Long-distance routes** are told apart as defined in [../spec.md](../spec.md), "Timetable terms".
+- **Route types:** the long-distance routes known only by their agency (see [../spec.md](../spec.md), "Timetable terms")
+  get a type of their own, "Other Long Distance", but keep their `route_type` code. This and the types and agencies of
+  the regional network are defined in `RouteTypes.kt`.
 
 Which main route spans are shown is also decided in one place, for the hub stations page and the frontend alike 
 (`listedSpans` in `Routes.kt`): of those with the same route short name, route type and ends, only the one with the 
@@ -227,9 +229,8 @@ routes (see "Derivation from regional train data only").
 An overview page lists the hub stations in this order.
 With each hub station we list the routes starting or ending there, and below those the routes merely stopping
 at that station.
-The route is listed by route short name, route type, start and end station. Routes with the same name, type and ends are
+The route is listed by route short name, route type, start and end station, and agency. Routes with the same name, type and ends are
 listed once, and a primary route span that is not regular is marked as "irregular".
-As a navigation aid, the station names in routes are clickable. For validation, hovering over the name of a route shows
-its agency.
+As a navigation aid, the station names in routes are clickable.
 
 And below all the hub stations we list all isolated routes.

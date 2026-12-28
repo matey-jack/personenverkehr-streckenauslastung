@@ -39,7 +39,7 @@ fun specialRoutes(railDir: Path, outFile: Path) {
         val ends = listOf(stations.first(), stations.last()).map { input.stations[it]?.name ?: it }
         val excluded = route.agency in excludedAgencies
         val days = trips.sumOf { it.times.days }
-        val name = listOf(route.shortName, route.type, route.agency ?: "", excluded)
+        val name = listOf(route.shortName, route.type.code, route.agency ?: "", excluded)
         Row(km, id, excluded, name + listOf(trips.size, days, km.roundToInt(), stations.size) + ends + id)
     }.sortedWith(compareByDescending<Row> { it.km }.thenBy { it.routeId })
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }

@@ -31,5 +31,6 @@ td:first-child { padding-left: 0.3em; }
 td.name { font-weight: 600; min-width: 5em; }
 td.name small { font-weight: 400; }
 td.type { min-width: 10em; }
-td.stops, td.time { white-space: nowrap; }
+td.type, td.stops, td.time { white-space: nowrap; }
+td.agency { min-width: 9em; }
 main > p { max-width: 50em; }

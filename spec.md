@@ -92,7 +92,8 @@ Route and trip are defined as in GTFS:
   same trip each week, because the data often splits one train into several trips that run on a few days each.
 
 A **long-distance route** has a route type from 101 to 103, or its agency is one of `longDistanceAgencies` in the
-pipeline: agencies whose long-distance trains have a regional route type in the data.
+pipeline: agencies whose long-distance trains have a regional route type in the data. Reports call their
+type "Other Long Distance".
 
 In order to visualize routes and use them as part of timetables, we group their trips by their end points:
 

@@ -32,16 +32,6 @@ import kotlinx.html.unsafe
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Names of the route types occurring in the German data, see `pipeline/Extended GTFS Route Types.md`. */
-private val routeTypeNames = mapOf(
-    100 to "Railway",
-    101 to "High Speed",
-    102 to "Long Distance",
-    103 to "Inter Regional",
-    106 to "Regional",
-    109 to "Suburban",
-)
-
 /** Rounded to minutes: "47 min", or "1:05 h" from an hour on. */
 private fun duration(secs: Long): String {
     val minutes = (secs + 30) / 60
@@ -71,7 +61,6 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
         for (route in routes) {
             tr {
                 td("name") {
-                    route.agency?.let { tooltip = it }
                     +route.shortName
                     if (!route.isRegular) {
                         +" "
@@ -79,8 +68,8 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                     }
                 }
                 td("type") {
-                    routeTypeNames[route.type]?.let { +"$it " }
-                    small { +route.type.toString() }
+                    route.type.name?.let { +"$it " }
+                    small { +route.type.code.toString() }
                 }
                 td { station(route.stationIds.first(), hubId) }
                 td { +"–" }
@@ -92,6 +81,9 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                 }
                 td("time") {
                     minMedianMax(route.travelSecs, ::duration)?.let { small { +it } }
+                }
+                td("agency") {
+                    route.agency?.let { small { +it } }
                 }
             }
         }
@@ -130,7 +122,7 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
                 p {
                     +"The stops between the ends and the travel times of a route are given as min / median / max "
                     +"over its trips between both ends, counted in trip days. "
-                    +"Hovering over the stops shows the typical stop sequence, over the name of a route its agency. "
+                    +"Hovering over the stops shows the typical stop sequence. "
                     +"A route is irregular if it has no trip on the same weekday in at least "
                     +"$REGULAR_WEEKS weeks."
                 }

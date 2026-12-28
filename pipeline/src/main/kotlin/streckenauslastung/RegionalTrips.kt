@@ -99,7 +99,8 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
             )
         }
         db.forEachRow("SELECT route_id, short_name, route_type, agency_name FROM rail_routes") { rs ->
-            routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", rs.getInt(3), rs.getString(4))
+            routes[rs.getString(1)] =
+                RouteInfo(rs.getString(2) ?: "", routeType(rs.getInt(3), rs.getString(4)), rs.getString(4))
         }
         db.forEachRow("SELECT station_id, station_name, lat, lon FROM stations") { rs ->
             fun double(column: Int) = rs.getDouble(column).takeUnless { rs.wasNull() }

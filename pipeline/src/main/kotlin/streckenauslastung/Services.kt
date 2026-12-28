@@ -122,7 +122,7 @@ internal fun deriveServices(
     val stationNames = input.stations.mapValues { it.value.name }
     val tripsByRoute = input.trips.groupBy { it.routeId }
     val routeIds = tripsByRoute.keys.sortedWith(
-        compareBy({ input.routes.getValue(it).type }, { input.routes.getValue(it).shortName }, { it }),
+        compareBy({ input.routes.getValue(it).type.code }, { input.routes.getValue(it).shortName }, { it }),
     )
     val routes = ArrayList<ServiceRoute>()
     val gtfsRoutes = ArrayList<Route>()
@@ -247,7 +247,7 @@ internal fun servicesFile(services: Services, nodeIds: List<String>, source: Ser
         ServiceRoutes(
             routes.map { it.id },
             routes.map { it.info.shortName },
-            routes.map { it.info.type },
+            routes.map { it.info.type.code },
             routes.map { it.info.agency },
             routes.map { flat(it.coverage) },
         ),

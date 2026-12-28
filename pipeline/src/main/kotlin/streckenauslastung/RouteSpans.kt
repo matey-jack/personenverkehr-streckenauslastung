@@ -38,7 +38,8 @@ fun routeSpans(railDir: Path, outFile: Path) {
                 val secs = span.travelSecs.let { listOf(it.min, it.median, it.max) }
                 val mins = secs.map { it?.let(::roundedMinutes) }
                 val stations = listOf(span.firstStation, span.lastStation, span.stationNames.joinToString(" > "))
-                val about = listOf(span.id, span.shortName, route.type, i == 0, span.regularTrips, share, span.tripDays)
+                val about =
+                    listOf(span.id, span.shortName, route.type.code, i == 0, span.regularTrips, share, span.tripDays)
                 val row = about + stops + mins + stations
                 out.write(row.joinToString(",") { csvField(it?.toString() ?: "") } + "\n")
             }
