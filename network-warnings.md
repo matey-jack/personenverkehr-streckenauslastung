@@ -15,7 +15,10 @@ A warning goes to the file that belongs to the input file which can resolve it:
 | `network-oddities.csv` | no input file | warning | see below |
 
 **Order of work:** first the line sections, then the pathing. A missing line section often causes doubts about pathing as
-well. The oddities can be read at any time.
+well, so run `./gradlew network` again in between. The oddities can be read at any time.
+
+Both files are sorted by the trip days of the hop, so start at the top. A doubt often comes from a few trips only: a low
+number in `doubtful_trip_days` means that the case can wait.
 
 **From one file to the other:** some warnings say that a hop has no good way through the network. The first question is
 then whether its line section is missing. Once the input file has the decision `path` for the hop, that is settled, and the

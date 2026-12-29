@@ -1,7 +1,6 @@
 
-next step: validate regional network graph by looking at many examples. fine-tune it. then look specifically at the 
-ambiguous hops (if not yet done, log those to a file during the network generation). check if we find a use-case for 
-the manual hop-disambiguation and, if yes, implement it.
+next step: validate regional network graph by looking at many examples. fine-tune it, and decide the doubtful hops in the
+manual input files, see [network-warnings.md](../network-warnings.md), "Order of work". So far, only Frankfurt Süd – Frankfurt
+Hbf is decided.
 
 maybe after that, bring the long-distance trains into the game of network derivation!
-

@@ -13,9 +13,10 @@ Make sure to include all terms, even those defined outside the "definitions" sec
 
 - [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
   networks still fill lines.
-- Path finding for long-distance trains (which stations are passed without stopping).
+- Path finding for long-distance trains (which stations are passed without stopping). The format of the
+  [manual decisions](feature-manual-pathing.md) is meant to work for them, too.
 - Train-physics model and fitting of acceleration, braking, maximum speed and buffer times.
-- Input file formats for path hints, train parameters and exact line data.
+- Input file formats for train parameters and exact line data.
 - Graphical timetable visualization and critical-point (Zugfolgezeit) summary.
 
 # Optional small features

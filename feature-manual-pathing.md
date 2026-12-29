@@ -84,7 +84,8 @@ from there to the next, and so on to the other end. No station is passed twice. 
 there is one, is only used for `direct`.
 
 Each part avoids the stations already passed and the via stations still to come. If there is no such way, the decision is
-impossible, even if a longer first part would leave one. The way is the same for the trips in both directions.
+impossible, even if a longer first part would leave one. As each part is the shortest on its own, a single via station can
+lead to an unexpected detour. A second one usually fixes that. The way is the same for the trips in both directions.
 
 The way doesn't have to be among the few candidates that the heuristic searches. So the input file can also give a
 longer way that the output file doesn't list.
