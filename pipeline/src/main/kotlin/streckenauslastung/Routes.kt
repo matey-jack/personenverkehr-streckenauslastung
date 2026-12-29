@@ -170,10 +170,10 @@ internal fun typicalStopSequence(start: String, end: String, groups: List<TripGr
 
 /**
  * Which of the [spans] of a route, given by their stop sequences, have to be turned around so that they all have a
- * consistent direction (see spec.md, "Details of routes and route spans"). Two sequences are linked if they share at
- * least two stations, whose order tells whether they have the same direction. The stop sequences of all [trips] of the
- * route only serve to link route spans that are not linked among themselves. Of the route spans that are linked, the
- * first one keeps its direction.
+ * consistent direction (see RoutesAndHubs.md, "Directions"). Two sequences are linked if they share at least two
+ * stations, whose order tells whether they have the same direction. The stop sequences of all [trips] of the route only
+ * serve to link route spans that are not linked among themselves. Of the route spans that are linked, the first one
+ * keeps its direction.
  */
 internal fun turnedAround(spans: List<List<String>>, trips: List<List<String>>): List<Boolean> {
     val sequences = spans + trips
@@ -217,7 +217,10 @@ private fun commonDirection(a: List<String>, b: List<String>): Int {
 /** The rail routes and the names of their stations by station ID. */
 internal class Routes(val routes: List<Route>, val stationNames: Map<String, String>)
 
-/** Loads the routes with the trip groups that run on at least one day, sorted by route_type, short name, suffix, then route_id. */
+/**
+ * Loads the routes with the trip groups that run on at least one day, sorted by route_type, short name, suffix, then
+ * route_id.
+ */
 internal fun loadRoutes(railDir: Path): Routes {
     class Row(val id: String, val info: RouteInfo, val groups: MutableList<TripGroup>)
 

@@ -10,7 +10,7 @@ private const val MIN_DETOUR_KM = 3
 
 /**
  * Trips over a line section that fit another path as well are in doubt only if they are more than this many seconds
- * slower than the others (see feature-manual-pathing.md, "Why trips take the line section of their hop").
+ * slower than the others (see NetworkDerivation.md, "Why trips take the line section of their hop").
  */
 private const val CLEARLY_SLOWER_SECS = 180L
 
@@ -35,10 +35,10 @@ internal class TakenPath(
 private class PathedHop(val hop: Hop, val path: NetworkPath?, val manual: Boolean, val candidates: List<NetworkPath>)
 
 /**
- * Finds the paths of the trip [groups] and of the main route spans on the [network] (see pipeline/spec.md, "Finding the
- * path of a trip") by the manual [choices] and by the heuristic of [finder], and collects what is doubtful about them (see
- * network-warnings.md). The doubts about paths are not collected for the hops of trip groups that the 10-date rule
- * leaves out, as they often have no path, but only for main route spans with them.
+ * Finds the paths of the trip [groups] and of the main route spans on the [network] (see NetworkDerivation.md, "Finding
+ * the path of a trip") by the manual [choices] and by the heuristic of [finder], and collects what is doubtful about
+ * them (see NetworkDerivation.md, "Warnings"). The doubts about paths are not collected for the hops of trip groups
+ * that the 10-date rule leaves out, as they often have no path, but only for main route spans with them.
  */
 internal class TripPaths(
     private val input: RegionalInput,
@@ -104,8 +104,9 @@ internal class TripPaths(
     }
 
     /**
-     * Warns about each line section that a path along the hops [pathed] uses twice (see network-warnings.md). The hops
-     * concerned are those with a longer path that uses it; if there are none, the trip stops at both of its ends.
+     * Warns about each line section that a path along the hops [pathed] uses twice (see NetworkDerivation.md,
+     * "Warnings"). The hops concerned are those with a longer path that uses it; if there are none, the trip stops at
+     * both of its ends.
      */
     private fun warnReversals(
         pathed: List<PathedHop>,

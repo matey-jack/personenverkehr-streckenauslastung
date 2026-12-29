@@ -4,7 +4,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.text.Normalizer
 
-/** What the manual input file for line sections can decide about a hop (see feature-ambiguous-line-section.md). */
+/**
+ * What the manual input file for line sections can decide about a hop (see NetworkDerivation.md, "Manual decisions
+ * about line sections").
+ */
 internal enum class Decision(val label: String) {
     /** The hop is a line section. */
     SECTION("section"),
@@ -38,9 +41,9 @@ internal fun readLineSectionDecisions(file: Path?, stations: Map<String, Station
 }
 
 /**
- * Parses the [text] of the manual input file for line sections and checks it (see feature-ambiguous-line-section.md,
- * "Checks when reading the file"). [stations] gives the names to compare those in the file with. An ID that is not in
- * the data is no error, because new data can cause it.
+ * Parses the [text] of the manual input file for line sections and checks it (see NetworkDerivation.md, "Checks when
+ * reading the input files"). [stations] gives the names to compare those in the file with. An ID that is not in the
+ * data is no error, because new data can cause it.
  */
 internal fun parseLineSectionDecisions(text: String, stations: Map<String, StationInfo>): LineSectionDecisions {
     val decisions = LinkedHashMap<Hop, LineSectionDecision>()
@@ -67,7 +70,9 @@ internal fun parseLineSectionDecisions(text: String, stations: Map<String, Stati
     return LineSectionDecisions(decisions, errors)
 }
 
-/** A row of a manual input file, whose fields are found by the names in the [header]; mistakes are added to [errors]. */
+/**
+ * A row of a manual input file, whose fields are found by the names in the [header]; mistakes are added to [errors].
+ */
 internal class InputRow(
     private val row: CsvRow,
     private val header: List<String>,

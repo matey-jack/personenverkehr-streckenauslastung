@@ -1,7 +1,7 @@
 # Development
 
-Notes on how we work on the code, in the whole repository. Each part adds its own: [pipeline/ReadMe-development.md](pipeline/ReadMe-development.md) and
-[web/ReadMe-development.md](web/ReadMe-development.md).
+Notes on how we work on the code, in the whole repository. Each part adds its own:
+[pipeline/ReadMeDevelopment.md](pipeline/ReadMeDevelopment.md) and [web/ReadMeDevelopment.md](web/ReadMeDevelopment.md).
 
 ## Git: no merges
 
@@ -23,15 +23,18 @@ For the frontend: one for each group of packages that belong together, including
 
 ## Which document has what
 
-- [Domain.md](Domain.md): all terms and the process. It stays short: no special cases, no parameter values.
-- [spec.md](spec.md), [pipeline/spec.md](pipeline/spec.md), [web/spec.md](web/spec.md): aim, rules and algorithms. A
-  rule that both parts need is in the first one.
-- `todo.md`: open work only. Finished items are deleted; rules that outlive them go to a spec.
-- [network-warnings.md](network-warnings.md): all warnings of the network derivation, and which file each goes to.
-- [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md): facts about the data set. [glossary-and-world-facts.md](glossary-and-world-facts.md): facts about the railway world.
-- [pipeline/hub_stations.md](pipeline/hub_stations.md): why we have the hub stations page.
+The documents are listed in [ReadMe.md](ReadMe.md), "Documents". File names are in CamelCase, except `CLAUDE.md`.
+
+- Domain knowledge, rules and algorithms are in the top-level documents, also if only one part implements them. The
+  folders of the two parts only have what concerns their implementation, and `web/` also has the spec of its pages.
+- [Domain.md](Domain.md) stays short: no special cases, no parameter values.
+- Each fact is in one document only. Others refer to it.
+- `Todo.md` has open work only. Finished items are deleted; rules that outlive them go to one of the other documents.
 - File formats are described in the KDoc of the code that writes them, and the values of tunable parameters are only in the code: documents name the variable instead of repeating them.
-- Code comments refer to sections of these documents by heading: search for a heading before renaming it.
+- Code comments and documents refer to a section by the name of the document and the heading, for example: see
+  `NetworkDerivation.md`, "Manual decisions". `node checkDocs.mjs` finds references that lead nowhere, broken links,
+  and names in `Domain.md` that are not in the code. GitHub Actions runs it on every pull request and every push to
+  `main`.
 
 ## Terms
 

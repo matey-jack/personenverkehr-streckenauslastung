@@ -39,7 +39,7 @@ private fun timesOf(hop: Hop, groups: Collection<TimedTripGroup>): TravelTimes? 
     groups.ifEmpty { null }?.let { routeTimes(hop, it).all }
 
 /**
- * The rows of the report about pathing (see feature-manual-pathing.md, "Output file"), given all [paths]. [input] and
+ * The rows of the report about pathing (see NetworkDerivation.md, "Report on pathing"), given all [paths]. [input] and
  * [groups] are without the trips of ignored hops, which have no path.
  */
 internal fun pathingRows(
@@ -130,8 +130,8 @@ internal fun pathingRows(
 }
 
 /**
- * The report of the [rows]. Its columns are described in feature-manual-pathing.md, "Output file". The first ones are those
- * of the input file (see [parsePathingDecisions]), so that rows can be copied there.
+ * The report of the [rows]. Its columns are described in NetworkDerivation.md, "Report on pathing". The first ones are
+ * those of the input file (see [parsePathingDecisions]), so that rows can be copied there.
  */
 internal fun pathingDoubtsCsv(rows: List<PathingRow>, name: (String) -> String): String = buildString {
     appendLine(

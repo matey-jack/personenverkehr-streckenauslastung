@@ -1,8 +1,8 @@
 # Development of the frontend
 
 Notes on how we work on the TypeScript code, in addition to the project-wide ones in
-[../ReadMe-development.md](../ReadMe-development.md). What the pages do is in [spec.md](spec.md), the open work in
-[todo.md](todo.md).
+[../ReadMeDevelopment.md](../ReadMeDevelopment.md). What the pages do is in [Spec.md](Spec.md), the open work in
+[Todo.md](Todo.md).
 
 ## Design
 
@@ -41,13 +41,13 @@ described only in the KDoc of the classes that write them; the TypeScript types 
 Where the content comes from:
 
 - Terms (line, junction, main route span, regular coverage, …): [../Domain.md](../Domain.md).
-- Line sections, the 10-date rule and paths: [../pipeline/spec.md](../pipeline/spec.md), "Derivation from
-  regional train data only" and "Finding the path of a trip".
+- Line sections, the 10-date rule and paths: [../NetworkDerivation.md](../NetworkDerivation.md), "The regional network"
+  and "Finding the path of a trip".
 - Hub stations, their rank, and when a main route span is "connected" to a station:
-  [../pipeline/spec.md](../pipeline/spec.md), "Ideas on meaningfully grouping the Routes (via their main route spans)".
-- Known oddities: [../pipeline/gtfs_findings.md](../pipeline/gtfs_findings.md), and for the derived network
+  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Hub stations".
+- Known oddities: [../GtfsData.md](../GtfsData.md), and for the derived network
   the reports in [../pipeline/data/reports/](../pipeline/data/reports/) that are explained in
-  [network-warnings.md](../network-warnings.md).
+  [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings".
 
 To write the files again, run `./gradlew network` in `pipeline/`.
 
@@ -60,10 +60,11 @@ To write the files again, run `./gradlew network` in `pipeline/`.
 - `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing. A route
   with neither a path nor regular coverage is listed, but nothing of it can be drawn.
 - A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
-  [../pipeline/spec.md](../pipeline/spec.md), "Data pre-processing"). It is never listed, only its regular coverage counts.
+  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Which main route spans are shown"). It is never listed, only its regular
+  coverage counts.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
 - A path can use the same section twice (see the reversals and `repeated-section` in
-  [network-warnings.md](../network-warnings.md)).
+  [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings").
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
@@ -95,8 +96,8 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 So everything can be decoded and indexed on loading, and one SVG element per piece of line is fine.
 
 The pipeline leaves out the few international trains that would stretch the drawing much further, like European Sleeper
-and WESTbahn (`excludedAgencies` in `network.json`). The longest line section left is 77 km (Dörfles-Esbach – Erfurt Hbf).
-How the viewer deals with long routes is in [spec.md](spec.md), "Overly long routes".
+and WESTbahn (`excludedAgencies` in `network.json`). The longest line section left is 77 km (Dörfles-Esbach – Erfurt
+Hbf). How the viewer deals with long routes is in [Spec.md](Spec.md), "Overly long routes".
 
 ## Setup
 

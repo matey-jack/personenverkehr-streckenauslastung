@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Project rules that apply to human and non-human agents alike are in [ReadMe-development.md](ReadMe-development.md). 
+Project rules that apply to human and non-human agents alike are in [ReadMeDevelopment.md](ReadMeDevelopment.md). 
 Read it before changing code or Git history.
 
 The terms and the process are in [Domain.md](Domain.md). Read it before working on code or specs.

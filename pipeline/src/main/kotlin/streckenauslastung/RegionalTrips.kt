@@ -44,9 +44,9 @@ internal class RegionalInput(
 )
 
 /**
- * Loads the trips of the regional routes that run on at least one day (see pipeline/spec.md,
- * "Derivation from regional train data only"), with their stops mapped to stations as for the hub stations.
- * Trips without an arrival or departure time at some stop are left out, and so are those of the agencies [without].
+ * Loads the trips of the regional routes that run on at least one day (see NetworkDerivation.md, "The regional
+ * network"), with their stops mapped to stations as for the hub stations. Trips without an arrival or departure time at
+ * some stop are left out, and so are those of the agencies [without].
  */
 internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAgencies): RegionalInput {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))

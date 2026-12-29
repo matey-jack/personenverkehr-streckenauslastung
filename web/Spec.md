@@ -1,6 +1,6 @@
 # Frontend spec
 
-The pages of the frontend. The aim and the architecture are in [../spec.md](../spec.md), the terms used
+The pages of the frontend. The aim and the architecture are in [../ReadMe.md](../ReadMe.md), the terms used
 here in [../Domain.md](../Domain.md).
 
 # Network viewer
@@ -32,11 +32,11 @@ Main area:
 - The stops between the nodes are drawn as small dots.
 
 Sidebar:
-- A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its main
-  route spans. The names have the suffixes of variants (see [../spec.md](../spec.md), "Details of routes and route
-  spans"), as on the hub stations page of the pipeline. A vertical strip in front of each pair of end stations, as high
-  as its text, shows which lines belong together. Clicking one highlights it, until it is clicked again, and dims the
-  rest.
+- A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its
+  main route spans. The names have the suffixes of variants (see [../RoutesAndHubs.md](../RoutesAndHubs.md),
+  "Variants"), as on the hub stations page of the pipeline. A vertical strip in front of each pair of end stations, as
+  high as its text, shows which lines belong together. Clicking one highlights it, until it is clicked again, and dims
+  the rest.
   - The first main route spans, up to `MAX_COLORED_SPANS`, each have a color of their own: their paths are drawn bold in it,
     and so are their strips in the list, as a legend. The other strips stay gray. The primary route span
     comes first, the others follow by trip days.
@@ -58,9 +58,9 @@ Behavior:
 
 ## Overly long routes
 
-European Sleeper and WESTbahn trains count as regional in the data, which stretches the Dresden map to 751 km and some
-others also very wide. We should filter most of those in the pipeline, but just in case those heuristics fail, the
-frontend limits the graph to the surroundings of the selected hub stations:
+Some long-distance trains count as regional in the data. European Sleeper and WESTbahn stretched the Dresden map to 751
+km. The pipeline now leaves out those we know, but just in case a new timetable has others, the frontend limits the
+graph to the surroundings of the selected hub stations:
 
 - Regular coverage and paths are drawn only as far as their stations are within `MAX_HUB_DISTANCE_KM` of at least one
   selected hub station, as the crow flies. This applies to all shown routes, so long regional routes are cut as well.
@@ -73,31 +73,6 @@ frontend limits the graph to the surroundings of the selected hub stations:
 As a validation measure, the main route spans that have been cut are listed by name and abridged stop order below the graph.
 The abridged stop order is the first and last stop as well as any intermediate stops that are hubs in the graph. (If it
 doesn't stop at a hub, list all stations on the graph where it passes). List those stations in order of the route.
-
-# Visualizing the long-distance network
-
-TODO: this section might not be up to date, but has some useful notes. We'll build the regional network viz first and 
-then update this using the experience from the former.
-
-When in doubt, [../pipeline/spec.md](../pipeline/spec.md) or [../todo.md](../todo.md) supersede this.
-
-Everything here is clipped at the border with only a select few foreign stations to be included: Basel Bad, Basel SBB,
-Salzburg. All other eligible long-distance trains are capped at the border with an arrow and labeled there with the
-final destination without showing that on the map. (And there will later be no operational graph timetables on the
-foreign sections.)
-
-We can build a test page from this which shows the list of all long-distance routes in a sidebar and an SVG of the
-network on the main page. Use the station coordinates to place stations in the SVG. Show only one station by city and
-label it with only the name of the city. When a route is selected and shown on the map, show the actual names of the
-stations in each city, but only one per city, preferring Hbf if there are more than one. When that doesn't break all
-ties, I'll give override rules later.
-Lines of the map can be visually differentiated between mixed line (with regional traffic, this actually includes
-some high-speed lines, so we don't need to manually add those), pure high-speed line (no regional stops), and yet
-unclassified "large" hops of "Sprinter" type trains.
-
-On the sidebar, include a filter asking for a minimal number of trips on a minimal number of days. This way we can start
-from the major routes and dial it up over time.
-
 
 # Graphical timetable
 
@@ -122,7 +97,7 @@ beneath the visualization lists all the critical points below a given threshold 
 capacity. (A lot of short critical points means the line is used over capacity, because a delay of one train would
 affect one or more other trains.)
 
-What the timetable of a line contains is in [../spec.md](../spec.md), "Notes on the Graphical Timetable".
+What the timetable of a line contains is in [../Timetable.md](../Timetable.md).
 
 Things to be designed:
 

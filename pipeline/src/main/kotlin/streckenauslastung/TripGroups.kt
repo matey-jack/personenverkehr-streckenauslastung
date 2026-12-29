@@ -7,8 +7,8 @@ import java.nio.file.Path
 import java.sql.Connection
 
 /**
- * Data exploration, first task (see pipeline/ReadMe-development.md, "Data exploration"):
- * for each rail route, group its trips by the stations they serve and count the trips per group.
+ * Data exploration, first task (see pipeline/ReadMeDevelopment.md, "Data exploration"): for each rail route, group its
+ * trips by the stations they serve and count the trips per group.
  *
  * Choices made here (to be reviewed):
  *  - Stops are mapped to their station, so that the same train using a different platform still

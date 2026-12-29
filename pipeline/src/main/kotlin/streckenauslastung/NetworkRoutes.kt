@@ -46,9 +46,9 @@ internal fun gtfsRoute(id: String, info: RouteInfo, trips: List<LoadedTrip>, sta
 }
 
 /**
- * Finds the paths of the trip [groups] and of the main route spans on the [network] (see
- * pipeline/spec.md, "Finding the path of a trip"), the regular coverage of the routes and the regional hub stations.
- * [decisions] are the manual ones about paths.
+ * Finds the paths of the trip [groups] and of the main route spans on the [network] (see NetworkDerivation.md, "Finding
+ * the path of a trip"), the regular coverage of the routes and the regional hub stations. [decisions] are the manual
+ * ones about paths.
  */
 internal fun deriveRoutes(
     input: RegionalInput,
@@ -161,7 +161,8 @@ internal class HubColumns(val node: List<Int>, val rank: List<Int>)
  *   `listedSpans` in `Routes.kt` leaves out as duplicates, so a route can have none: the index of its
  *   route, its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).
- * - [hubs]: the regional hub stations (see pipeline/spec.md) that are nodes, in hub order, with their rank.
+ * - [hubs]: the regional hub stations (see RoutesAndHubs.md, "Hub stations") that are nodes, in hub order, with their
+ *   rank.
  */
 @Serializable
 internal class RoutesFile(

@@ -7,11 +7,10 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 /**
- * Basic data filtering (see pipeline/spec.md, "Basic data filtering").
+ * Basic data filtering (see GtfsData.md, "Filtering").
  *
- * Keeps only routes with route_type 100..199 (rail, see "pipeline/Extended GTFS Route Types.md"),
- * then the trips, stop_times, stops, calendar data and agencies that belong to them.
- * Output: one Parquet file per GTFS table in [outDir].
+ * Keeps only routes with route_type 100..199 (rail, see ExtendedGtfsRouteTypes.md), then the trips, stop_times,
+ * stops, calendar data and agencies that belong to them. Output: one Parquet file per GTFS table in [outDir].
  *
  * All CSV columns are read as text (all_varchar) because GTFS IDs may have leading zeros and
  * times may exceed 24:00:00 (trips past midnight). Selected columns are cast explicitly, and

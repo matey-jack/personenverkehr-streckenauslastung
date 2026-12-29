@@ -133,8 +133,8 @@ internal fun longDistanceStationsPage(stations: List<RailStation>): String {
 }
 
 /**
- * Data exploration (see pipeline/spec.md, "Derivation of the long-distance network"): writes an HTML page
- * of the [top] stations with the most long-distance trip-days.
+ * Data exploration (see GtfsData.md, "Long-distance stations"): writes an HTML page of the [top]
+ * stations with the most long-distance trip-days.
  */
 fun longDistanceStations(railDir: Path, outFile: Path, top: Int) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }

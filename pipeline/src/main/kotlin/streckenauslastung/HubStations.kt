@@ -161,8 +161,8 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
 }
 
 /**
- * Data exploration (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via their main route spans)"):
- * writes an HTML page of the hub stations with their main route spans, followed by the isolated ones.
+ * Data exploration (see RoutesAndHubs.md, "The hub stations page"): writes an HTML page of the hub stations with their main
+ * route spans, followed by the isolated ones.
  */
 fun hubStations(railDir: Path, outFile: Path) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }

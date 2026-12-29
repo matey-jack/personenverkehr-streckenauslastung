@@ -43,7 +43,7 @@ tasks.test {
     jvmArgs(enableNativeAccess)
 }
 
-// Each step of the pipeline is a separately runnable program (see spec.md, "Program architecture").
+// Each step of the pipeline is a separately runnable program (see ReadMe.md, "Program architecture").
 // Paths are relative to pipeline/; override with -Pgtfs=... / -Pout=... if needed.
 fun registerStep(name: String, mainClass: String, description: String, args: () -> List<String>) =
     tasks.register<JavaExec>(name) {

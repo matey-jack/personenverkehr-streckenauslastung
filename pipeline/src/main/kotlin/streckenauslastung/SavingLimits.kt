@@ -9,11 +9,11 @@ import kotlinx.serialization.json.JsonPrimitive
 enum class Fit { TOO_FAST, RATHER_FAST, FITS, RATHER_SLOW, TOO_SLOW }
 
 /**
- * The limits for the saving of a hop, which is what it is faster than a path (see pipeline/spec.md, "Comparing a hop
- * with a path"). `maxSaving` and `clearSaving` are each a share of the travel time of the hop, plus some seconds per
- * station in between, plus fixed seconds. `minSaving` is some seconds per station in between, minus fixed seconds.
- * In all three, the part without the fixed seconds is at most half of the travel time of the path. `maxLoss` is a
- * share of the travel time of the path plus fixed seconds.
+ * The limits for the saving of a hop, which is what it is faster than a path (see NetworkDerivation.md, "Comparing a
+ * hop with a path"). `maxSaving` and `clearSaving` are each a share of the travel time of the hop, plus some seconds
+ * per station in between, plus fixed seconds. `minSaving` is some seconds per station in between, minus fixed seconds.
+ * In all three, the part without the fixed seconds is at most half of the travel time of the path. `maxLoss` is a share
+ * of the travel time of the path plus fixed seconds.
  *
  * The defaults here are the only place that sets these values; the `network` step can override them with -Plimits.
  */

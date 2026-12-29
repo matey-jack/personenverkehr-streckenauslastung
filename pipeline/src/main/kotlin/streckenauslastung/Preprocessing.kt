@@ -5,7 +5,7 @@ package streckenauslastung
 import java.nio.file.Path
 import java.sql.Connection
 
-/** Names given to stations by station ID, in place of those in the data (see pipeline/gtfs_findings.md, "Station names"). */
+/** Names given to stations by station ID, in place of those in the data (see GtfsData.md, "Station names"). */
 private val stationNameFixes = mapOf(
     "de:08111:6115" to "Stuttgart Hbf",
     "de:08111:6118" to "Stuttgart Hbf (tief)",
@@ -15,14 +15,14 @@ private val stationNameFixes = mapOf(
     "de:09185:90261" to "Brunnen(Oberbayern)",
 )
 
-/** Short names given to routes by route_id, in place of those in the data (see pipeline/gtfs_findings.md, "Route names"). */
+/** Short names given to routes by route_id, in place of those in the data (see GtfsData.md, "Route names"). */
 private val routeNameFixes = mapOf(
     "7149172_106" to "RE21", // RB21 of Erfurter Bahn Express, Erfurt – Gera
 )
 
 /**
- * Each station ID on the left counts as the station on the right (see pipeline/gtfs_findings.md, "A station
- * can have several station IDs").
+ * Each station ID on the left counts as the station on the right (see GtfsData.md, "A station can have several station
+ * IDs").
  */
 private val stationParts = mapOf(
     "de:08111:6118" to "de:08111:6115", // Stuttgart Hbf (tief)
@@ -56,13 +56,15 @@ internal class RouteInfo(val shortName: String, val type: RouteType, val agency:
     val name get() = shortName + suffix
 }
 
-/** What the suffix of a route depends on: its short name, its trip days and the stations where any of its trips stops. */
+/**
+ * What the suffix of a route depends on: its short name, its trip days and the stations where any of its trips stops.
+ */
 internal class RouteStops(val id: String, val shortName: String, val tripDays: Long, val stationIds: Set<String>)
 
 /**
- * The suffix of each route that has variants, by route ID (see spec.md, "Details of routes and route spans"): routes
- * with the same short name are variants if they share a station, directly or through other variants. A route without a
- * short name gets none.
+ * The suffix of each route that has variants, by route ID (see RoutesAndHubs.md, "Variants"): routes with the same
+ * short name are variants if they share a station, directly or through other variants. A route without a short name
+ * gets none.
  */
 internal fun routeSuffixes(routes: List<RouteStops>): Map<String, String> {
     val suffixes = HashMap<String, String>()
@@ -87,7 +89,7 @@ internal fun routeSuffixes(routes: List<RouteStops>): Map<String, String> {
 private fun letters(index: Int): String = (if (index < 26) "" else letters(index / 26 - 1)) + ('a' + index % 26)
 
 /**
- * The data pre-processing that all steps share (see pipeline/spec.md, "Data pre-processing"). Creates the tables
+ * The data pre-processing that all steps share (see GtfsData.md, "Pre-processing"). Creates the tables
  *  - `station_of`: the `station_id` of each `stop_id`;
  *  - `stations` (station_id, station_name, lat, lon), with coordinates only for the IDs in `station_of`: those of the
  *    station's own stop or, if the data has none, the mean of its parts;
@@ -184,7 +186,9 @@ internal fun createRailTables(db: Connection, railDir: Path) {
     addRouteSuffixes(db, railDir)
 }
 
-/** Adds the column `suffix` to `rail_routes`. It is computed from all rail routes, so that it is the same in every step. */
+/**
+ * Adds the column `suffix` to `rail_routes`. It is computed from all rail routes, so that it is the same in every step.
+ */
 private fun addRouteSuffixes(db: Connection, railDir: Path) {
     val routes = ArrayList<RouteStops>()
     db.forEachRow("""

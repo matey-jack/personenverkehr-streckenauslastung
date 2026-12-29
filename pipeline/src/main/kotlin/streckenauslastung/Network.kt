@@ -48,8 +48,8 @@ internal fun tripsOn(trips: List<LoadedTrip>): Map<LocalDate, Int> =
     trips.flatMap { it.dates }.groupingBy { it }.eachCount()
 
 /**
- * Whether the trips of all [groups] together meet the 10-date rule (see pipeline/spec.md, "Derivation from regional
- * train data only"): one of them has a weekly pattern, or they run on at least [minDates] dates.
+ * Whether the trips of all [groups] together meet the 10-date rule (see NetworkDerivation.md, "The regional network"):
+ * one of them has a weekly pattern, or they run on at least [minDates] dates.
  */
 private fun meetDateRule(groups: List<TimedTripGroup>, minDates: Int) =
     groups.any { it.weekly } || groups.flatMapTo(HashSet()) { it.tripsOn.keys }.size >= minDates
@@ -137,7 +137,10 @@ internal fun routeTimes(hop: Hop, groups: Iterable<TimedTripGroup>) = RouteTimes
 /** A sequence of [stations] that some warning is about, with the travel times of each of its [parts]. */
 internal class Involved(val stations: List<String>, val parts: List<TravelTimes>)
 
-/** What a warning is about, which decides the file that it goes to; the first manual kinds are in both files (see network-warnings.md, "The three files"). */
+/**
+ * What a warning is about, which decides the file that it goes to; the first manual kinds are in both files (see
+ * NetworkDerivation.md, "The three files").
+ */
 internal enum class Topic { LINE_SECTION, PATHING, ODDITY }
 
 /**
@@ -257,8 +260,8 @@ internal class Network(
 }
 
 /**
- * What the travel time of the trips of a trip group over a hop says about it (see pipeline/spec.md, "Deriving the line
- * sections").
+ * What the travel time of the trips of a trip group over a hop says about it (see NetworkDerivation.md, "Deriving the
+ * line sections").
  */
 private enum class Verdict { DIRECT_LINE, INCONSISTENT, AMBIGUOUS, EXISTING_LINE }
 
@@ -285,9 +288,9 @@ private fun countingVerdicts(judged: List<JudgedGroup>, minDates: Int): Map<Verd
 }
 
 /**
- * Derives the line sections and lines from the trip [groups] (see pipeline/spec.md, "Deriving the line
- * sections"). The hops that the 10-date rule with [minDates] leaves out become no line sections, and the hop chains
- * containing one of them are ignored. [name] gives the name of a station, which orders lines and stations.
+ * Derives the line sections and lines from the trip [groups] (see NetworkDerivation.md, "Deriving the line sections").
+ * The hops that the 10-date rule with [minDates] leaves out become no line sections, and the hop chains containing one
+ * of them are ignored. [name] gives the name of a station, which orders lines and stations.
  *
  * The [decisions] override this for their hops. The trips left out by [Decision.IGNORE] must not be in [groups].
  */

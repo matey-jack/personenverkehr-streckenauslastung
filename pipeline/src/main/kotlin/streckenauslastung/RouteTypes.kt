@@ -2,7 +2,8 @@ package streckenauslastung
 
 /**
  * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" ones,
- * which are known only by their agency (see spec.md, "Details of routes and route spans"). Made by [routeType].
+ * which are known only by their agency (see RoutesAndHubs.md, "Regional and long-distance routes"). Made by
+ * [routeType].
  */
 internal data class RouteType(val code: Int, val isOtherLongDistance: Boolean = false) {
     val isLongDistance get() = isOtherLongDistance || code in longDistanceRouteTypes
@@ -18,7 +19,7 @@ internal data class RouteType(val code: Int, val isOtherLongDistance: Boolean = 
 internal fun routeType(code: Int, agency: String?) =
     RouteType(code, code !in longDistanceRouteTypes && agency in longDistanceAgencies)
 
-/** Names of the route types occurring in the German data, see `pipeline/Extended GTFS Route Types.md`. */
+/** Names of the route types occurring in the German data, see `ExtendedGtfsRouteTypes.md`. */
 private val routeTypeNames = mapOf(
     100 to "Railway",
     101 to "High Speed",
@@ -29,26 +30,28 @@ private val routeTypeNames = mapOf(
 )
 
 /**
- * The codes of the route types that are always long-distance ones (see spec.md, "Details of routes and route spans").
+ * The codes of the route types that are always long-distance ones (see RoutesAndHubs.md, "Regional and long-distance
+ * routes").
  */
 internal val longDistanceRouteTypes = 101..103
 
 /** The agencies whose trains are long-distance ones, although they have a regional route type. */
 internal val longDistanceAgencies = setOf("European Sleeper", "WESTbahn")
 
-/** The codes of the route types that regional routes have (see spec.md, "Details of routes and route spans"). */
+/**
+ * The codes of the route types that regional routes have (see RoutesAndHubs.md, "Regional and long-distance routes").
+ */
 internal val regionalRouteTypes = listOf(106, 109)
 
 /**
- * The agencies whose trips are left out of the regional network (see pipeline/spec.md, "Derivation from
- * regional train data only").
+ * The agencies whose trips are left out of the regional network (see NetworkDerivation.md, "The regional network").
  */
 internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
 
 /**
- * The agencies whose trains have a regional route type, but are no regional trains (see pipeline/spec.md,
- * "Derivation from regional train data only"): the [longDistanceAgencies] and others. The `specialRoutes` step helps
- * to keep these lists up to date.
+ * The agencies whose trains have a regional route type, but are no regional trains (see NetworkDerivation.md, "The
+ * regional network"): the [longDistanceAgencies] and others. The `specialRoutes` step helps to keep these lists up to
+ * date.
  */
 internal val agenciesNotRegional = longDistanceAgencies + setOf(
     "Nebenbahn Gaildorf-Untergröningen", // steam specials, one of them Schorndorf – Erfurt

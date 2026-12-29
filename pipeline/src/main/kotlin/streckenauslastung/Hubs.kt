@@ -22,18 +22,23 @@ internal data class ListedSpan(
     val stops = stationIds.toSet() - ends
 }
 
-/** Stations with a rank of their own (see pipeline/spec.md), by station ID. This one is Berlin Hauptbahnhof. */
+/**
+ * Stations with a rank of their own (see RoutesAndHubs.md, "Hub stations"), by station ID. This one is Berlin
+ * Hauptbahnhof.
+ */
 private val assignedRanks = mapOf("de:11000:900003201" to 20)
 
-/** A hub station with the main route spans [ending] and [stopping] there (see pipeline/spec.md for the terms). */
+/**
+ * A hub station with the main route spans [ending] and [stopping] there (see RoutesAndHubs.md, "Hub stations" for the
+ * terms).
+ */
 internal class Hub(val stationId: String, val rank: Int, val ending: List<ListedSpan>, val stopping: List<ListedSpan>)
 
 /** The [hubs] in their order and the [isolated] main route spans, all in their direction as listed. */
 internal class HubOverview(val hubs: List<Hub>, val isolated: List<ListedSpan>)
 
 /**
- * Groups the main route [spans] by hub station (see pipeline/spec.md, "Ideas on meaningfully grouping the Routes (via
- * their main route spans)").
+ * Groups the main route [spans] by hub station (see RoutesAndHubs.md, "Hub stations").
  */
 internal fun hubOverview(spans: List<ListedSpan>, stationNames: Map<String, String>): HubOverview {
     fun byStation(spans: List<ListedSpan>, stations: (ListedSpan) -> Set<String>) =

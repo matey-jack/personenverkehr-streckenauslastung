@@ -7,8 +7,9 @@ import java.nio.file.Path
 internal data class HopOfRoute(val hop: Hop, val route: String)
 
 /**
- * A row of the manual input file for pathing (see feature-manual-pathing.md): the trips of [route] with the hop between
- * [fromId] and [toId] pass the stations [viaIds] in this order. None of them stands for the line section of the hop.
+ * A row of the manual input file for pathing (see NetworkDerivation.md, "Manual decisions about pathing"): the trips of
+ * [route] with the hop between [fromId] and [toId] pass the stations [viaIds] in this order. None of them stands for
+ * the line section of the hop.
  */
 internal class PathingDecision(
     val fromId: String,
@@ -40,8 +41,8 @@ internal fun readPathingDecisions(file: Path?, stations: Map<String, StationInfo
 }
 
 /**
- * Parses the [text] of the manual input file for pathing and checks it (see feature-manual-pathing.md, "Checks when
- * reading the file"). [stations] gives the names to compare those in the file with.
+ * Parses the [text] of the manual input file for pathing and checks it (see NetworkDerivation.md, "Checks when reading
+ * the input files"). [stations] gives the names to compare those in the file with.
  */
 internal fun parsePathingDecisions(text: String, stations: Map<String, StationInfo>): PathingDecisions {
     val decisions = LinkedHashMap<HopOfRoute, PathingDecision>()
@@ -93,7 +94,9 @@ internal class PathingChoices(val decisions: Map<HopOfRoute, PathingDecision>, p
         }
     }
 
-    /** The row to look at for [hop] in the trips of [route]: its own or that for all routes, also if it is impossible. */
+    /**
+     * The row to look at for [hop] in the trips of [route]: its own or that for all routes, also if it is impossible.
+     */
     fun row(hop: Hop, route: String): PathingDecision? =
         decisions[HopOfRoute(hop, route)] ?: decisions[HopOfRoute(hop, "")]
 

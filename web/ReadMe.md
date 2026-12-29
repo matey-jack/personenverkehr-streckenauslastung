@@ -2,7 +2,7 @@
 
 The web pages that show the data written by the [pipeline](../pipeline/ReadMe.md). So far, there is one page, the
 network viewer, which is not complete yet.
-What the pages do is in [spec.md](spec.md), the next steps are in [todo.md](todo.md).
+What the pages do is in [Spec.md](Spec.md), the next steps are in [Todo.md](Todo.md).
 Everything below refers to this folder; run the commands in it.
 
 ## Technology
@@ -27,4 +27,4 @@ This needs a current [Node.js](https://nodejs.org/). Install the dependencies wi
 The data files come from [../pipeline/data/network/](../pipeline/data/network/), which is committed. So the frontend can
 be worked on without running the pipeline.
 
-The rules for working on the frontend are in [ReadMe-development.md](ReadMe-development.md).
+The rules for working on the frontend are in [ReadMeDevelopment.md](ReadMeDevelopment.md).

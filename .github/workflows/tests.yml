@@ -16,6 +16,19 @@ permissions:
   contents: read
 
 jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Check the references to and between the documents
+        run: node checkDocs.mjs
+
   pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 20

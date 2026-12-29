@@ -1,6 +1,6 @@
 # Keeps the libraries and tools of both parts, Gradle plugins, Kotlin, Gradle itself and the GitHub
 # Actions on their latest stable versions. The JDK is not a dependency here: it stays on the latest
-# LTS and is upgraded by hand (see pipeline/ReadMe-development.md).
+# LTS and is upgraded by hand (see pipeline/ReadMeDevelopment.md).
 version: 2
 updates:
   - package-ecosystem: gradle

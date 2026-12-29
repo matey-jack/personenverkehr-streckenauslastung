@@ -37,7 +37,7 @@ internal class SectionRow(
 )
 
 /**
- * The rows of the report about line sections (see feature-ambiguous-line-section.md, "Output file"): the hops with a
+ * The rows of the report about line sections (see NetworkDerivation.md, "Report on line sections"): the hops with a
  * doubt from the network derivation or the trip pathing, or a manual decision. [input] and [allGroups] include the
  * trips left out by ignored hops.
  */
@@ -130,8 +130,8 @@ internal fun sectionRows(
 }
 
 /**
- * The report of the [rows]. Its columns are described in feature-ambiguous-line-section.md, "Output file". The first ones
- * are those of the input file (see [parseLineSectionDecisions]), so that rows can be copied there.
+ * The report of the [rows]. Its columns are described in NetworkDerivation.md, "Report on line sections". The first
+ * ones are those of the input file (see [parseLineSectionDecisions]), so that rows can be copied there.
  */
 internal fun sectionDoubtsCsv(rows: List<SectionRow>): String = buildString {
     fun minutes(times: TravelTimes?) = times?.let { minutes(it.median()) }

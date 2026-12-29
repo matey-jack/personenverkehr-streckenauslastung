@@ -1,11 +1,11 @@
 # Todo of the frontend
 
-Increments to implement, test and review one at a time. The rules for todo files are in [../todo.md](../todo.md).
+Increments to implement, test and review one at a time. The rules for todo files are in [../Todo.md](../Todo.md).
 
 # Regional network viewer
 
-What it does is in [spec.md](spec.md), "Network viewer". The design, the data and its
-pitfalls are in [ReadMe-development.md](ReadMe-development.md).
+What it does is in [Spec.md](Spec.md), "Network viewer". The design, the data and its
+pitfalls are in [ReadMeDevelopment.md](ReadMeDevelopment.md).
 
 ## Increments
 
@@ -21,13 +21,14 @@ New idea:
 Old idea:
 - Draw the arrows with their labels where the paths are cut. (`select.ts` already cuts them.)
 - A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
-  `addsRoute` in `select.ts` and the rule in [spec.md](spec.md), "Network viewer".
+  `addsRoute` in `select.ts` and the rule in [Spec.md](Spec.md), "Network viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
 selecting a hub station further north on it, it is drawn further.
 
-After this, the viewer is complete, and the review of the warnings on the real data (see [../todo.md](../todo.md)) can use it.
+After this, the viewer is complete, and the review of the warnings on the real data (see [../Todo.md](../Todo.md)) can
+use it.
 
 ### POSTPONE: straight mode
 

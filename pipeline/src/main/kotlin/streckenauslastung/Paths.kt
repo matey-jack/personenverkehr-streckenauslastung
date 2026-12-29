@@ -42,10 +42,10 @@ internal enum class PathOutcome(val text: String) {
 internal class HopPathing(val outcome: PathOutcome, val path: NetworkPath?, val candidates: List<NetworkPath>)
 
 /**
- * Finds the paths of hops through the lines of [network] (see pipeline/spec.md, "Finding the path of a trip"):
- * a hop that is a line section takes it; for any other hop, the [maxCandidates] shortest simple paths
- * are searched on the graph of the line ends and the two ends of the hop, and of those that the hop fits
- * by the [limits], the one whose estimated time matches the hop best is taken.
+ * Finds the paths of hops through the lines of [network] (see NetworkDerivation.md, "Finding the path of a trip"): a
+ * hop that is a line section takes it; for any other hop, the [maxCandidates] shortest simple paths are searched on the
+ * graph of the line ends and the two ends of the hop, and of those that the hop fits by the [limits], the one whose
+ * estimated time matches the hop best is taken.
  */
 internal class PathFinder(
     private val network: Network,

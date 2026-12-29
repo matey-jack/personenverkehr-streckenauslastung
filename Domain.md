@@ -132,10 +132,8 @@ These words are easily used for something else. Please don't:
 
 | Topic | Document |
 |---|---|
-| Rules for route spans, variants and directions | [spec.md](spec.md), "Details of routes and route spans" |
-| Filtering, pre-processing, network derivation, trip pathing, hub stations | [pipeline/spec.md](pipeline/spec.md) |
-| Manual decisions | [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md), [feature-manual-pathing.md](feature-manual-pathing.md) |
-| Warnings | [network-warnings.md](network-warnings.md) |
-| Oddities of the GTFS data | [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md) |
-| Abstract network for long-distance trains | [feature-abstract-long-distance-network.md](feature-abstract-long-distance-network.md) |
-| Graphical timetables | [spec.md](spec.md), "Notes on the Graphical Timetable", and [web/spec.md](web/spec.md), "Graphical timetable" |
+| Filtering, pre-processing, oddities of the data | [GtfsData.md](GtfsData.md) |
+| Rules for route spans, variants, directions and hub stations | [RoutesAndHubs.md](RoutesAndHubs.md) |
+| Network derivation, trip pathing, manual decisions, warnings | [NetworkDerivation.md](NetworkDerivation.md) |
+| Abstract network for long-distance trains | [LongDistanceNetwork.md](LongDistanceNetwork.md) |
+| Graphical timetables | [Timetable.md](Timetable.md), and [web/Spec.md](web/Spec.md), "Graphical timetable" |
