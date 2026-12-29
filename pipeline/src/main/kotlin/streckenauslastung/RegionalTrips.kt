@@ -37,8 +37,7 @@ internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
 
 /**
  * The regional trips, routes and the stations of the rail data, the number of [untimed] trips left out, and the
- * [unknownRailwayAgencies]: those with routes of the type "Railway" that are neither in [regionalRailwayAgencies] nor in
- * [otherRailwayAgencies].
+ * [unknownRailwayAgencies]: those of the routes with [RouteType.isUnknownRailway].
  */
 internal class RegionalInput(
     val trips: List<LoadedTrip>,
@@ -111,8 +110,7 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
             val agency = rs.getString(4)
             val type = routeType(rs.getInt(3), agency)
             routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", type, agency, rs.getString(5))
-            val isKnown = type.isRegional || agency in otherRailwayAgencies
-            if (type.code == RAILWAY_ROUTE_TYPE && !isKnown) unknownAgencies += agency ?: "(no agency)"
+            if (type.isUnknownRailway) unknownAgencies += agency ?: "(no agency)"
         }
         db.forEachRow("SELECT station_id, station_name, lat, lon FROM stations") { rs ->
             fun double(column: Int) = rs.getDouble(column).takeUnless { rs.wasNull() }

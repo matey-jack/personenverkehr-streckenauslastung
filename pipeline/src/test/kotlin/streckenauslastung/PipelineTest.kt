@@ -628,9 +628,11 @@ class PipelineTest {
         val types = listOf("NE-Zug (VVS)", "CD", null).map { routeType(100, it) }
         assertEquals(listOf(true, false, false), types.map { it.isRegional })
         assertEquals(listOf(false, false, false), types.map { it.isLongDistance })
+        assertEquals(listOf(false, false, true), types.map { it.isUnknownRailway })
         assertEquals(listOf("Other Regional", "Railway", "Railway"), types.map { it.name })
         // The agency makes no difference for the other types.
-        assertEquals("Regional", routeType(106, "NE-Zug (VVS)").name)
+        assertEquals(RouteType(106), routeType(106, "NE-Zug (VVS)"))
+        assertEquals(RouteType(106), routeType(106, null))
         assertEquals(emptySet(), regionalRailwayAgencies intersect otherRailwayAgencies)
 
         // RE1 with the type "Railway" for another agency: the number of regional trips, the unknown agencies, and

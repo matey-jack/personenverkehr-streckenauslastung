@@ -3,12 +3,14 @@ package streckenauslastung
 /**
  * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" or "other
  * regional" ones, which are known only by their agency (see RoutesAndHubs.md, "Regional and long-distance routes").
- * Made by [routeType].
+ * It [isUnknownRailway] if it has the type "Railway" and its agency is neither one of the [regionalRailwayAgencies] nor
+ * one of the [otherRailwayAgencies], so that we don't know whether it is regional. Made by [routeType].
  */
 internal data class RouteType(
     val code: Int,
     val isOtherLongDistance: Boolean = false,
     val isOtherRegional: Boolean = false,
+    val isUnknownRailway: Boolean = false,
 ) {
     val isLongDistance get() = isOtherLongDistance || code in longDistanceRouteTypes
 
@@ -29,6 +31,7 @@ internal fun routeType(code: Int, agency: String?) = RouteType(
     code,
     isOtherLongDistance = code !in longDistanceRouteTypes && agency in longDistanceAgencies,
     isOtherRegional = code == RAILWAY_ROUTE_TYPE && agency in regionalRailwayAgencies,
+    isUnknownRailway = code == RAILWAY_ROUTE_TYPE && agency !in regionalRailwayAgencies + otherRailwayAgencies,
 )
 
 /** Names of the route types occurring in the German data, see `ExtendedGtfsRouteTypes.md`. */
