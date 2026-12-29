@@ -35,12 +35,12 @@ warnings of step 2, except those about the decision itself.
 | `rather-fast` | 1 | existing | Ambiguous line section: some trips are rather fast for a hop chain, and fit none. | A fast train on the existing line, or a shorter line of its own. |
 | `rather-slow` | 1 | existing | Ambiguous line section: some trips are rather slow for a hop chain, and fit none. | A slow train on the existing line, or a longer or slower line of its own. |
 | `slow-hop` | 1 | existing | The verdict "inconsistent" counts: trains with fewer stops are much slower than those with more. | The train waits on the way, for example for a crossing train or before a terminus. Or it takes a longer line where no train stops. |
-| `parallel-section` | 1 | new, now part of `parallel-lines` | Two or more lines connect the same two stations, and one of them is a single line section. | Often real. Otherwise duplicate station IDs, or a line section made from an unusually fast trip. |
 | `unconnectable` | 2 | existing | A hop has no candidate. Hops left out by the 10-date rule are reported only for main route spans. | The 10-date rule left out the hop, or a manual decision `path` forbids its line section. |
 | `no-fast-way` → pathing | 2 | existing | The hop is too fast for all candidates. | The line section is missing, because these trips don't meet the 10-date rule or a manual decision forbids it. |
 | `no-matching-way` → pathing | 2 | existing | The hop is too fast for some candidates and too slow for all others. | The right way is missing in the network or not among the candidates searched. |
 | `forced-reversal` → pathing | 2 | new, now part of `reversal` | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
 | `detour` → pathing | 2 | planned | The way taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
+| `unproven-section` | 2 | planned | Step 1 made the hop a line section only because no hop chain fills it, but all trip groups with the hop also fit another way through the network. | No single trip stops at all the stations in between, so step 1 had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
 | `unused-section` | 2 | planned | No trip takes a line section, because manual pathing sends all trips with its hop another way. | The line section should not exist: decide `path`. |
 
 - `unconnectable` doesn't move to the other file, because there is no way to choose from.
@@ -82,7 +82,7 @@ Neither input file can resolve these. They hint at errors in the data or are rea
 
 | Kind | Status | Condition | Likely causes |
 |---|---|---|---|
-| `parallel-lines` | existing | Two or more lines connect the same two stations, and none of them is a single line section. | Often duplicate station IDs, see [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md). Can be real. |
+| `parallel-lines` | existing, to be narrowed | Two or more lines connect the same two stations, and none of them is a single line section. | Often duplicate station IDs, see [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md). Can be real. |
 | `loop` | existing | The two ends of a line are the same junction. | A missing line section, or a station split into two IDs. Can be real (a balloon loop). |
 | `ring` | existing | A closed chain of stopping stations has no junction, so it doesn't touch the rest of the network, and its start is arbitrary. | As for a loop. Can be real (an isolated circular line). Berlin's Ringbahn is no ring: several junctions split it into plain lines. |
 | `repeated-section` | new, now part of `reversal` | A trip uses a line section twice, and both hops are line sections: it stops at A, B and A again. | Usually real: the train serves a branch and comes back. |
@@ -120,9 +120,13 @@ Evidence from the data of 2026-12-29:
 - **The kinds of reversals:** the paths use 70 line sections twice. For 53 of them, at least one of the trips has another
   candidate that avoids it.
 - **`isolated-part`:** 7 parts, with 2 to 13 stations.
-- **`parallel-section`:** 7 of the 14 cases of `parallel-lines`.
+- **`unproven-section`:** 51 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. Most of them
+  would no longer be reported otherwise, because `ambiguous-pathing` is narrowed to clearly slower trips.
 
 Considered, but left out for now:
 
+- a direct line section beside a line with stops in between, which is now part of `parallel-lines` (7 of 14 cases). If a hop
+  chain fills the hop, step 1 has found the trips too fast for it, so there is no doubt. And lines end at junctions, so it
+  would depend on whether there happens to be one in between.
 - implausibly fast line sections, which would hint at wrong times or coordinates: there are none above 140 km/h.
 - different station IDs close together: more than 100 pairs, mostly real neighbouring tram stops.

@@ -43,6 +43,9 @@ they are compared with the median travel time of the line section. The second ca
 Hbf, for example, where the fast trips fit the S-Bahn tunnel as well. In the data of 2026-12-29, this reports about 20 hops
 instead of 108.
 
+If all trips with the hop fit another way, the question is rather whether the line section exists. That is reported as
+`unproven-section`, see [network-warnings.md](network-warnings.md).
+
 Two limits of this rule:
 
 - It says nothing about hops **without** a line section of their own. Regional trains often pass stations there without

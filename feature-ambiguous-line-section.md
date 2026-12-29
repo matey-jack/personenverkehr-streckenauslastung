@@ -133,6 +133,7 @@ an undecided row has to be filled in after copying: an empty decision is an erro
 | `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with trips that have a hop chain filling the hop, their trip days and median travel time |
 | `filling_num_chains` | number of different hop chains filling the hop |
 | `filling_route`, `filling_chain` | the hop chain filling the hop with the most trip days: short name of its main route, and its stations |
+| `other_way`, `other_way_mins` | the way through the network, other than the line section of the hop, that matches the travel time of the hop best: its stations, and the sum of the median travel times of its line sections |
 
 - Hops are sorted by trip days, most first, then by the names and IDs of their ends.
 - The numbers of the hop and its main route include the trips left out by `ignore`, so that these decisions can still be
@@ -141,5 +142,6 @@ an undecided row has to be filled in after copying: an empty decision is an erro
   for. For a line section, they count all of them.
 - Hop chains are listed even if they contain ambiguous hops themselves. If a trip runs A … B … Z, it shows that B is on a way
   from A to Z, however the hop from A to B is resolved. So hops can be decided in any order, without extra runs.
-- The ways through the network that the trips could take are not listed here, but in the output file for manual pathing.
+- `other_way` is needed for hops that no hop chain fills, for example those with the reason `unproven-section`. All ways that come
+  into question are listed only in the output file for manual pathing.
 - We start with medians only. Minimum and maximum can be added if the medians turn out not to be enough to decide.
