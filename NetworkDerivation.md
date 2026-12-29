@@ -86,6 +86,22 @@ try and may be tuned by looking at examples.
 The two sides are not symmetric. A train that is too fast proves that there is another path. A train that is too slow
 proves nothing: it may wait somewhere on this path, or take another one.
 
+### Comparing week by week
+
+A closure can change the travel times for some weeks. If the trips stopping in between run mostly during the closure and
+the non-stop trips mostly outside of it, or the other way round, their medians don't belong together. So for the
+long-distance trains, we compare week by week. The regional network doesn't do this so far.
+
+- Each trip group is split into one for every calendar week (Monday to Sunday) in which its trips run. Each of these is
+  judged on its own, and can take a path of its own.
+- In *p*, only the trips in the same week count: for a hop chain, and for each line section of a path. If there are none
+  in that week, those of all weeks count.
+- The 10-date rule for hops counts all weeks together, as before. A verdict about a hop (see "Deriving the line
+  sections") needs enough dates over all weeks. A weekly pattern is only enough if the trip group has the same verdict in
+  all of its weeks: otherwise, a single unusual week could make a line section.
+
+A closure that slows down only the trips that stop can still make a wrong line section. This takes a manual decision.
+
 ## Deriving the line sections
 
 Each trip group with the hop gets a verdict, by comparing it with all the hop chains filling the hop:

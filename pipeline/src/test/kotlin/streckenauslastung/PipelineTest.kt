@@ -734,7 +734,8 @@ class PipelineTest {
         longDistanceSections(rail, tmp)
         val newParallel = rows(NEW_PARALLEL_SECTIONS_FILE).single()
         assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), newParallel.subList(13, 15))
-        assertEquals(listOf("TOO_FAST", "TOO_FAST"), newParallel.takeLast(2))
+        assertEquals(listOf("TOO_FAST", "TOO_FAST"), newParallel.subList(19, 21))
+        assertEquals("20", newParallel.last())
     }
 
     @Test
@@ -1002,6 +1003,56 @@ class PipelineTest {
             .lines.map { it.stations.joinToString("") }
         assertEquals(listOf("BAC"), lines(10))
         assertEquals(listOf("ABC"), lines(1))
+    }
+
+    @Test
+    fun `weeklyTripGroups splits the trips by calendar week`() {
+        // 1 November 2026 is a Sunday.
+        val groups = weeklyTripGroups(listOf(trip("r", "AB", 1, 2, 8, 9)))
+        assertEquals(listOf(26 to 10, 2 to 11, 9 to 11), groups.map { it.week!!.dayOfMonth to it.week.monthValue })
+        assertEquals(listOf(1, 2, 1), groups.map { it.tripsOn.size })
+        assertEquals(listOf(1L, 2L, 1L), groups.map { it.hopTimes.getValue(Hop("A", "B")).tripDays })
+    }
+
+    @Test
+    fun `week by week, a closure at another time makes no line section and changes no path`() {
+        val early = ((2..6) + (9..13)).toIntArray()
+        val late = (16..29).toList().toIntArray()
+        // Via B, trains take much longer in the later weeks. The non-stop trips run only before that.
+        val trips = listOf(
+            trip("r", "ABD", *early, step = 300),
+            trip("r", "ABD", *late, step = 1200),
+            trip("s", "AD", *early, step = 590),
+        )
+
+        fun lines(groups: List<TimedTripGroup>) =
+            deriveNetwork(groups, 10, { it }, SavingLimits()).lines.map { it.stations.joinToString("") }
+        assertEquals(listOf("ABDA"), lines(timedTripGroups(trips)))
+        assertEquals(listOf("ABD"), lines(weeklyTripGroups(trips)))
+
+        // Compared with the times of all weeks, the trips fit the path via C better.
+        val groups = weeklyTripGroups(trips + trip("t", "ACD", step = 500))
+        val finder = PathFinder(deriveNetwork(groups, 10, { it }, SavingLimits()), SavingLimits(), 5)
+
+        fun path(week: LocalDate?) = finder.forWeek(week).pathing("A", "D", 590).path?.stations?.joinToString("")
+        assertEquals("ACD", path(null))
+        assertEquals("ABD", path(LocalDate.of(2026, 11, 2)))
+        // Without trips in a week, a line section has the time of all weeks.
+        assertEquals("ACD", path(LocalDate.of(2026, 12, 28)))
+    }
+
+    @Test
+    fun `week by week, a single unusual week proves no line section`() {
+        val direct = trip("s", "AC", step = 590)
+        val slowWeek = direct.dates.filter { it in LocalDate.of(2026, 11, 9)..LocalDate.of(2026, 11, 15) }
+        assertTrue(slowWeek.size in 1..9)
+        val trips = listOf(
+            direct,
+            trip("r", "ABC", step = 300).on(direct.dates - slowWeek.toSet()),
+            trip("r", "ABC", step = 1200).on(slowWeek),
+        )
+        val network = deriveNetwork(weeklyTripGroups(trips), 10, { it }, SavingLimits())
+        assertEquals(listOf("ABC"), network.lines.map { it.stations.joinToString("") })
     }
 
     /** The lines and warnings for the hop from A to C, given the seconds and the dates of the trips having it. */

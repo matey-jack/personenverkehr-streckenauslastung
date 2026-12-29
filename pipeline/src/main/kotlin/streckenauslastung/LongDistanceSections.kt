@@ -15,7 +15,8 @@ private const val HOPS_HEADER =
     "from_id,from_name,to_id,to_name,km,hop_trip_days,trip_days,min_minutes,max_minutes,outcomes,path_minutes,path"
 private const val NEW_PARALLEL_HEADER = "from_id,from_name,to_id,to_name,km,first_date,last_date," +
     "minutes,fast_minutes,trip_days,direct_line_trip_days,direct_line_minutes,routes," +
-    "chain,chain_minutes,chain_trip_days,chain_routes,saved_minutes,stops_between,fit_of_all_trips,direct_line_fit"
+    "chain,chain_minutes,chain_trip_days,chain_routes,saved_minutes,stops_between,fit_of_all_trips,direct_line_fit," +
+    "direct_line_dates,direct_line_first_date,direct_line_last_date,same_weeks_chain_minutes"
 
 /** The outcomes that mean that no path explains the travel time of a hop. */
 private val unexplained =
@@ -30,17 +31,19 @@ private fun isGerman(hop: Hop) = isGerman(hop.a) && isGerman(hop.b)
 internal fun during(input: RegionalInput, period: ClosedRange<LocalDate>): RegionalInput {
     val trips = input.trips.mapNotNull { trip ->
         val dates = trip.dates.filter { it in period }
-        val times = TimedTrip(trip.times.arrivals, trip.times.departures, dates.size.toLong())
-        LoadedTrip(trip.routeId, trip.stations, times, trip.weekly, dates).takeIf { dates.isNotEmpty() }
+        trip.on(dates).takeIf { dates.isNotEmpty() }
     }
     val used = trips.map { it.routeId }.toSet()
     return RegionalInput(trips, input.routes.filterKeys { it in used }, input.stations, input.untimed)
 }
 
-/** The network derived from the trips of [input] by the rules of the regional network, without manual decisions. */
-private class Trial(val input: RegionalInput, private val minDates: Int) {
+/**
+ * The network derived from the trips of [input] by the rules of the regional network, without manual decisions, and with
+ * the trips compared week by week if [byWeek] is set.
+ */
+private class Trial(val input: RegionalInput, private val minDates: Int, byWeek: Boolean) {
     val limits = SavingLimits()
-    private val groups = timedTripGroups(input.trips)
+    private val groups = if (byWeek) weeklyTripGroups(input.trips) else timedTripGroups(input.trips)
     val byHop = groupsByHop(groups)
     val network = derive(emptySet())
     val finder = finder(network)
@@ -65,7 +68,7 @@ private class Trial(val input: RegionalInput, private val minDates: Int) {
     /** What [finder] finds for [hop] in each trip group, with the travel times there. */
     fun pathings(hop: Hop, finder: PathFinder): List<Pair<HopPathing, TravelTimes>> = byHop.getValue(hop).map { group ->
         val times = group.hopTimes.getValue(hop)
-        finder.pathing(hop.a, hop.b, times.median()) to times
+        finder.forWeek(group.week).pathing(hop.a, hop.b, times.median()) to times
     }
 
     /** The trip days of the hops within Germany by outcome. */
@@ -158,14 +161,21 @@ private fun newParallelRows(trial: Trial): List<List<Any>> {
     ).flatMap { (hop, times) ->
         val chains = network.chains.filling(hop)
         val groups = trial.byHop.getValue(hop)
-        val chainSecs = chains.mapValues { (_, chain) -> chain.all.median() }
 
-        fun fit(secs: Long, chain: List<String>) = trial.limits.compare(secs, chainSecs.getValue(chain), chain.size - 2)
-        val tooFast = groups.map { it.hopTimes.getValue(hop) }
-            .filter { ofGroup -> chains.keys.all { fit(ofGroup.median(), it) == Fit.TOO_FAST } }
-        val directLine = TravelTimes().also { all -> tooFast.forEach(all::add) }
+        fun fit(secs: Long, chain: List<String>, chainSecs: Long) =
+            trial.limits.compare(secs, chainSecs, chain.size - 2)
+        val tooFast = groups.filter { group ->
+            val secs = group.hopTimes.getValue(hop).median()
+            chains.all { (stations, chain) -> fit(secs, stations, chain.secsIn(group.week)) == Fit.TOO_FAST }
+        }
+        val directLine = routeTimes(hop, tooFast).all
+        val directDates = tooFast.flatMap { it.tripsOn.keys }.toSortedSet()
+        val directWeeks = tooFast.map { it.week }.distinct()
         val dates = trial.tripsOn(hop).keys
-        chains.entries.sortedByDescending { it.value.all.tripDays }.map { (stations, chain) ->
+        chains.entries.sortedByDescending { it.value.all.all.tripDays }.map { (stations, ofChain) ->
+            val chain = ofChain.all
+            val inSameWeeks = TravelTimes().also { all -> directWeeks.mapNotNull(ofChain::inWeek).forEach(all::add) }
+            val sameWeeksSecs = if (inSameWeeks.tripDays > 0) inSameWeeks.median() else null
             trial.ends(hop) + listOf(
                 dates.min(),
                 dates.max(),
@@ -181,8 +191,12 @@ private fun newParallelRows(trial: Trial): List<List<Any>> {
                 trial.routes(chain.tripDaysOfRoutes),
                 wholeMinutes(chain.all.median() - times.median()),
                 stations.size - 2,
-                fit(times.median(), stations),
-                fit(directLine.median(), stations),
+                fit(times.median(), stations, chain.all.median()),
+                fit(directLine.median(), stations, sameWeeksSecs ?: chain.all.median()),
+                directDates.size,
+                directDates.first(),
+                directDates.last(),
+                sameWeeksSecs?.let(::wholeMinutes) ?: "",
             )
         }
     }
@@ -259,7 +273,8 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
 /**
  * Tries out the network derivation of the regional network on the long-distance trips (see LongDistanceNetwork.md, "The
  * abstract network"), and compares the result with the regional network. Only the hops with an end in Germany are
- * reported. [period] restricts the trips of both networks to some dates.
+ * reported. [period] restricts the trips of both networks to some dates. [byWeek] is whether the long-distance trips are
+ * compared week by week (see NetworkDerivation.md, "Comparing week by week").
  *
  * All files in [reportsDir] start with the ends of a hop and their distance as the crow flies. The other columns of
  * [LONG_DISTANCE_SECTIONS_FILE], one row per abstract line section:
@@ -283,16 +298,22 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
  *  - `chain`, `chain_minutes`, `chain_trip_days`, `chain_routes`: the same for the trips that stop in between;
  *  - `saved_minutes`, `stops_between`: the saving of the median direct trip, and the number of stations it is spread over;
  *  - `fit_of_all_trips`, `direct_line_fit`: the [Fit] of `minutes` and that of `direct_line_minutes`. The first can be
- *    FITS although there is a line section, if other direct trips are slower.
+ *    FITS although there is a line section, if other direct trips are slower. The second is about the time of the hop
+ *    chain in `same_weeks_chain_minutes`, if there is one;
+ *  - `direct_line_dates`, `direct_line_first_date`, `direct_line_last_date`: the dates of the trips that make it a line
+ *    section;
+ *  - `same_weeks_chain_minutes`: the median travel time of the hop chain in the weeks of these trips, empty if it has no
+ *    trips then.
  */
 fun longDistanceSections(
     railDir: Path,
     reportsDir: Path,
     minDates: Int = 10,
     period: ClosedRange<LocalDate> = LocalDate.MIN..LocalDate.MAX,
+    byWeek: Boolean = true,
 ) {
-    val trial = Trial(during(loadLongDistanceTrips(railDir), period), minDates)
-    val regional = Trial(during(loadRegionalTrips(railDir), period), minDates)
+    val trial = Trial(during(loadLongDistanceTrips(railDir), period), minDates, byWeek)
+    val regional = Trial(during(loadRegionalTrips(railDir), period), minDates, byWeek = false)
     val sections = sectionRows(trial, regional)
     val hops = hopRows(trial)
     Files.createDirectories(reportsDir)
@@ -330,15 +351,16 @@ fun longDistanceSections(
 }
 
 fun main(args: Array<String>) {
-    require(args.size == 5) {
-        "usage: LongDistanceSections <rail-parquet-dir> <reports-dir> <min-dates> <first-date> <last-date>"
+    require(args.size == 6) {
+        "usage: LongDistanceSections <rail-parquet-dir> <reports-dir> <min-dates> <first-date> <last-date> <by-week>"
     }
-    // The last three are empty if not given.
+    // The two dates and their minimum number are empty if not given.
     longDistanceSections(
         Path.of(args[0]),
         Path.of(args[1]),
         args[2].ifEmpty { "10" }.toInt(),
         date(args[3], LocalDate.MIN)..date(args[4], LocalDate.MAX),
+        args[5].toBooleanStrict(),
     )
 }
 

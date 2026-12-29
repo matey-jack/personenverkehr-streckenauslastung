@@ -30,7 +30,11 @@ internal class LoadedTrip(
     val times: TimedTrip,
     val weekly: Boolean,
     val dates: List<LocalDate>,
-)
+) {
+    /** The same trip, but only on [some] of its dates. */
+    fun on(some: List<LocalDate>) =
+        LoadedTrip(routeId, stations, TimedTrip(times.arrivals, times.departures, some.size.toLong()), weekly, some)
+}
 
 /** The name and coordinates of a station; the coordinates are null if the data has none. */
 internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)

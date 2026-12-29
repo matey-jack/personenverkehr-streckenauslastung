@@ -68,7 +68,7 @@ internal fun sectionRows(
 
     /** The hop chains to show, the one with the most trip days first. */
     fun filling(hop: Hop, heuristicSection: Boolean?): List<Pair<List<String>, RouteTimes>> {
-        val chains = network.chains.filling(hop)
+        val chains = network.chains.filling(hop).mapValues { it.value.all }
         val hopSecs = withHop[hop].orEmpty().map { it.hopTimes.getValue(hop).median() }
         val shown = if (heuristicSection != false) {
             chains

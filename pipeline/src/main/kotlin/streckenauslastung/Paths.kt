@@ -1,5 +1,6 @@
 package streckenauslastung
 
+import java.time.LocalDate
 import java.util.PriorityQueue
 import kotlin.math.abs
 
@@ -45,19 +46,30 @@ internal class HopPathing(val outcome: PathOutcome, val path: NetworkPath?, val 
  * Finds the paths of hops through the lines of [network] (see NetworkDerivation.md, "Finding the path of a trip"): a
  * hop that is a line section takes it; for any other hop, the [maxCandidates] shortest simple paths are searched on the
  * graph of the line ends and the two ends of the hop, and of those that the hop fits by the [limits], the one whose
- * estimated time matches the hop best is taken.
+ * estimated time matches the hop best is taken. The line sections have their travel times in [week], if one is given.
  */
 internal class PathFinder(
     private val network: Network,
     private val limits: SavingLimits,
     private val maxCandidates: Int,
+    private val week: LocalDate? = null,
 ) {
     private val lines = network.lines
+    private val ofWeeks = HashMap<LocalDate, PathFinder>()
+
+    /** The finder for the trips in [week], or for all trips if it is null. */
+    fun forWeek(week: LocalDate?): PathFinder = when (week) {
+        this.week -> this
+        null -> error("this is only for the week of ${this.week}")
+        else -> ofWeeks.getOrPut(week) { PathFinder(network, limits, maxCandidates, week) }
+    }
 
     /** For each line, the sum of the medians of its sections up to each position. */
     private val cumulative: List<LongArray> = lines.map { line ->
         val sums = LongArray(line.stations.size)
-        line.sections.forEachIndexed { i, times -> sums[i + 1] = sums[i] + times.median() }
+        line.stations.zipWithNext(::hop).forEachIndexed { i, section ->
+            sums[i + 1] = sums[i] + network.sectionSecs(section, week)
+        }
         sums
     }
 
@@ -303,6 +315,9 @@ internal class PathFinder(
         }
 
     fun compare(path: NetworkPath, hopSecs: Long) = limits.compare(hopSecs, path.secs, path.passed)
+
+    /** The same [path] with its travel time by this finder, if it was found for other weeks. */
+    fun timed(path: NetworkPath) = NetworkPath(path.runs, path.stations, path.runs.sumOf(::secs))
 
     /**
      * How far the estimated time of a non-stop train on [path] is from [hopSecs]. Passing stations saves at most half

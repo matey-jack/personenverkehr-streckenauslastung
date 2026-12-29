@@ -164,5 +164,7 @@ registerStep(
         (findProperty("minDates") ?: "").toString(),
         (findProperty("from") ?: "").toString(),
         (findProperty("to") ?: "").toString(),
+        // Whether trips are compared only with those of the same week.
+        (findProperty("byWeek") ?: "true").toString(),
     )
 }

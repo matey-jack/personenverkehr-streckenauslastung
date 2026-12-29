@@ -1,5 +1,6 @@
 package streckenauslastung
 
+import java.time.LocalDate
 import java.util.EnumMap
 
 /** A path is taken for a detour if it is more than this many times as long as the distance between its ends… */
@@ -69,22 +70,23 @@ internal class TripPaths(
     private val ofTripGroups = HashSet<Pair<WarningKind, Hop>>()
     private val groupsOfRoute by lazy { groups.groupBy { it.routeId } }
     private val withHop by lazy { groupsByHop(groups) }
-    private val references = HashMap<Hop, Long>()
+    private val references = HashMap<Pair<Hop, LocalDate?>, Long>()
 
     /** The short name of the route [id]. */
     fun routeName(id: String) = input.routes.getValue(id).shortName
 
     /**
      * What slow trips over the line section [hop] are compared with: the median of the trips that fit no other path, or
-     * without such trips that of the line section.
+     * without such trips that of the line section. With a [week], only the trips in that week count.
      */
-    private fun reference(hop: Hop) = references.getOrPut(hop) {
+    private fun reference(hop: Hop, week: LocalDate?) = references.getOrPut(hop to week) {
         val clear = TravelTimes()
-        for (group in withHop.getValue(hop)) {
+        for (group in withHop.getValue(hop).filter { week == null || it.week == week }) {
             val times = group.hopTimes.getValue(hop)
-            if (finder.pathing(hop.a, hop.b, times.median()).outcome == PathOutcome.SECTION) clear.add(times)
+            val found = finder.forWeek(group.week).pathing(hop.a, hop.b, times.median())
+            if (found.outcome == PathOutcome.SECTION) clear.add(times)
         }
-        if (clear.tripDays > 0) clear.median() else network.sections.getValue(hop).median()
+        if (clear.tripDays > 0) clear.median() else network.sectionSecs(hop, week)
     }
 
     /**
@@ -133,12 +135,15 @@ internal class TripPaths(
         }
     }
 
-    /** The reason for doubt that lies in how the heuristic [found] the path of [hop] for trips taking [hopSecs]. */
-    private fun doubtByTime(found: HopPathing, hop: Hop, hopSecs: Long): WarningKind? = when (found.outcome) {
+    /**
+     * The reason for doubt that lies in how the heuristic [found] the path of [hop] for trips taking [hopSecs], in [week]
+     * if it isn't null.
+     */
+    private fun doubtByTime(found: HopPathing, hop: Hop, hopSecs: Long, week: LocalDate?) = when (found.outcome) {
         PathOutcome.AMBIGUOUS -> WarningKind.AMBIGUOUS_PATHING
 
         PathOutcome.AMBIGUOUS_SECTION ->
-            WarningKind.AMBIGUOUS_PATHING.takeIf { hopSecs > reference(hop) + CLEARLY_SLOWER_SECS }
+            WarningKind.AMBIGUOUS_PATHING.takeIf { hopSecs > reference(hop, week) + CLEARLY_SLOWER_SECS }
 
         PathOutcome.TOO_SLOW -> WarningKind.NO_SLOW_PATH
 
@@ -161,13 +166,14 @@ internal class TripPaths(
         group: TimedTripGroup?,
         timesOf: (Hop) -> TravelTimes,
     ): Pair<List<LineRun>, Boolean> {
+        val ofWeek = finder.forWeek(group?.week)
         val unwarned = if (group == null) emptySet() else network.leftOut
         val pathed = ArrayList<PathedHop>()
         val runs = ArrayList<LineRun>()
         for ((x, y) in stations.zipWithNext()) {
             val hop = hop(x, y)
             val hopSecs = timesOf(hop).median()
-            val found = finder.pathing(hop.a, hop.b, hopSecs)
+            val found = ofWeek.pathing(hop.a, hop.b, hopSecs)
             val decision = choices.choice(hop, routeName(routeId))
             val path = if (decision == null) found.path else choices.path(decision)
             outcomes.getOrPut(if (decision == null) found.outcome else PathOutcome.MANUAL) { HashSet() } += hop
@@ -176,7 +182,7 @@ internal class TripPaths(
                 taken.getOrPut(hop) { ArrayList() } += TakenPath(group, path, decision != null, found)
             }
             if (decision != null) {
-                val tooFast = path!!.passed > 0 && finder.compare(path, hopSecs) == Fit.TOO_FAST
+                val tooFast = path!!.passed > 0 && ofWeek.compare(ofWeek.timed(path), hopSecs) == Fit.TOO_FAST
                 if (tooFast && group != null) {
                     pathingDoubts.add(
                         HopOfRoute(hop, routeName(routeId)),
@@ -185,7 +191,7 @@ internal class TripPaths(
                     )
                 }
             } else if (hop !in unwarned) {
-                doubtByTime(found, hop, hopSecs)?.let { doubt(it, hop, routeId, group) }
+                doubtByTime(found, hop, hopSecs, group?.week)?.let { doubt(it, hop, routeId, group) }
                 if (path != null && isDetour(path, input.stations)) doubt(WarningKind.DETOUR, hop, routeId, group)
             }
             if (path != null) runs += if (x == hop.a) path.runs else path.reversed().runs
@@ -222,7 +228,7 @@ internal class TripPaths(
             if (hop !in network.sections) continue
             // Only a fast train is evidence of another line: a slow one may be waiting.
             val proven = withHop.getValue(hop).any {
-                finder.isFastForOthers(hop.a, hop.b, it.hopTimes.getValue(hop).median())
+                finder.forWeek(it.week).isFastForOthers(hop.a, hop.b, it.hopTimes.getValue(hop).median())
             }
             if (!proven) sectionDoubts.add(hop, WarningKind.UNPROVEN_SECTION, withHop.getValue(hop))
         }

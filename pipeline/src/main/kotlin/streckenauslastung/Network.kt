@@ -8,7 +8,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import java.util.EnumMap
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -24,6 +26,9 @@ private const val DEFAULT_PATH_CANDIDATES = 5
  * The trips of the route [routeId] that stop at the same [stations] in the same order (a "trip group" in
  * Domain.md, like [TripGroup], but with the times of each trip), with their number on each date and whether one of them
  * has a [weekly] pattern.
+ *
+ * If the trips are compared week by week (see NetworkDerivation.md, "Comparing week by week"), these are only the trips
+ * in the [week] starting on this Monday, else it is null.
  */
 internal class TimedTripGroup(
     val routeId: String,
@@ -31,6 +36,7 @@ internal class TimedTripGroup(
     val trips: List<TimedTrip>,
     val tripsOn: Map<LocalDate, Int>,
     val weekly: Boolean,
+    val week: LocalDate? = null,
 ) {
     /** The travel times of each hop. */
     val hopTimes: Map<Hop, TravelTimes> by lazy {
@@ -48,6 +54,18 @@ internal fun timedTripGroups(trips: List<LoadedTrip>): List<TimedTripGroup> =
     trips.groupBy { it.routeId to it.stations }.map { (key, same) ->
         TimedTripGroup(key.first, key.second, same.map { it.times }, tripsOn(same), same.any { it.weekly })
     }
+
+/** The trip groups of all [trips], each split into one for every week in which its trips run. */
+internal fun weeklyTripGroups(trips: List<LoadedTrip>): List<TimedTripGroup> {
+    val byWeek = trips.flatMap { trip -> trip.dates.groupBy(::weekOf).map { (week, dates) -> week to trip.on(dates) } }
+        .groupBy({ it.first }, { it.second })
+    return byWeek.toSortedMap().flatMap { (week, ofWeek) ->
+        timedTripGroups(ofWeek).map { TimedTripGroup(it.routeId, it.stations, it.trips, it.tripsOn, it.weekly, week) }
+    }
+}
+
+/** The Monday of the week of [date]. */
+private fun weekOf(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 /** The number of [trips] on each date. */
 internal fun tripsOn(trips: List<LoadedTrip>): Map<LocalDate, Int> =
@@ -139,6 +157,23 @@ internal class RouteTimes {
     }
 
     fun of(routeId: String) = byRoute.getValue(routeId)
+}
+
+/** The times of the trips with some hop chain: of [all] of them, and of those in each week. */
+internal class ChainTimes {
+    val all = RouteTimes()
+    private val byWeek = HashMap<LocalDate?, TravelTimes>()
+
+    fun add(group: TimedTripGroup, times: TravelTimes) {
+        all.add(group.routeId, times)
+        byWeek.getOrPut(group.week) { TravelTimes() }.add(times)
+    }
+
+    /** The travel times in [week] only; null if there are no trips then. */
+    fun inWeek(week: LocalDate?): TravelTimes? = byWeek[week]
+
+    /** The median travel time in [week], or without trips then, that of all weeks. */
+    fun secsIn(week: LocalDate?): Long = (inWeek(week) ?: all.all).median()
 }
 
 /** The travel times of [hop] in all [groups]. */
@@ -251,7 +286,8 @@ internal class NetLine(val stations: List<String>, val sections: List<TravelTime
  * about them, but with all others, and [elementary] are those of them that no hop chain fills. [chains] finds the hop
  * chains. [passSavingSecs] is the time a train saves for each station it
  * passes without stopping: the median of (hop chain − hop) / stations in between over the hop chains that a trip
- * group fits, counted in the trip days of the trip group.
+ * group fits, counted in the trip days of the trip group. [weeklySections] are the travel times of the sections in each
+ * week in which trips have their hop, if the trips are compared week by week.
  */
 internal class Network(
     val hops: Map<Hop, TravelTimes>,
@@ -265,7 +301,15 @@ internal class Network(
     val elementary: Set<Hop>,
     val chains: HopChains,
     val passSavingSecs: Long,
+    private val weeklySections: Map<Pair<Hop, LocalDate>, TravelTimes>,
 ) {
+    /**
+     * The median travel time of the line section [hop] in [week]. Without a week or trips in that week, it is the one of
+     * all trips.
+     */
+    fun sectionSecs(hop: Hop, week: LocalDate?): Long =
+        (week?.let { weeklySections[hop to it] } ?: sections.getValue(hop)).median()
+
     /** The new parallel sections: the line sections whose hop is filled by some hop chain. */
     val newParallel: Set<Hop> by lazy {
         sections.keys.filterTo(LinkedHashSet()) { it !in elementary && chains.filling(it).isNotEmpty() }
@@ -295,10 +339,20 @@ private class JudgedGroup(val group: TimedTripGroup, val times: TravelTimes, val
 /**
  * The trip groups of [judged] by verdict, only with the verdicts that count: those whose trips together meet the
  * 10-date rule, or if there are none, the verdict with the most trip days.
+ *
+ * Week by week, a weekly pattern is only enough if the trips have the same verdict in all weeks. Otherwise, a single
+ * unusual week would count.
  */
 private fun countingVerdicts(judged: List<JudgedGroup>, minDates: Int): Map<Verdict, List<JudgedGroup>> {
     val byVerdict = judged.groupBy { it.verdict }.toSortedMap()
-    return byVerdict.filterValues { same -> meetDateRule(same.map { it.group }, minDates) }.ifEmpty {
+    val mixed = judged.filter { it.group.week != null }.groupBy { it.group.routeId to it.group.stations }
+        .filterValues { weeks -> weeks.distinctBy { it.verdict }.size > 1 }.keys
+
+    fun counts(same: List<TimedTripGroup>): Boolean {
+        val dates = same.flatMapTo(HashSet()) { it.tripsOn.keys }
+        return dates.size >= minDates || same.any { it.weekly && (it.routeId to it.stations) !in mixed }
+    }
+    return byVerdict.filterValues { same -> counts(same.map { it.group }) }.ifEmpty {
         val (verdict, same) = byVerdict.maxBy { (_, same) -> same.sumOf { it.times.tripDays } }
         mapOf(verdict to same)
     }
@@ -310,6 +364,9 @@ private fun countingVerdicts(judged: List<JudgedGroup>, minDates: Int): Map<Verd
  * of them are ignored. [name] gives the name of a station, which orders lines and stations.
  *
  * The [decisions] override this for their hops. The trips left out by [Decision.IGNORE] must not be in [groups].
+ *
+ * If the [groups] are those of [weeklyTripGroups], each is compared with the hop chains in the same week. A hop chain
+ * without trips in that week has the median of all weeks.
  */
 internal fun deriveNetwork(
     groups: List<TimedTripGroup>,
@@ -334,10 +391,12 @@ internal fun deriveNetwork(
     for ((hop, hopTimes) in hops) {
         if (decisions[hop] == Decision.SECTION) sections[hop] = hopTimes
         if (hop in leftOutByRule) continue
-        val chainSecs = hopChains.filling(hop).mapValues { it.value.all.median() }
+        val chains = hopChains.filling(hop)
+        val secsByWeek = HashMap<LocalDate?, Map<List<String>, Long>>()
         val judged = withHop.getValue(hop).map { group ->
             val times = group.hopTimes.getValue(hop)
             val secs = times.median()
+            val chainSecs = secsByWeek.getOrPut(group.week) { chains.mapValues { it.value.secsIn(group.week) } }
             val fits = chainSecs.mapValues { (stations, chain) -> limits.compare(secs, chain, stations.size - 2) }
             for ((stations, fit) in fits) {
                 if (fit != Fit.FITS) continue
@@ -350,7 +409,7 @@ internal fun deriveNetwork(
         val verdicts = countingVerdicts(judged, minDates)
         if (Verdict.DIRECT_LINE in verdicts) {
             heuristicSections += hop
-            if (chainSecs.isEmpty()) elementary += hop
+            if (chains.isEmpty()) elementary += hop
             if (hop !in decisions) sections[hop] = hopTimes
         } else if (Verdict.INCONSISTENT in verdicts) {
             doubt(WarningKind.SLOW_HOP, verdicts.getValue(Verdict.INCONSISTENT))
@@ -380,7 +439,20 @@ internal fun deriveNetwork(
         elementary,
         hopChains,
         if (savings.tripDays > 0) savings.median() else 0,
+        weeklySections(groups, sections.keys),
     )
+}
+
+/** The travel times of the [sections] in each week, without those of groups that are not split by week. */
+private fun weeklySections(groups: List<TimedTripGroup>, sections: Set<Hop>): Map<Pair<Hop, LocalDate>, TravelTimes> {
+    val weekly = HashMap<Pair<Hop, LocalDate>, TravelTimes>()
+    for (group in groups) {
+        val week = group.week ?: continue
+        for ((hop, times) in group.hopTimes) {
+            if (hop in sections) weekly.getOrPut(hop to week) { TravelTimes() }.add(times)
+        }
+    }
+    return weekly
 }
 
 /** Finds the hop chains of [groups], without those containing a hop that is [leftOut] by the 10-date rule. */
@@ -395,8 +467,8 @@ internal class HopChains(groups: List<TimedTripGroup>, private val leftOut: Set<
      * The hop chains filling [hop], listed from [Hop.a] to [Hop.b], with their travel times. A hop chain stops at each
      * of its stations once.
      */
-    fun filling(hop: Hop): Map<List<String>, RouteTimes> {
-        val chains = LinkedHashMap<List<String>, RouteTimes>()
+    fun filling(hop: Hop): Map<List<String>, ChainTimes> {
+        val chains = LinkedHashMap<List<String>, ChainTimes>()
         for ((group, i) in at[hop.a].orEmpty()) {
             val stations = group.stations
             for (step in listOf(1, -1)) {
@@ -407,7 +479,7 @@ internal class HopChains(groups: List<TimedTripGroup>, private val leftOut: Set<
                 if (chain.toSet().size < chain.size) continue
                 val times = TravelTimes()
                 for (trip in group.trips) times.add(trip.secs(i, k), trip.days)
-                chains.getOrPut(chain) { RouteTimes() }.add(group.routeId, times)
+                chains.getOrPut(chain) { ChainTimes() }.add(group, times)
             }
         }
         return chains.filterKeys { stations -> hops(stations).none { it in leftOut } }
