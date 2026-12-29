@@ -92,9 +92,6 @@ Pragmatic definitions:
  - The 10-date rule does not apply to route spans: they are computed from all trips of their route, as everywhere.
  - Trips without an arrival or departure time at some stop are left out, so every hop and hop chain has a travel time.
 
-**Draft:** the following sections up to "Inconsistencies" describe the planned heuristics. The code still decides by a
-single limit (`HopChainRule` in `Network.kt`), using the median travel time of all trips with the hop.
-
 ### Comparing a hop with a way
 
 Both steps compare a hop with a **way**: a sequence of stations from A to B with at least one station in between. In
@@ -120,14 +117,15 @@ has limits on both sides, and an ambiguous range between clearly right and clear
 The limits depend on the hop and the way:
 
 - `maxSaving` and `clearSaving` are each a share of *t*, plus a time per station in between, plus a fixed time. All values
-  of `clearSaving` are smaller. Neither exceeds half of *w* plus its fixed time, because a train can't save more than that
-  by not stopping. Without this cap, a long detour with many stations would explain any travel time.
+  of `clearSaving` are smaller.
 - `minSaving` is a time per station in between, minus a fixed time. So it is negative for few stations: the timetable
   has full minutes only, and a single skipped stop often doesn't show.
+- In these three, the part without the fixed time is at most half of *w*, because a train can't save more than that by not
+  stopping. Without this cap, a long detour with many stations would explain any travel time.
 - `maxLoss` is a share of *w* plus a fixed time.
 
-The present `HopChainRule` has two of the limits, which are the starting values: `isConsistent` is `maxSaving`, and
-`isFaster` is `maxLoss`. The others have to be found by looking at examples.
+The values are the defaults of `SavingLimits` in `SavingLimits.kt`. Those of `clearSaving` and `minSaving` are a first try and
+may be tuned by looking at examples.
 
 The two sides are not symmetric. A train that is too fast proves that there is another way. A train that is too slow
 proves nothing: it may wait somewhere on this way, or take another one.

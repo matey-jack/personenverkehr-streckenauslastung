@@ -143,10 +143,8 @@ registerStep(
         (findProperty("out") ?: "data/network/network.json").toString(),
         (findProperty("servicesOut") ?: "data/network/services.json").toString(),
         (findProperty("warnings") ?: "data/reports/network_warnings.csv").toString(),
-        // Empty if not given: the defaults are those of HopChainRule in Network.kt.
-        (findProperty("stopAllowance") ?: "").toString(),
-        (findProperty("detourFactor") ?: "").toString(),
-        (findProperty("extraAllowance") ?: "").toString(),
+        // Only the limits that differ from the defaults in SavingLimits.kt.
+        (findProperty("limits") ?: "").toString(),
         (findProperty("minDates") ?: "10").toString(),
         (findProperty("pathCandidates") ?: "5").toString(),
     )

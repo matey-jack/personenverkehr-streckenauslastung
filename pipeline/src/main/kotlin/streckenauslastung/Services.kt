@@ -44,6 +44,7 @@ internal fun deriveServices(
         }
     }
     val warnings = LinkedHashMap<Pair<WarningKind, List<String>>, NetworkWarning>()
+    val doubts = LinkedHashMap<Pair<WarningKind, Hop>, HopDoubt>()
     val outcomes = EnumMap<PathOutcome, MutableSet<Hop>>(PathOutcome::class.java)
     val sectionsUsed = HashSet<Hop>()
 
@@ -59,27 +60,38 @@ internal fun deriveServices(
         Involved(way.stations, way.stations.zipWithNext { a, b -> network.sections.getValue(hop(a, b)) })
 
     /**
-     * The path along [stations], and whether all of its hops are connected; [hopSecs] gives the median of a
-     * hop. There are no warnings for the hops [unwarned].
+     * The path along [stations], and whether all of its hops are connected; [timesOf] gives the travel times of a
+     * hop. There are no warnings for the hops [unwarned]. The travel times of the hops in doubt are collected for
+     * the warnings if the path is that of a [stopPattern], as the main route spans have the same trips again.
      */
-    fun pathOf(stations: List<String>, unwarned: Set<Hop>, hopSecs: (Hop) -> Long): Pair<List<LineRun>, Boolean> {
+    fun pathOf(
+        stations: List<String>,
+        unwarned: Set<Hop>,
+        stopPattern: Boolean,
+        timesOf: (Hop) -> TravelTimes,
+    ): Pair<List<LineRun>, Boolean> {
         val runs = ArrayList<LineRun>()
         var connected = true
         for ((x, y) in stations.zipWithNext()) {
             val h = hop(x, y)
-            val found = finder.path(x, y, hopSecs(h))
+            val times = timesOf(h)
+            val found = finder.path(x, y, times.median())
             outcomes.getOrPut(found.outcome) { HashSet() } += h
-            if (found.outcome == PathOutcome.SECTION) sectionsUsed += h
+            if (h in network.sections) sectionsUsed += h
             val kind = when (found.outcome) {
-                PathOutcome.AMBIGUOUS -> WarningKind.AMBIGUOUS
-                PathOutcome.DETOUR -> WarningKind.DETOUR
+                PathOutcome.AMBIGUOUS, PathOutcome.AMBIGUOUS_SECTION -> WarningKind.AMBIGUOUS_PATHING
+                PathOutcome.TOO_SLOW -> WarningKind.NO_SLOW_WAY
+                PathOutcome.TOO_FAST -> WarningKind.NO_FAST_WAY
+                PathOutcome.NO_MATCH -> WarningKind.NO_MATCHING_WAY
                 PathOutcome.UNCONNECTABLE -> WarningKind.UNCONNECTABLE
-                else -> null
+                PathOutcome.SECTION, PathOutcome.MATCHED -> null
             }
-            if (kind != null && h !in unwarned) {
-                warn(kind, listOf(h.a, h.b)) {
-                    listOf(hopsInvolved(listOf(h.a, h.b))) +
-                        found.candidates.map(::wayInvolved)
+            if (kind != null && h !in unwarned && (stopPattern || kind to h !in doubts)) {
+                val doubt = doubts.getOrPut(kind to h) { HopDoubt() }
+                doubt.times.add(times)
+                for (way in found.candidates) {
+                    val fromA = if (x == h.a) way.stations else way.stations.reversed()
+                    doubt.ways.putIfAbsent(fromA, way)
                 }
             }
             val way = found.way
@@ -97,14 +109,7 @@ internal fun deriveServices(
     // For each route, the number of its trips on each date over each section that it uses.
     val usage = HashMap<String, HashMap<LineRun, HashMap<LocalDate, Int>>>()
     for (pattern in patterns) {
-        val times = HashMap<Hop, TravelTimes>()
-        for (trip in pattern.trips) {
-            for (i in 0 until pattern.stations.size - 1) {
-                times.getOrPut(hop(pattern.stations[i], pattern.stations[i + 1])) { TravelTimes() }
-                    .add(trip.secs(i, i + 1), trip.days)
-            }
-        }
-        val (path, _) = pathOf(pattern.stations, unwarned = network.leftOut) { times.getValue(it).median() }
+        val (path, _) = pathOf(pattern.stations, network.leftOut, stopPattern = true, pattern.hopTimes::getValue)
         val ofRoute = usage.getOrPut(pattern.routeId) { HashMap() }
         for (section in singleSections(path)) {
             val tripsOn = ofRoute.getOrPut(section) { HashMap() }
@@ -141,12 +146,23 @@ internal fun deriveServices(
     val indexOf = routeIds.withIndex().associate { (index, id) -> id to index }
     for ((route, span) in listedSpans(gtfsRoutes)) {
         val hopsOfRoute = routeHops.getValue(route.id)
-        val (path, connected) = pathOf(span.stationIds, unwarned = emptySet()) { hopsOfRoute.getValue(it).median() }
+        val (path, connected) = pathOf(span.stationIds, emptySet(), stopPattern = false, hopsOfRoute::getValue)
         spans +=
             ServiceSpan(indexOf.getValue(route.id), span.tripDays, span.stationIds, path.takeIf { connected })
     }
+    for ((key, doubt) in doubts) {
+        val (kind, h) = key
+        val ends = listOf(h.a, h.b)
+        warn(kind, ends) { hopInvolved(ends, allHops.getValue(h), doubt.times) + doubt.ways.values.map(::wayInvolved) }
+    }
     val hubs = hubOverview(listedRoutes(gtfsRoutes), stationNames).hubs
     return Services(routes, spans, hubs, warnings.values.toList(), outcomes.mapValues { it.value.size })
+}
+
+/** A hop with a doubtful path: the travel times of the trips concerned, and the ways found, by their stations. */
+private class HopDoubt {
+    val times = TravelTimes()
+    val ways = LinkedHashMap<List<String>, Way>()
 }
 
 /** The line sections that [path] uses, each once and as a run with from < to. */

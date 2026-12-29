@@ -16,6 +16,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -551,18 +552,48 @@ class PipelineTest {
     }
 
     @Test
-    fun `HopChainRule allows a factor, time per stop and an extra time`() {
-        val rule = HopChainRule(factor = 1.5, stopAllowanceSecs = 60, extraSecs = 100)
-        // 1.5 * 200 + 2 * 60 + 100 = 520
-        assertEquals(listOf(true, false), listOf(520L, 521L).map { rule.isConsistent(it, 200, 2) })
-        // The hop is faster than 1.5 * 200 + 100 = 400.
-        assertEquals(listOf(false, true), listOf(400L, 401L).map { rule.isFaster(200, it) })
+    fun `SavingLimits tell whether a hop fits a way`() {
+        val limits = SavingLimits(
+            maxSavingShare = 0.5,
+            maxSavingPerStation = 100,
+            maxSavingSecs = 50,
+            clearSavingShare = 0.25,
+            clearSavingPerStation = 50,
+            clearSavingSecs = 10,
+            minSavingPerStation = 30,
+            minSavingSecs = 20,
+            maxLossShare = 0.5,
+            maxLossSecs = 100,
+        )
+
+        fun compare(saving: Long) = limits.compare(1000 - saving, 1000, 2)
+        // With a saving of s: at most 0.5 * (1000 - s) + 250, and clearly at most 0.25 * (1000 - s) + 110.
+        assertEquals(listOf(Fit.RATHER_FAST, Fit.TOO_FAST), listOf(500L, 501L).map(::compare))
+        assertEquals(listOf(Fit.FITS, Fit.RATHER_FAST), listOf(288L, 289L).map(::compare))
+        // At least 2 * 30 - 20.
+        assertEquals(listOf(Fit.RATHER_SLOW, Fit.FITS), listOf(39L, 40L).map(::compare))
+        // A loss of at most 0.5 * 1000 + 100.
+        assertEquals(listOf(Fit.TOO_SLOW, Fit.RATHER_SLOW), listOf(-601L, -600L).map(::compare))
+        // However many stations there are, at most half of the time can be saved, plus the fixed seconds.
+        assertEquals(listOf(Fit.TOO_FAST, Fit.RATHER_FAST), listOf(449L, 450L).map { limits.compare(it, 1000, 20) })
+        assertEquals(listOf(Fit.RATHER_FAST, Fit.FITS), listOf(489L, 490L).map { limits.compare(it, 1000, 20) })
+        assertEquals(1000, limits.longestPossible(450))
+    }
+
+    @Test
+    fun `SavingLimits are read from name-value pairs`() {
+        assertEquals(SavingLimits().minSavingSecs, SavingLimits.parse("").minSavingSecs)
+        val limits = SavingLimits.parse("minSavingSecs=5, maxLossShare=0.5")
+        assertEquals(listOf(5L, 0.5, 90L), listOf(limits.minSavingSecs, limits.maxLossShare, limits.maxLossSecs))
+        for (wrong in listOf("minSavingSec=5", "minSavingSecs", "minSavingSecs=x", "clearSavingSecs=1000")) {
+            assertFailsWith<IllegalArgumentException> { SavingLimits.parse(wrong) }
+        }
     }
 
     /** A stop pattern stopping at the stations named by the letters of [stations] at the seconds [times]. */
     private fun pattern(stations: String, vararg times: Long, days: Long = 10): StopPattern {
         val secs = times.toList()
-        return StopPattern("r", stations.map { it.toString() }, listOf(TimedTrip(secs, secs, days)), emptyMap())
+        return StopPattern("r", stations.map { it.toString() }, listOf(TimedTrip(secs, secs, days)), emptyMap(), true)
     }
 
     @Test
@@ -574,7 +605,7 @@ class PipelineTest {
             // A branch, which makes C a junction.
             pattern("CE", 0, 400),
             pattern("BC", 0, 300),
-            // Far slower from B to C than the trips without a stop, so B to C stays a line section.
+            // Far slower from B to C than the trips without a stop, so B to C is a line section.
             pattern("BYC", 0, 1000, 2000),
             // The trips stopping at G are much faster.
             pattern("DF", 0, 1000),
@@ -583,7 +614,7 @@ class PipelineTest {
             pattern("PQR", 0, 300, 600),
             pattern("RSP", 0, 300, 600),
         )
-        val network = deriveNetwork(patterns, emptySet(), { it }, HopChainRule())
+        val network = deriveNetwork(patterns, 10, { it }, SavingLimits())
         assertEquals(
             listOf("AB", "BC", "BYC", "CDGF", "CE", "PQRSP"),
             network.lines.map { it.stations.joinToString("") },
@@ -591,8 +622,7 @@ class PipelineTest {
         assertEquals(listOf(true), network.lines.filter { it.isRing }.map { it.stations.first() == "P" })
         assertEquals(
             listOf(
-                WarningKind.INCONSISTENT_HOP_CHAINS,
-                WarningKind.FASTER_HOP_CHAIN,
+                WarningKind.SLOW_HOP,
                 WarningKind.PARALLEL_LINES,
                 WarningKind.RING,
             ),
@@ -601,8 +631,7 @@ class PipelineTest {
         assertEquals(
             listOf(
                 "kind,stations,station_ids,involved",
-                "inconsistent-hop-chains,B – C,B C,\"B > C: 5.0 min, 20 trip days; B > Y > C: 33.3 min, 10 trip days\"",
-                "faster-hop-chain,D – F,D F,\"D > F: 16.7 min, 10 trip days; D > G > F: 6.7 min, 10 trip days\"",
+                "slow-hop,D – F,D F,\"D > F: 16.7 min, 10 trip days; D > G > F: 6.7 min, 10 trip days\"",
                 "parallel-lines,B – C,B C,\"B > C: 5.0 min, 20 trip days; B > Y > C: 16.7 + 16.7 min, 10 + 10 trip days\"",
                 "ring,P,P,\"P > Q > R > S > P: 5.0 + 5.0 + 5.0 + 5.0 min, 10 + 10 + 10 + 10 trip days\"",
             ),
@@ -637,8 +666,8 @@ class PipelineTest {
             trip("r", "HI", 1),
             trip("s", "HI"),
         )
-        assertEquals(setOf(Hop("A", "C"), Hop("A", "D")), hopsLeftOut(trips, 10))
-        assertEquals(setOf(Hop("A", "D")), hopsLeftOut(trips, 9))
+        assertEquals(setOf(Hop("A", "C"), Hop("A", "D")), hopsLeftOut(stopPatterns(trips), 10))
+        assertEquals(setOf(Hop("A", "D")), hopsLeftOut(stopPatterns(trips), 9))
     }
 
     @Test
@@ -646,14 +675,53 @@ class PipelineTest {
         // The hop from A to C can't be replaced by the hop chain via B, because B to C runs only once.
         val trips = listOf(trip("r", "AC"), trip("r", "AB"), trip("r", "ABC", 1))
 
-        fun lines(leftOut: Set<Hop>) = deriveNetwork(stopPatterns(trips), leftOut, { it }, HopChainRule())
+        fun lines(minDates: Int) = deriveNetwork(stopPatterns(trips), minDates, { it }, SavingLimits())
             .lines.map { it.stations.joinToString("") }
-        assertEquals(listOf("BAC"), lines(hopsLeftOut(trips, 10)))
-        assertEquals(listOf("ABC"), lines(emptySet()))
+        assertEquals(listOf("BAC"), lines(10))
+        assertEquals(listOf("ABC"), lines(1))
+    }
+
+    /** The lines and warnings for the hop from A to C, given the seconds and the dates of the trips having it. */
+    private fun hopBesideChain(vararg hops: Pair<Long, List<Int>>): Pair<List<String>, List<String>> {
+        // The trips stopping at B take 20 minutes.
+        val chain = pattern("ABC", 0, 600, 1200)
+        val patterns = hops.mapIndexed { i, (secs, dates) ->
+            val times = listOf(TimedTrip(listOf(0, secs), listOf(0, secs), dates.size.toLong()))
+            StopPattern("r$i", listOf("A", "C"), times, dates.associate { LocalDate.of(2026, 11, it) to 1 }, false)
+        }
+        val network = deriveNetwork(patterns + chain, 10, { it }, SavingLimits())
+        return network.lines.map { it.stations.joinToString("") } to
+            network.warnings.map { it.kind.label }.filter { it != "parallel-lines" }
     }
 
     @Test
-    fun `PathFinder takes sections, matches the travel time and reports ambiguous ways and detours`() {
+    fun `deriveNetwork decides by the travel time whether a hop is a line section`() {
+        val days = (1..10).toList()
+        val existing = listOf("ABC")
+        // A direct line from A to C closes a ring.
+        val direct = listOf("ABCA")
+        assertEquals(direct, hopBesideChain(500L to days).first)
+        assertEquals(existing to listOf("rather-fast"), hopBesideChain(800L to days))
+        assertEquals(existing to emptyList(), hopBesideChain(1100L to days))
+        assertEquals(existing to listOf("rather-slow"), hopBesideChain(1500L to days))
+        assertEquals(existing to listOf("slow-hop"), hopBesideChain(2000L to days))
+    }
+
+    @Test
+    fun `deriveNetwork counts a verdict only if its trips together meet the 10-date rule`() {
+        val days = (1..10).toList()
+        val existing = listOf("ABC")
+        // Too few of the trips are fast.
+        assertEquals(existing to emptyList(), hopBesideChain(1100L to days, 500L to listOf(1, 2)))
+        // Two routes together have enough fast trips, although most trips are slower.
+        val fast = arrayOf(500L to days.take(5), 510L to days.drop(5))
+        assertEquals(listOf("ABCA"), hopBesideChain(1100L to days, *fast).first)
+        // No verdict has enough dates, so the one with the most trip days counts.
+        assertEquals(existing to listOf("rather-slow"), hopBesideChain(1500L to days.take(6), 500L to days.drop(6)))
+    }
+
+    @Test
+    fun `PathFinder takes sections, matches the travel time and reports doubtful paths`() {
         // Three lines between the junctions J and K: via P (10 min), via S (10 min 10 s), via Q and R (20 min).
         val patterns = listOf(
             pattern("TJPKU", 0, 300, 600, 900, 1200),
@@ -661,12 +729,12 @@ class PipelineTest {
             pattern("TJQRKU", 0, 300, 700, 1100, 1500, 1800),
             pattern("YZ", 0, 100),
         )
-        val network = deriveNetwork(patterns, emptySet(), { it }, HopChainRule())
+        val network = deriveNetwork(patterns, 10, { it }, SavingLimits())
         assertEquals(
             listOf("JPK", "JQRK", "JSK", "JT", "KU", "YZ"),
             network.lines.map { it.stations.joinToString("") },
         )
-        val finder = PathFinder(network, HopChainRule(), 5)
+        val finder = PathFinder(network, SavingLimits(), 5)
         assertEquals(
             listOf("JPK" to 600L, "JSK" to 610L, "JQRK" to 1200L),
             finder.candidates("J", "K").map { it.stations.joinToString("") to it.secs },
@@ -676,13 +744,28 @@ class PipelineTest {
         assertEquals(PathOutcome.SECTION to listOf(LineRun(0, 2, 1)), path("K", "P", 300))
         assertEquals(PathOutcome.AMBIGUOUS to listOf(LineRun(0, 0, 2)), path("J", "K", 600))
         assertEquals(PathOutcome.MATCHED to listOf(LineRun(1, 3, 0)), path("K", "J", 1100))
-        // Even the shortest way takes far longer than the hop chain rule allows.
-        assertEquals(PathOutcome.DETOUR to listOf(LineRun(0, 0, 2)), path("J", "K", 100))
+        // Even the shortest way takes far longer than the hop, or far less.
+        assertEquals(PathOutcome.TOO_FAST to listOf(LineRun(0, 0, 2)), path("J", "K", 100))
+        assertEquals(PathOutcome.TOO_SLOW to listOf(LineRun(0, 0, 2)), path("J", "K", 3000))
         assertEquals(PathOutcome.UNCONNECTABLE to null, path("J", "Z", 100))
         assertEquals(
             listOf(LineRun(3, 1, 0), LineRun(0, 0, 2), LineRun(4, 0, 1)),
             path("T", "U", 1200).second,
         )
+    }
+
+    @Test
+    fun `PathFinder keeps a hop on its line section, but reports other ways that it fits`() {
+        val patterns = listOf(pattern("TAB", 0, 300, 1000), pattern("APB", 0, 1000, 2000), pattern("BU", 0, 300))
+        val network = deriveNetwork(patterns, 10, { it }, SavingLimits())
+        assertEquals(listOf("AB", "APB", "AT", "BU"), network.lines.map { it.stations.joinToString("") })
+        val finder = PathFinder(network, SavingLimits(), 5)
+
+        fun path(secs: Long) = finder.path("A", "B", secs)
+        assertEquals(PathOutcome.SECTION, path(700).outcome)
+        val slow = path(1900)
+        assertEquals(PathOutcome.AMBIGUOUS_SECTION to listOf("A", "B"), slow.outcome to slow.way?.stations)
+        assertEquals(listOf("APB"), slow.candidates.map { it.stations.joinToString("") })
     }
 
     @Test
@@ -712,9 +795,9 @@ class PipelineTest {
         )
         val input = RegionalInput(trips, routes, stations, 0)
         val patterns = stopPatterns(trips)
-        val network = deriveNetwork(patterns, hopsLeftOut(trips, 10), { it }, HopChainRule())
+        val network = deriveNetwork(patterns, 10, { it }, SavingLimits())
         assertEquals(listOf("ABC", "CD", "CE"), network.lines.map { it.stations.joinToString("") })
-        val services = deriveServices(input, patterns, network, PathFinder(network, HopChainRule(), 5))
+        val services = deriveServices(input, patterns, network, PathFinder(network, SavingLimits(), 5))
         val file = servicesFile(services, nodeIds(network, stations), ServicesSource(5, network.passSavingSecs))
 
         assertEquals(listOf(listOf(0, 0, 2, 1, 0, 1), listOf(2, 0, 1), emptyList()), file.routes.coverage)
@@ -753,10 +836,10 @@ class PipelineTest {
         )
         val stations = "ABCD".map { it.toString() }.associateWith { StationInfo(it, 52.0, 13.0) }
         val routes = listOf("r", "s").associateWith { RouteInfo(it, RouteType(106), null) }
-        val network = deriveNetwork(stopPatterns(trips), hopsLeftOut(trips, 10), { it }, HopChainRule())
+        val network = deriveNetwork(stopPatterns(trips), 10, { it }, SavingLimits())
         assertEquals(listOf("ABCD"), network.lines.map { it.stations.joinToString("") })
         val input = RegionalInput(trips, routes, stations, 0)
-        val services = deriveServices(input, stopPatterns(trips), network, PathFinder(network, HopChainRule(), 5))
+        val services = deriveServices(input, stopPatterns(trips), network, PathFinder(network, SavingLimits(), 5))
         assertEquals(listOf(listOf(LineRun(0, 0, 3)), listOf(LineRun(0, 1, 3))), services.routes.map { it.coverage })
     }
 

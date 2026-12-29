@@ -141,8 +141,7 @@ information of a main route span.)
 
 # Building the network graph from the timetable data
 
-see [pipeline/spec.md](pipeline/spec.md) (which needs updating with the upcoming implementation changes already 
-described here.)
+see [pipeline/spec.md](pipeline/spec.md)
 
 Network building has two parts:
  1. deriving the lines and junctions in the network. This especially tricky when there could be parallel paths between 
