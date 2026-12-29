@@ -142,7 +142,8 @@ registerStep(
         (findProperty("rail") ?: "data/rail").toString(),
         (findProperty("out") ?: "data/network/network.json").toString(),
         (findProperty("servicesOut") ?: "data/network/services.json").toString(),
-        (findProperty("warnings") ?: "data/reports/network_warnings.csv").toString(),
+        (findProperty("reports") ?: "data/reports").toString(),
+        (findProperty("lineSectionDecisions") ?: "data/manual/line-section-decisions.csv").toString(),
         // Only the limits that differ from the defaults in SavingLimits.kt.
         (findProperty("limits") ?: "").toString(),
         (findProperty("minDates") ?: "10").toString(),

@@ -17,9 +17,9 @@ particular to its output. What several steps share is in files of its own:
 - `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, the typical stop sequence, and which main route spans are shown (`listedSpans`).
 - `RegionalTrips.kt`: loads the trips of the regional network.
 - `Hubs.kt`: rank and choice of the hub stations, also used for the regional ones.
-- `ReportFormats.kt`: helpers for writing HTML and CSV reports.
+- `ReportFormats.kt`: helpers for writing HTML and CSV reports, and for reading CSV files.
 
-The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a way, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `Services.kt` those of the routes.
+The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a way, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `Services.kt` those of the routes. `LineSectionDecisions.kt` reads the manual input file for line sections, and `LineSectionDoubts.kt` writes the report that belongs to it.
 
 Things to watch out for:
 

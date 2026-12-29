@@ -4,8 +4,8 @@ The `network` step of the pipeline reports everything about the regional network
 all these warnings, what causes them and which file they go to. The algorithms that find them are described in
 [pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only".
 
-**Status:** the three files are planned. So far, all warnings marked "existing" are in one file,
-`pipeline/data/reports/network_warnings.csv`, which the three files will replace.
+**Status:** `line-section-doubts.csv` and `network-oddities.csv` exist. `pathing-doubts.csv` is planned: so far, the warnings
+for it are in `pipeline/data/reports/network_warnings.csv`, in the format of the oddities, one row per hop or line section.
 
 ## The three files
 
@@ -35,16 +35,19 @@ warnings of step 2, except those about the decision itself.
 | `rather-fast` | 1 | existing | Ambiguous line section: some trips are rather fast for a hop chain, and fit none. | A fast train on the existing line, or a shorter line of its own. |
 | `rather-slow` | 1 | existing | Ambiguous line section: some trips are rather slow for a hop chain, and fit none. | A slow train on the existing line, or a longer or slower line of its own. |
 | `slow-hop` | 1 | existing | The verdict "inconsistent" counts: trains with fewer stops are much slower than those with more. | The train waits on the way, for example for a crossing train or before a terminus. Or it takes a longer line where no train stops. |
-| `unconnectable` | 2 | existing | A hop has no candidate. Hops left out by the 10-date rule are reported only for main route spans. | The 10-date rule left out the hop, or a manual decision `path` forbids its line section. |
+| `unconnectable` | 2 | existing | A hop has no candidate. | The 10-date rule left out the hop, or a manual decision `path` forbids its line section. |
 | `no-fast-way` → pathing | 2 | existing | The hop is too fast for all candidates. | The line section is missing, because these trips don't meet the 10-date rule or a manual decision forbids it. |
 | `no-matching-way` → pathing | 2 | existing | The hop is too fast for some candidates and too slow for all others. | The right way is missing in the network or not among the candidates searched. |
-| `forced-reversal` → pathing | 2 | new, now part of `reversal` | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
-| `detour` → pathing | 2 | planned | The way taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
-| `unproven-section` | 2 | planned | Step 1 made the hop a line section only because no hop chain fills it, but all trip groups with the hop also fit another way through the network. | No single trip stops at all the stations in between, so step 1 had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
+| `forced-reversal` → pathing | 2 | existing | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
+| `detour` → pathing | 2 | existing | The way taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
+| `unproven-section` | 2 | existing | Step 1 made the hop a line section only because no hop chain fills it, but all trip groups with the hop also fit another way through the network. | No single trip stops at all the stations in between, so step 1 had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
 | `unused-section` | 2 | planned | No trip takes a line section, because manual pathing sends all trips with its hop another way. | The line section should not exist: decide `path`. |
 
 - `unconnectable` doesn't move to the other file, because there is no way to choose from.
-- `forced-reversal` is reported for each hop concerned that is no line section.
+- `forced-reversal` is reported for each hop concerned that is no line section. The other candidates are those that the hop
+  fits, or if it fits none, those that are possible, as for the choice of the path.
+- The reasons of step 2 are not reported for the trips with a hop left out by the 10-date rule, but only for main route
+  spans with it.
 
 ## Pathing doubts
 
@@ -52,7 +55,7 @@ warnings of step 2, except those about the decision itself.
 |---|---|---|---|
 | `ambiguous-pathing` | existing, to be narrowed | Several ways could be the path of some trips. If the hop is a line section, it is reported only for trips that fit another way and are clearly slower than the others, see [feature-manual-pathing.md](feature-manual-pathing.md), "Why trips take the line section of their hop". | Lines that are about equally fast. On a line section: the train waits, or takes the other way after all. |
 | `no-slow-way` | existing | The hop is too slow for all candidates. | The train waits on the way, or the longer way it takes is not among the few candidates searched. The input file can give that way. |
-| `avoidable-reversal` | new, now part of `reversal` | The path of a trip uses a line section twice, but another candidate of a hop concerned avoids it. | The heuristic chose the wrong way, because it looks at each hop on its own. Or the train really turns around. |
+| `avoidable-reversal` | existing | The path of a trip uses a line section twice, but another candidate of a hop concerned avoids it. | The heuristic chose the wrong way, because it looks at each hop on its own. Or the train really turns around. |
 | `mixed-ways` | planned | Trips of the same route take different ways over the same hop. | Small differences in travel time send some trips another way. Or some trips really take a diversion. |
 | the reasons marked "→ pathing" above | | The hop has the decision `path` in `line-section-decisions.csv`. | See above. |
 
@@ -65,14 +68,15 @@ a row, with the columns for numbers left empty.
 
 | Reason | Files | Status | Condition | What to do |
 |---|---|---|---|---|
-| `manual` | both | planned | There is a decision. This is no warning, but keeps the decision visible. | Nothing. |
-| `manual-unused` | both | planned | No trip has the hop (of this route), for example because a station ID is no longer in the data, or because `ignore` rows leave out all these trips. | Remove or correct the row. |
-| `manual-redundant` | both | planned | The heuristic would decide the same and have no doubt about it. | The row can be removed. |
+| `manual` | both | existing for line sections | There is a decision. This is no warning, but keeps the decision visible. | Nothing. |
+| `manual-unused` | both | existing for line sections | No trip has the hop (of this route), for example because a station ID is no longer in the data, or because `ignore` rows leave out all these trips. An `ignore` row itself is unused only if there is no such trip in the data. | Remove or correct the row. |
+| `manual-redundant` | both | existing for line sections | The heuristic would decide the same and have no doubt about it. | The row can be removed. |
 | `manual-impossible` | pathing | planned | There is no such way: a via station is not in the network or can't be reached without passing a station twice, or the way is `direct`, but the hop is no line section. The heuristic decides instead. | Correct the row, or add the line section. |
 | `manual-too-fast` | pathing | planned | Some trips are too fast for the way given. | Check the row: these trips can't have run along this way. |
 
 - A decision that agrees with a heuristic in doubt is not redundant: it confirms the result, for example `path` for a hop with
   `rather-slow`.
+- The other reasons are still listed beside the decision. Only the doubts of step 2 depend on the network with the decision.
 - `ignore` is never redundant.
 - There is no warning for trips that are too slow for the way given, because a slow train may just be waiting.
 
@@ -82,15 +86,15 @@ Neither input file can resolve these. They hint at errors in the data or are rea
 
 | Kind | Status | Condition | Likely causes |
 |---|---|---|---|
-| `parallel-lines` | existing, to be narrowed | Two or more lines connect the same two stations, and none of them is a single line section. | Often duplicate station IDs, see [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md). Can be real. |
+| `parallel-lines` | existing | Two or more lines connect the same two stations, and none of them is a single line section. | Often duplicate station IDs, see [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md). Can be real. |
 | `loop` | existing | The two ends of a line are the same junction. | A missing line section, or a station split into two IDs. Can be real (a balloon loop). |
 | `ring` | existing | A closed chain of stopping stations has no junction, so it doesn't touch the rest of the network, and its start is arbitrary. | As for a loop. Can be real (an isolated circular line). Berlin's Ringbahn is no ring: several junctions split it into plain lines. |
-| `repeated-section` | new, now part of `reversal` | A trip uses a line section twice, and both hops are line sections: it stops at A, B and A again. | Usually real: the train serves a branch and comes back. |
-| `isolated-part` | planned | A part of the network is not connected to the rest. | A station split into two IDs, or a hop left out by the 10-date rule. Can be real (narrow-gauge railways, lines abroad). |
+| `repeated-section` | existing | A trip uses a line section twice, and both hops are line sections: it stops at A, B and A again. | Usually real: the train serves a branch and comes back. |
+| `isolated-part` | existing | A part of the network is not connected to the rest. | A station split into two IDs, or a hop left out by the 10-date rule. Can be real (narrow-gauge railways, lines abroad). |
 
 Station errors found this way are fixed in `stationParts` in `Preprocessing.kt`.
 
-The format is that of `network_warnings.csv`:
+The format:
 
 | Column | Content |
 |---|---|
@@ -104,9 +108,9 @@ The format is that of `network_warnings.csv`:
 These stop the run before anything is written, with a message on the console:
 
 - a regional trip is suspiciously long (existing, see `MAX_REGIONAL_TRIP_KM` in `RegionalTrips.kt`),
-- an input file has mistakes (planned, see "Checks when reading the file" in the documents of the two features).
+- an input file has mistakes (existing for line sections, see "Checks when reading the file" in the documents of the two features).
 
-The run also prints the number of warnings of each kind, and (planned) the number of trips left out by `ignore` rows.
+The run also prints the number of warnings of each kind, and the number of trips left out by `ignore` rows.
 
 ## Notes on the new checks
 

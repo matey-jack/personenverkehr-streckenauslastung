@@ -112,6 +112,15 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
     return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed)
 }
 
+/** The [input] without the trips that have a hop with the decision [Decision.IGNORE], and without routes left empty. */
+internal fun withoutIgnored(input: RegionalInput, decisions: Map<Hop, Decision>): RegionalInput {
+    val ignored = decisions.filterValues { it == Decision.IGNORE }.keys
+    if (ignored.isEmpty()) return input
+    val trips = input.trips.filter { trip -> hops(trip.stations).none { it in ignored } }
+    val routes = trips.map { it.routeId }.toSet()
+    return RegionalInput(trips, input.routes.filterKeys { it in routes }, input.stations, input.untimed)
+}
+
 /** The distance between two stations as the crow flies, in kilometres; 0 if one of them has no coordinates. */
 private fun km(a: StationInfo?, b: StationInfo?): Double {
     val (latA, lonA) = (a?.lat ?: return 0.0) to (a.lon ?: return 0.0)
@@ -122,7 +131,7 @@ private fun km(a: StationInfo?, b: StationInfo?): Double {
     return 2 * 6371 * asin(sqrt(haversine(latB - latA) + cosines * haversine(lonB - lonA)))
 }
 
-/** The length of a trip stopping at [stations]: the sum of the distances between its stops as the crow flies. */
+/** The length of a trip or way along [stations]: the sum of the distances between its stops as the crow flies. */
 internal fun tripKm(stations: List<String>, infos: Map<String, StationInfo>): Double =
     stations.map { infos[it] }.filter { it?.lat != null && it.lon != null }.zipWithNext(::km).sum()
 

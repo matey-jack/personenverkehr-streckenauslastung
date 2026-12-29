@@ -229,6 +229,18 @@ internal class PathFinder(
         return HopPath(if (ambiguous) PathOutcome.AMBIGUOUS else PathOutcome.MATCHED, best, ranked)
     }
 
+    /**
+     * The way from [x] to [y], other than their own line section, that a hop taking [hopSecs] matches best: of those
+     * that it fits, or else of those that are possible, or else of all ways searched; null if there is none.
+     */
+    fun otherWay(x: String, y: String, hopSecs: Long): Way? {
+        fun others(maxSecs: Long) = candidates(x, y, maxSecs).filter { it.passed > 0 }
+        val byFit = others(limits.longestPossible(hopSecs)).groupBy { compare(it, hopSecs) }
+        val best = byFit[Fit.FITS]
+            ?: (byFit[Fit.RATHER_FAST].orEmpty() + byFit[Fit.RATHER_SLOW].orEmpty()).ifEmpty { others(Long.MAX_VALUE) }
+        return rank(best, hopSecs).firstOrNull()
+    }
+
     private fun compare(way: Way, hopSecs: Long) = limits.compare(hopSecs, way.secs, way.passed)
 
     /**

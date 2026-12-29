@@ -83,8 +83,9 @@ Errors stop the run before anything is written. All of them are reported togethe
 - a name that clearly doesn't belong to its station ID. The comparison is lenient (upper and lower case, punctuation,
   additions like "Bahnhof" or "Bf"). This catches a wrongly copied ID, which would otherwise be easy to misread.
 - two rows for the same hop, in either direction.
+- a row without two different station IDs, or a missing column.
 
-Problems that new data or another decision can cause are warnings in the output file instead: `manual-unused` and
+An ID that is not in the data has no name to compare with, so it is no error. Problems that new data or another decision can cause are warnings in the output file instead: `manual-unused` and
 `manual-redundant`, see [network-warnings.md](network-warnings.md).
 
 ### Effect of the decisions
@@ -126,10 +127,11 @@ an undecided row has to be filled in after copying: an empty decision is an erro
 |---|---|
 | `from_id` … `comment` | as in the input file |
 | `reasons` | why the hop is listed, separated by spaces |
-| `heuristic_decision` | `section` or `path`: what step 1 would decide without the row for this hop, but with all others |
+| `heuristic_decision` | `section` or `path`: what step 1 would decide without the row for this hop, but with all others. Empty for `ignore`, and if `ignore` rows leave out all trips with the hop, because step 1 never sees them. |
 | `num_routes`, `trip_days`, `median_mins` | routes with this hop, their trip days and median travel time |
 | `route_id`, `route`, `route_first_station`, `route_last_station` | the route with the most trip days on this hop: ID, short name without suffix, ends of its primary route span |
 | `route_trip_days`, `route_median_mins` | trip days and median travel time of that route on this hop |
+| `doubtful_trip_days`, `doubtful_median_mins`, `doubtful_route` | trip days, median travel time and main route (short name) of only the trips that cause the reasons, all reasons taken together; empty if there is no reason other than the manual ones |
 | `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with trips that have a hop chain filling the hop, their trip days and median travel time |
 | `filling_num_chains` | number of different hop chains filling the hop |
 | `filling_route`, `filling_chain` | the hop chain filling the hop with the most trip days: short name of its main route, and its stations |
@@ -138,8 +140,12 @@ an undecided row has to be filled in after copying: an empty decision is an erro
 - Hops are sorted by trip days, most first, then by the names and IDs of their ends.
 - The numbers of the hop and its main route include the trips left out by `ignore`, so that these decisions can still be
   checked. The filling columns don't, because step 1 doesn't use the hop chains of these trips either.
-- If step 1 makes the hop no line section, the filling columns leave out the hop chains that all trip groups are too fast
-  for. For a line section, they count all of them.
+- The doubt often comes from a few trips only. For example, the median between Frankfurt Süd and Frankfurt Hbf is 6 minutes,
+  but the reason `slow-hop` comes from the slow trips of RB58, which take 15.
+- If `heuristic_decision` is `path`, the filling columns leave out the hop chains that all trip groups are too fast for.
+  Otherwise, they count all of them.
+- `other_way` is the best match among the ways that the hop fits, or else among those that are possible, or else among all
+  ways searched.
 - Hop chains are listed even if they contain ambiguous hops themselves. If a trip runs A … B … Z, it shows that B is on a way
   from A to Z, however the hop from A to B is resolved. So hops can be decided in any order, without extra runs.
 - `other_way` is needed for hops that no hop chain fills, for example those with the reason `unproven-section`. All ways that come
