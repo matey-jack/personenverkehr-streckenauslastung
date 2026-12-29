@@ -23,36 +23,23 @@ were measured on 2026-12-29 with a throwaway copy of the code, so they have no s
 
 The spec has the decisions already taken. Each question has a proposal, which the increments below assume.
 
-To be decided before increment 1:
-
-1. **Bielefeld – Hamm:** comparing week by week makes this a line section, probably a wrong one (see
-   [LongDistanceNetwork.md](LongDistanceNetwork.md), "Closures"). Proposal: decide `no-section`. The alternative is a
-   stricter rule: a hop is only a line section if it is too fast for the hop chains both in the same week and over all
-   weeks. This would probably avoid such cases, but is not tried out.
-
 To be decided before increment 3:
 
-2. **What does the filter count?** Proposal: "at least N trips on at least D dates", counting both directions together.
+1. **What does the filter count?** Proposal: "at least N trips on at least D dates", counting both directions together.
    It starts without a restriction. For comparison: of the 138 routes, 125 have at least 1 trip on 35 dates, 91 at least
    4, and 71 at least 6. The duplicate trips (about 5 %) are counted twice for now.
 
 To be decided before increment 4:
 
-3. **Which country is a station in?** The station ID tells it: `de:`, `ch:` and so on, or a numeric ID with the UIC code
+2. **Which country is a station in?** The station ID tells it: `de:`, `ch:` and so on, or a numeric ID with the UIC code
    of the country. Border points like "Kehl(Gr)" and "Emmerich(Gr)" do have the German code 80.
    Proposal: use the ID, and count only Basel Bad as German by a list of exceptions. Basel SBB and Salzburg are the
    other ends of line sections with an end in Germany, so they are shown anyway.
 
 To be decided before increment 5:
 
-4. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
+3. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
    by length, and take the median over all hops with the section.
-5. **Junctions in the saving:** nobody stops at a junction, so passing it saves no time. Decision: it doesn't count as a
-   station passed.
-6. **Stations that only regional trains serve:** the example Karlsruhe – Mannheim needs one as a junction. Decision: a
-   subnetwork file can declare any station of the GTFS data, also if no long-distance train stops there.
-7. **Term:** in [Domain.md](Domain.md), a junction is a station. It has to be extended to junctions without a station,
-   and "subnetwork" needs a definition.
 
 To be decided before merging long-distance and regional networks: 
  - should the regional network be compared week by week as well?
@@ -110,7 +97,7 @@ shows all.
 
 ### 4. Filter by country
 
-- `network.json` gets a column with the country of each node, found in the pipeline (question 3). This raises
+- `network.json` gets a column with the country of each node, found in the pipeline (question 2). This raises
   `NETWORK_VERSION`.
 - The sidebar gets a list of the countries to select from, with the rule of the spec, "Detail decisions". It applies together with the
   filter by trips.
@@ -124,6 +111,7 @@ its lines.
   input files.
 - Replace the hops listed there by the new line sections, before the lines are joined. The trip pathing takes the
   declared subnetwork for them.
+- At a junction without a station, the path finder only allows the directions that the listed hops use.
 - Write the junctions as nodes with `isStation` false; the frontend shows them differently from stations.
 - Start with Planena (Halle, Leipzig, Erfurt), as it needs only one junction. Then the lines around Mannheim, which
   replace the makeshift pathing decision for Stuttgart – Mannheim.

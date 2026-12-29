@@ -72,9 +72,9 @@ so far. `./gradlew longDistanceSections -PbyWeek=false` shows the result without
 Findings:
 
 - 426 of the 553 trip days München – Nürnberg now run via Ingolstadt, instead of 3.
-- All 17 new parallel sections are still found, and there is one more: Bielefeld – Hamm. It is probably wrong. The
-  non-stop trains take 27 minutes in all weeks, but from 2 November those stopping at Gütersloh take 43 instead of 33. So
-  a closure can also slow down only the trains that stop.
+- All 17 new parallel sections are still found, and there is one more: Bielefeld – Hamm. It is wrong, so it gets a manual
+  decision, see "Manual decisions". The non-stop trains take 27 minutes in all weeks, but from 2 November those stopping
+  at Gütersloh take 43 instead of 33. So a closure can also slow down only the trains that stop.
 - Travel times still differ within a week, for example by direction, see "Manual decisions".
 
 ### Showing it
@@ -204,10 +204,10 @@ In `line-section-decisions.csv`:
 | Vaihingen (E) – Mannheim | `section` | A real line, different from the detours via Wiesloch-Walldorf or Heidelberg. |
 | Stuttgart – Mannheim | `no-section` | It always takes the line via Vaihingen (E). I suppose that the one train that stops in Vaihingen and is much slower than the normal direct hop simply is a very slow train. |
 | Frankfurt Flughafen – Hanau | `no-section` | It goes via Frankfurt Süd. I don't know why the stopping trips are so much slower, but there simply is no other direct line in the real world. |
+| Bielefeld – Hamm | `no-section` | It is on the line via Gütersloh. It only becomes a line section because a closure slows down the trains stopping there, see "Closures". |
 
-All the other 15 new parallel lines seem correct to me. (This was before Bielefeld – Hamm came up, see "Closures". I have
-a hunch that some of the doubtful rejected cases might be actual parallel lines... at least partially up to certain
-junctions that we'll add in a later step.)
+All the other 15 new parallel lines seem correct to me. (I have a hunch that some of the doubtful rejected cases might be
+actual parallel lines... at least partially up to certain junctions that we'll add in a later step.)
 
 In `pathing-decisions.csv`:
 
@@ -287,16 +287,24 @@ position of the junction. In the general case, there can be more hops that are r
 including existing stations, and more than two sections. The Mannheim-Stuttgart line is a good example of this.
 
 An important case is also that a hop like Aschaffenburg to Würzburg or Karlsruhe to Mannheim is replaced by turning an
-existing station on a regional line into a junction and connecting it with a new junction on a "direct line". This
+existing station on a regional line into a junction station and connecting it with a new junction on a "direct line". This
 allows the pathing algorithm to use the combination of regional and direct line instead of having to guess whether the
 hop defines its own line section or not.
+
+Nobody stops at a junction, so passing it saves no time. So when we compare a hop with a path (see
+[NetworkDerivation.md](NetworkDerivation.md), "Comparing a hop with a path"), a junction that is no station doesn't count
+as a station in between.
 
 Data format:
 - a separate json5 file for each subnetwork which includes the following parts.
 - declaration of GTFS stations to connect to: station ID plus a short name to be used in the remainder of the file.
+  This can be any station of the GTFS data, also if no long-distance train stops there, as needed for Karlsruhe to
+  Mannheim.
 - declaration of new junctions: a name and geo-coordinates. The name must be globally unique among junctions (across all
   the json5 files), so that the program can use `Abzweig $name` as an ID that will automatically be different from any
   station names.
 - list of hops that are to be replaced or re-routed via the new junctions. This data will also be accessed by the
   network-derivation algorithm, automatically taking the hint that this hop is to be routed via the declared subnetwork.
+  The list also tells which directions are connected at a junction without a station: a path can only go from one line
+  section to another there if one of these hops does. So at Planena, no path goes from Halle to Leipzig.
 - finally list of new sections with their length in km.

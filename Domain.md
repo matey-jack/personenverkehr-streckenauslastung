@@ -27,15 +27,19 @@ In this order, each definition only needs those before it:
 | Term | Meaning | In code |
 |---|---|---|
 | **station** | A place where trips stop. All platforms together are one station. | |
-| **line section** | A direct connection of two neighbouring stations, with no station in between. | `Network.sections`, web: `LineSection` |
+| **node** | A point of the network that line sections connect: a station, or a place without one where tracks fork. | web: `NetworkNode` |
+| **line section** | A direct connection of two neighbouring nodes, with no station in between. | `Network.sections`, web: `LineSection` |
 | **terminal** | A station with one line section. | |
 | **stopping station** | A station with two line sections. | |
-| **junction** | A station with at least three line sections. | |
+| **junction** | A node with at least three line sections. | |
+| **junction station** | A junction that is a station. In the network derived from GTFS data, all junctions are. | |
 | **line** | A sequence of line sections from one junction or terminal to the next. All stations in between are stopping stations. | `NetLine`, web: `Line` |
-| **network** | All lines with their stations. | web: `RegionalNetwork` |
+| **network** | All lines with their nodes. | web: `RegionalNetwork` |
 | **path** | A sequence of connected line sections from one station to another. It can be a single line section. | `NetworkPath` |
-| **node** | What line sections connect. For now, each node is a station. Later, there will be junctions without a station. | web: `NetworkNode` |
 | **run** | A stretch of a single line. Paths and coverages are stored as lists of runs. | `LineRun`, web: `Run` |
+
+A junction without a station usually has just three line sections, and unlike at a station, trains can't run between all
+of them: where a line forks, they can't run from one branch to the other.
 
 A line in this sense is not a numbered railway line ("Strecke 3600"), which usually continues beyond junctions. In
 German, "line" is "Strecke", and "route" is "Linie".
@@ -89,6 +93,7 @@ These are needed to find the line sections and paths:
 | **fit** | What the saving says: the hop is too fast, rather fast, fits, rather slow or too slow. | `Fit` |
 | **10-date rule** | A hop is only taken into account if its trips run on enough dates. | `minDates` |
 | **manual decision** | A row in an input file that overrides the heuristic, either about a line section or about the path of a hop. | `LineSectionDecision`, `PathingDecision` |
+| **subnetwork** | A connected set of manually defined junctions and line sections that replaces the derived line sections of some related hops. It joins the rest of the network at stations. | |
 | **warning** | Anything in the result that looks wrong. It is either a doubt or an oddity. | `WarningKind` |
 | **doubt** | A warning that a manual decision can settle. The **reasons** in a report are its kinds of warning. | `Doubts` |
 | **oddity** | A warning that no manual decision can settle. It hints at an error in the data, or it is real. | `NetworkWarning` |

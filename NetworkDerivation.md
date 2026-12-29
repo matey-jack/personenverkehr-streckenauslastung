@@ -132,8 +132,8 @@ decide about the hop. The first row that applies is taken:
   fast, the hop fits the hop chain although it has a line of its own. Only a manual decision helps there, see "Example:
   Frankfurt Süd – Frankfurt Hbf".
 
-Then the line sections are joined to lines. Since we do all of this from GTFS data alone, all junctions so far are also
-stations.
+Then the line sections are joined to lines. Since we do all of this from GTFS data alone, all junctions so far are
+junction stations.
 
 ## Finding the path of a trip
 
