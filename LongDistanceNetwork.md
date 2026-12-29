@@ -161,7 +161,9 @@ The reports, whose columns are described in `LongDistanceSections.kt`:
 - **P:** [long-distance_new_parallel_sections.csv](pipeline/data/reports/long-distance_new_parallel_sections.csv) has the
   new parallel sections, also those abroad. It has one row for each hop chain, that is for each sequence of stops of the
   trips that stop in between: 21 rows for 17 sections, because Stuttgart – Mannheim has four of them, and Frankfurt
-  Flughafen – Hanau two. `direct_line_trip_days` counts the trips that prove the section.
+  Flughafen – Hanau two. The columns `direct_line_…` are about only the trips that prove the section. `fit_of_all_trips`
+  is about the median of all direct trips, so it can be `FITS`: from Vaihingen (E) to Mannheim trains take 26 minutes,
+  too fast for the 42 minutes via Heidelberg, but 39 minutes in the other direction.
 - **H:** [long-distance_hops.csv](pipeline/data/reports/long-distance_hops.csv) has the hops with an end in Germany that
   are no line section. These are the 193 + 10 pathed ones, and also the 237 + 16 left out by the 10-date rule, because
   their trips still need a path: 456 hops. It has one row for each path that some of the trips take, so 651 rows.

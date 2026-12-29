@@ -14,8 +14,8 @@ private const val SECTIONS_HEADER = "from_id,from_name,to_id,to_name,km,minutes,
 private const val HOPS_HEADER =
     "from_id,from_name,to_id,to_name,km,hop_trip_days,trip_days,min_minutes,max_minutes,outcomes,path_minutes,path"
 private const val NEW_PARALLEL_HEADER = "from_id,from_name,to_id,to_name,km,first_date,last_date," +
-    "minutes,fast_minutes,trip_days,direct_line_trip_days,routes," +
-    "chain,chain_minutes,chain_trip_days,chain_routes,saved_minutes,stops_between,fit"
+    "minutes,fast_minutes,trip_days,direct_line_trip_days,direct_line_minutes,routes," +
+    "chain,chain_minutes,chain_trip_days,chain_routes,saved_minutes,stops_between,fit_of_all_trips,direct_line_fit"
 
 /** The outcomes that mean that no path explains the travel time of a hop. */
 private val unexplained =
@@ -163,6 +163,7 @@ private fun newParallelRows(trial: Trial): List<List<Any>> {
         fun fit(secs: Long, chain: List<String>) = trial.limits.compare(secs, chainSecs.getValue(chain), chain.size - 2)
         val tooFast = groups.map { it.hopTimes.getValue(hop) }
             .filter { ofGroup -> chains.keys.all { fit(ofGroup.median(), it) == Fit.TOO_FAST } }
+        val directLine = TravelTimes().also { all -> tooFast.forEach(all::add) }
         val dates = trial.tripsOn(hop).keys
         chains.entries.sortedByDescending { it.value.all.tripDays }.map { (stations, chain) ->
             trial.ends(hop) + listOf(
@@ -171,7 +172,8 @@ private fun newParallelRows(trial: Trial): List<List<Any>> {
                 wholeMinutes(times.median()),
                 wholeMinutes(times.quantile(0.1)),
                 times.tripDays,
-                tooFast.sumOf { it.tripDays },
+                directLine.tripDays,
+                wholeMinutes(directLine.median()),
                 trial.routes(routeTimes(hop, groups).tripDaysOfRoutes),
                 stations.joinToString(PATH_SEPARATOR, transform = trial::name),
                 wholeMinutes(chain.all.median()),
@@ -180,6 +182,7 @@ private fun newParallelRows(trial: Trial): List<List<Any>> {
                 wholeMinutes(chain.all.median() - times.median()),
                 stations.size - 2,
                 fit(times.median(), stations),
+                fit(directLine.median(), stations),
             )
         }
     }
@@ -274,11 +277,13 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
  *
  * Those of [NEW_PARALLEL_SECTIONS_FILE], one row per new parallel section and hop chain filling its hop, also abroad:
  *  - `first_date` to `trip_days`: as above, of the direct trips;
- *  - `direct_line_trip_days`: those of the trip groups too fast for all hop chains, which make it a line section;
+ *  - `direct_line_trip_days`, `direct_line_minutes`: the trip days and median travel time of only the trip groups too
+ *    fast for all hop chains, which make it a line section;
  *  - `routes`: the short names of the routes of the direct trips, each with its trip days;
  *  - `chain`, `chain_minutes`, `chain_trip_days`, `chain_routes`: the same for the trips that stop in between;
- *  - `saved_minutes`, `stops_between`, `fit`: the saving of the median direct trip, the number of stations it is spread
- *    over, and the [Fit] that follows.
+ *  - `saved_minutes`, `stops_between`: the saving of the median direct trip, and the number of stations it is spread over;
+ *  - `fit_of_all_trips`, `direct_line_fit`: the [Fit] of `minutes` and that of `direct_line_minutes`. The first can be
+ *    FITS although there is a line section, if other direct trips are slower.
  */
 fun longDistanceSections(
     railDir: Path,

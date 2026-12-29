@@ -733,8 +733,8 @@ class PipelineTest {
         filterRail(source, rail)
         longDistanceSections(rail, tmp)
         val newParallel = rows(NEW_PARALLEL_SECTIONS_FILE).single()
-        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), newParallel.subList(12, 14))
-        assertEquals("TOO_FAST", newParallel.last())
+        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), newParallel.subList(13, 15))
+        assertEquals(listOf("TOO_FAST", "TOO_FAST"), newParallel.takeLast(2))
     }
 
     @Test
