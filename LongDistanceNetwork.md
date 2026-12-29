@@ -3,85 +3,98 @@
 The plan for bringing the long-distance trains into the network. So far, there is only a report on their stations, see
 [GtfsData.md](GtfsData.md), "Long-distance stations".
 
-TODO: these sections come from four places and overlap. Merge them, see [Todo.md](Todo.md), "Documentation". Until then,
-"The abstract network" is the newest and supersedes the others.
+It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
+Manually added junctions make both more accurate.
 
 ## The abstract network
 
 The purpose of this feature is two-fold:
- - in the immediate term it allows to see the long-distance network without doing the work of pathing it down to the
-   smallest line sections.
- - later it will be a first step in integrating long-distance routes and lines into the full network of all routes and
-   lines. I hypothesize that doing this integration as a two step-process makes it easier to debug, because the result
-   of the first step is very easy to audit.
+
+- In the immediate term, it allows to see the long-distance network without doing the work of pathing it down to the
+  smallest line sections.
+- Later, it will be a first step in integrating long-distance routes and lines into the full network of all routes and
+  lines. I hypothesize that doing this integration as a two-step process makes it easier to debug, because the result of
+  the first step is very easy to audit.
 
 What it does: basically build a network graph very similar to the regional one, using the same algorithms and
 visualization rules. Only the meaning of the data is different. A line section in the long-distance graph can correspond
 to an actual direct line section in the full network graph, but it could also correspond to (part of) a line of the full
 graph, because it maps to a line with regional stops that all long-distance trains skip. This is why we call the lines
-and line sections of the long-distance graph **abstract lines** and **abstract line sections.**
+and line sections of the long-distance graph **abstract lines** and **abstract line sections**.
 
-decisions already taken:
- - Input are all long-distance lines as determined by the RouteType class.
- - The output should be separate files (from the regional network job) both for the warning CSVs and the json output.
-   Probably same filenames in a different folder.
- - Manual decisions come from the same input files as the regional network. The reason for this is that some routes can
-   change from regional to InterCity between timetable years, and we want to keep the pathing decisions for both.
-    * TODO: check if this can lead to ambiguities.
- - We can already integrate the data input for junctions and use it for line sections that have no intermediate regional
-   stops. (Maybe we can also extend it to "import" or map some selected regional-only stations into the long-distance
-   network when those stations are junctions for long-distance trains. That would be great!)
- - The frontend should be able to use almost the same implementation as for the regional network graph.
-
-Frontend spec:
- - The long-distance graph has no selection of included hubs or routes; it always shows the entire network. Stations
-   have no on-click action.
- - A new top-left burger menu switches between the regional and long-distance networks. (A future version could also
-   offer jumping from any station in the long-distance graph to a regional graph with all the lines stopping at that
-   station.)
-
-decisions to take:
- - Define the algorithm to map abstract line sections onto the full network. Can the same pathing-decisions file format
-   be used?
-
-## Earlier ideas on deriving it
-
-Most parts of the rail network observe the rule "all direct trains between two stops A and B take the same path, only
-with different stops". And for many of the remaining cases, the two alternative paths can be disambiguated by mentioning
-an intermediate station on one of the possible alternative paths. (If the trip doesn't stop there, mention the station
-in parentheses or explicitly "non-stop via X".) There are only very few direct high-speed lines with no intermediate
-stop, and we can refer to those by saying "via NBS".
-
-Filtering of edge cases:
- - We include every hop by a 101 or 102 type route that has a minimal number of daily trips for a minimum number of days
-   in the timetable period. (My suggestion: at least 3 days per number of months in the timetable period that have at
-   least 6 trips each.)
-
-### Derive the abstract network of long-distance stations only
+### Deriving it
 
 TODO: before implementing this, check if it actually makes sense given the code that we already have and the experience
 of using it.
 
-This uses a similar algorithm as for the regional network: fill in stations between hops using other trips. But we use
-trips of long-distance trains only. Unlike the regional network, trains will often have alternate paths through the
-network, which is why the travel times become important here: There might be a path A-B-C-D and additionally another
-path A-D which is another direct line section with no intermediate stations. (There might be junctions, but we can't
-derive them from the data.)
+- The input are the trips of all long-distance routes, as determined by the `RouteType` class.
+- As in the regional network, whether a hop gets a line section and which path a trip takes are separate decisions.
+  Trains will often have alternative paths through the network, so the travel times are important here: there might be a
+  path A-B-C-D and additionally a direct line section A-D with no stations in between. (There might be junctions, but we
+  can't derive them from the data.) Very long hops usually need no line section of their own, but have several possible
+  paths, so we need to save which one is taken.
+- Manual decisions come from the same input files as those of the regional network (see
+  [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions"). The reason for this is that some routes can change
+  from regional to InterCity between timetable years, and we want to keep the pathing decisions for both.
+  - TODO: check if this can lead to ambiguities.
+- The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
+  Probably the same file names in a different folder.
+- We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
+  that have no regional stops in between. (Maybe we can also extend it to "import" or map some selected regional-only
+  stations into the long-distance network when those stations are junctions for long-distance trains. That would be
+  great!)
 
-Even on this level, routing might not have an obvious solution. We need to find the edge cases, manually resolve them,
-and commit the resolutions as data files (see [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions").
+### Showing it
 
-As in the regional network, whether a hop gets a line section and which path a trip takes are separate decisions. Very
-long hops usually need no line section of their own, but have several possible paths. (So we need to save which one is
-taken.)
+- The frontend should be able to use almost the same implementation as for the regional network graph.
+- A new top-left burger menu switches between the regional and the long-distance network. (A future version could also
+  offer jumping from any station in the long-distance graph to a regional graph with all the routes stopping at that
+  station.)
+- There is no selection of hub stations: without a filter, the graph shows the entire network. Stations have no on-click
+  action.
+- Each station is shown, as in the regional network, also if there are several in the same city.
+- A sidebar lists all long-distance routes. Clicking one highlights it.
+- The sidebar has a filter for the routes shown, asking for a minimal number of trips on a minimal number of days. This
+  way, we can start from the major routes and dial it up over time.
+- Later, lines can be visually differentiated between mixed lines (with regional traffic; this actually includes some
+  high-speed lines, so we don't need to manually add those), pure high-speed lines (no regional stops), and yet
+  unclassified large hops of "Sprinter" type trains.
 
-### Map the abstract network to the regional one
+### Open questions
 
-We take abstract line sections and map them to lines (or paths of lines) of the regional network.
+- **Which hops are too rare to become a line section?** Two options:
+  - the 10-date rule, as in the regional network.
+  - a stricter one: only hops with a minimal number of trips per day on a minimal number of days. (First suggestion: at
+    least 6 trips each on at least 3 days per month of the timetable period.)
 
-Again, this is driven by the travel-time heuristic, this time with an added bonus for long-distance trains which have a
+  Ideally, this could be switched in the frontend, or be unified with the filter in the sidebar, which could then have
+  several criteria on regularity or minimal trip days. To be designed: the pipeline decides what becomes a line section,
+  so it has to write what the frontend needs for this.
+- **What to do with the network abroad?** Two options:
+  - show all of it.
+  - clip it at the border, with only a select few foreign stations included: Basel Bad, Basel SBB, Salzburg. The trips
+    are cut at the last station in scope, with an arrow labeled with the final destination. This makes the graph more
+    legible and reduces the manual work.
+
+  In any case, there will later be no graphical timetables for the foreign lines.
+
+## Mapping it to the full network
+
+We take abstract line sections and map them to lines (or paths of several lines) of the regional network.
+
+Again, this is driven by the travel-time heuristic, this time with an added bonus for long-distance trains, which have a
 higher top speed in addition to having fewer stops. An abstract line section that fits no path through the regional
 network becomes a new line section there.
+
+Most parts of the rail network observe the rule "all direct trains between two stops A and B take the same path, only
+with different stops". And for many of the remaining cases, the possible paths can be told apart by naming a station on
+one of them. (If the trip doesn't stop there, name the station in parentheses or explicitly "non-stop via X".) There are
+only very few direct high-speed lines with no station in between, and we can refer to those by saying "via NBS".
+
+Open questions:
+
+- Define the algorithm for this mapping.
+- Can the same file format as for the manual decisions about pathing be used?
 
 ## Manually added junctions
 
@@ -116,29 +129,3 @@ Data format:
 - list of hops that are to be replaced or re-routed via the new junctions. This data will also be accessed by the
   network-derivation algorithm, automatically taking the hint that this hop is to be routed via the declared subnetwork.
 - finally list of new sections with their length in km.
-
-## Earlier ideas on showing it
-
-This section might not be up to date, but has some useful notes.
-
-Everything here is clipped at the border with only a select few foreign stations to be included: Basel Bad, Basel SBB,
-Salzburg. All other eligible long-distance trains are capped at the border with an arrow and labeled there with the
-final destination without showing that on the map. (And there will later be no operational graph timetables on the
-foreign sections.)
-
-We can build a test page from this which shows the list of all long-distance routes in a sidebar and an SVG of the
-network on the main page. Use the station coordinates to place stations in the SVG. Show only one station by city and
-label it with only the name of the city. When a route is selected and shown on the map, show the actual names of the
-stations in each city, but only one per city, preferring Hbf if there are more than one. When that doesn't break all
-ties, I'll give override rules later. Lines of the map can be visually differentiated between mixed line (with regional
-traffic, this actually includes some high-speed lines, so we don't need to manually add those), pure high-speed line (no
-regional stops), and yet unclassified "large" hops of "Sprinter" type trains.
-
-On the sidebar, include a filter asking for a minimal number of trips on a minimal number of days. This way we can start
-from the major routes and dial it up over time.
-
-The first step needs to be a filtering of all long-distance stations to be in scope and a grouping of stations from the
-GTFS data into logical stations, manually giving priority to several stations in the same city. From that we'll cap all
-the trips to just those stations and only signal further intermediate stops symbolically and further stops past the last
-in-scope station with a labeled arrow. This should reduce the manual work and also make the diagrams more legible. And
-the number of different trips by route should be reduced.

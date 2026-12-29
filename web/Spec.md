@@ -79,25 +79,30 @@ doesn't stop at a hub, list all stations on the graph where it passes). List tho
 NOTE: we might do both network graphs first (definitely the regional one) to judge data quality and improve it. Results 
 from that might change the following spec.
 
-Graphical timetable for lines between two major stations. Those will include all passenger trains which pass there, even
-if they don't stop on any station on the line. (Although we'll add the latter only in a later version.) For simplicity,
-start and end of the timetable are chosen by selecting a main route span, so the timetable will follow the path of the
-route span's trips through the network graph. If the trip is more than three hours, we stop at the last junction or junction
-station that fits in the three-hour window and add UI for paging. This should then advance by approximately 90 minutes
-by starting the display with the last junction (station) of the route span's first 90 minutes.
+What the timetable contains and how the passing times are estimated is in
+[../Timetable.md](../Timetable.md). This is how it is presented.
 
-Standard German timetable pattern: stations on the horizontal axis; time on the vertical passing from top down.
-On double-tracked lines we only show trains in one direction (buttons to select the direction), whereas for
-single-tracked lines we show trains in both directions, because the train meets of both directions are crucial here.
-Since the data doesn't say what lines are single-tracked, we'll have to let the user switch between 
-"uni-directional" and "bi-directional" views and show a hint explaining that the latter is for single-track lines.
+Selection:
+- The user chooses the start and end of the timetable by selecting a main route span.
+- If its trips take more than three hours, we stop at the last junction that fits in the three-hour window and add UI for
+  paging. This should then advance by approximately 90 minutes, by starting the display with the last junction of the
+  route span's first 90 minutes.
 
-In the visualizations critical points are marked: places where the train interval (Zugfolgezeit) is smallest. A summary
-beneath the visualization lists all the critical points below a given threshold and thus gives an impression of the line
-capacity. (A lot of short critical points means the line is used over capacity, because a delay of one train would
-affect one or more other trains.)
+Diagram:
+- Standard German timetable pattern: stations on the horizontal axis; time on the vertical passing from top down.
+- The shape of the graph of a train shows at which stations it stops.
+- Green graphs for RB, RSB, and S-Bahn trains; red graphs for RE and IRE trains; black graphs for others.
+- Each graph is labeled with the short name of the route.
+- Trips that branch on or off the line are drawn starting from the station where they first or last stop on that line,
+  labeled with an arrow and the trip's destination in that direction.
 
-What the timetable of a line contains is in [../Timetable.md](../Timetable.md).
+Directions:
+- On double-tracked lines we only show trains in one direction (buttons to select the direction), whereas for
+  single-tracked lines we show trains in both directions, because the train meets of both directions are crucial here.
+- Since the data doesn't say what lines are single-tracked, we'll have to let the user switch between "uni-directional"
+  and "bi-directional" views and show a hint explaining that the latter is for single-track lines.
+
+Critical points are marked in the diagram. A summary beneath it lists all of them below a given threshold.
 
 Things to be designed:
 

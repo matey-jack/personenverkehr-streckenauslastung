@@ -16,8 +16,6 @@ two parts.
 
 # Documentation
 
-- Merge the overlapping sections of [LongDistanceNetwork.md](LongDistanceNetwork.md), and those of
-  [Timetable.md](Timetable.md) with [web/Spec.md](web/Spec.md), "Graphical timetable".
 - Maybe create a visual glossary of all the terms in [Domain.md](Domain.md), maybe as a simple Mermaid flowchart.
 
 # Later iterations
@@ -26,11 +24,10 @@ two parts.
   networks still fill lines.
 - Path finding for long-distance trains (which stations are passed without stopping). The format of the manual decisions
   about pathing (see [NetworkDerivation.md](NetworkDerivation.md)) is meant to work for them, too.
-- Graphical timetable visualization and critical-point (Zugfolgezeit) summary. At first, the passing times are estimated
-  in proportion to the median travel times of the line sections. The pipeline has to write the times of the trips for
-  this.
+- Graphical timetable visualization and critical-point (Zugfolgezeit) summary, see
+  [Timetable.md](Timetable.md). The pipeline has to write the times of the trips for this.
 - Train-physics model and fitting of acceleration, braking, maximum speed and buffer times, step by step as needed.
-- Input file formats for train parameters and exact line data.
+- Input file formats for train parameters.
 - Maybe we need a general routing rule that allows only S-Bahn trains on the few lines that we know to be S-Bahn only.
   (City tunnel Leipzig notably isn't, so if there were any wrongly routed other trains there, we'd need to check them
   individually.)

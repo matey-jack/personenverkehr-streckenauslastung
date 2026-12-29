@@ -124,7 +124,8 @@ TODO(Robert): maybe I should check that algorithm and write my own explanation o
 This is the trip pathing. The path of a trip group or route span is the paths of its hops in order. A manual decision
 overrides everything that follows, see "Manual decisions about pathing".
 
-**A hop that is a line section takes it**, however slow the trip is, see "Why trips take the line section of their hop".
+**A hop that is a line section takes it**, however slow the trip is, see "Why trips are always
+pathed onto the line section of their hop by default".
 
 **For any other hop**, the candidates are the few shortest paths through the network, by the sum of the median travel
 times of their line sections. Each is compared with the hop as described above. A candidate is **possible** if the hop
@@ -351,7 +352,7 @@ line section exists at all.
 
 | Reason | Condition | Likely causes |
 |---|---|---|
-| `ambiguous-pathing` | Several paths are possible for some trips. If the hop is a line section, it is reported only for trips that fit another path and are clearly slower than the others, see "Why trips take the line section of their hop". | Lines that are about equally fast. On a line section: the train waits, or takes the other path after all. |
+| `ambiguous-pathing` | Several paths are possible for some trips. If the hop is a line section, it is reported only for trips that fit another path and are clearly slower than the others, see "Why trips are always pathed onto the line section of their hop by default". | Lines that are about equally fast. On a line section: the train waits, or takes the other path after all. |
 | `no-slow-path` | The hop is too slow for all candidates. | The train waits on the way, or the longer path it takes is not among the few candidates searched. The input file can give that path. |
 | `avoidable-reversal` | The path of a trip uses a line section twice, but another candidate of a hop concerned avoids it. | The heuristic chose the wrong path, because it looks at each hop on its own. Or the train really turns around. |
 | `mixed-paths` | Trips of the same route take different paths over the same hop. | Small differences in travel time send some trips along another path. Or some trips really take a diversion. |

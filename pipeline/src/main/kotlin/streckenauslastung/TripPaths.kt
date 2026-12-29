@@ -10,7 +10,8 @@ private const val MIN_DETOUR_KM = 3
 
 /**
  * Trips over a line section that fit another path as well are in doubt only if they are more than this many seconds
- * slower than the others (see NetworkDerivation.md, "Why trips take the line section of their hop").
+ * slower than the others (see NetworkDerivation.md, "Why trips are always pathed onto the line section of their hop by
+ * default").
  */
 private const val CLEARLY_SLOWER_SECS = 180L
 
