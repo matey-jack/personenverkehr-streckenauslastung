@@ -630,6 +630,8 @@ class PipelineTest {
         assertEquals(listOf(false, false, false), types.map { it.isLongDistance })
         assertEquals(listOf(false, false, true), types.map { it.isUnknownRailway })
         assertEquals(listOf("Other Regional", "Railway", "Railway"), types.map { it.name })
+        val withoutDigit = listOf("DB-Zug  (nicht VVS)", "Chemnitzer Modell")
+        assertTrue(withoutDigit.all { routeType(100, it).isRegional && routeType(100, it + "1").isRegional })
         // The agency makes no difference for the other types.
         assertEquals(RouteType(106), routeType(106, "NE-Zug (VVS)"))
         assertEquals(RouteType(106), routeType(106, null))
