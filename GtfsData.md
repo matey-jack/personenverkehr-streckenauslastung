@@ -164,6 +164,26 @@ because of construction, over tracks that exist, so they stay in the network:
 - A station where no main route span stops is often served only at the edge of the day: the only train stopping at every
   station of the RE2 line leaves Cottbus at 03:42.
 
+### Measurements behind the network derivation
+
+These numbers led to some of the rules in [NetworkDerivation.md](NetworkDerivation.md). They were measured on 2026-12-29
+with the rules and manual decisions of that day, so they change with those.
+
+- **10-date rule:** requiring `REGULAR_WEEKS` instead would remove about 180 line sections, most of them real.
+- **Trips take the line section of their hop:** of all trip days on hops with a line section, 1.1 % also fit another
+  path (108 of 6,848 hops). Only 0.02 % are also more than 3 minutes slower than the trips that clearly take the line
+  section (19 hops). Some hops have no such trips to compare with. So about 20 hops are reported instead of 108.
+- **Hops without a line section of their own:** about 1,700, for which the travel time decides.
+- **Via stations:** one station was enough for 635 of the 667 paths in question that are no line section, and two for 29
+  more.
+- **`detour`:** a path more than twice as long as the crow flies, for hops of at least 3 km, finds 48 hops. 18 of them
+  have no other warning about the hop, although several look wrong, for example Dortmund-Mengede – Dortmund Hbf and
+  Flughafen München – Freising.
+- **`mixed-paths`:** 160 pairs of hop and route, 51 of them without another doubt about pathing.
+- **`unproven-section`:** 55 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. If only
+  trips that are too fast counted as evidence, it would be 81.
+- **Warnings left out:** no line section is faster than 140 km/h. More than 100 pairs of station IDs are close together.
+
 ## Regional transport authorities
 
 This is the body that owns the regional line numbers like RB10, and RE1, which are only unique in a specific region.

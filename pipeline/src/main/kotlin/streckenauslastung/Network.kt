@@ -14,6 +14,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 
+/** The default number of dates on which the trips with a hop must run for the 10-date rule. */
+private const val DEFAULT_MIN_DATES = 10
+
+/** The default number of paths searched per hop. */
+private const val DEFAULT_PATH_CANDIDATES = 5
+
 /**
  * The trips of the route [routeId] that stop at the same [stations] in the same order (a "trip group" in
  * Domain.md, like [TripGroup], but with the times of each trip), with their number on each date and whether one of them
@@ -568,8 +574,12 @@ internal fun networkFile(network: Network, stations: Map<String, StationInfo>, s
 }
 
 /**
- * The report of oddities: one row per warning with its kind, the names and IDs of the stations it is
- * about, and for each sequence of stations involved the median travel times and trip days of its parts.
+ * The report of oddities (see NetworkDerivation.md, "Oddities"), one row per warning in the order of [warnings].
+ *
+ * Output CSV columns:
+ *  - `kind`: the label of its [WarningKind];
+ *  - `stations`, `station_ids`: the names and IDs of the stations it is about;
+ *  - `involved`: each sequence of stations involved, with the median travel times and trip days of its parts.
  */
 internal fun warningsCsv(warnings: List<NetworkWarning>, name: (String) -> String): String = buildString {
     appendLine("kind,stations,station_ids,involved")
@@ -622,8 +632,8 @@ fun network(
     sectionsFile: Path? = null,
     pathingFile: Path? = null,
     limits: SavingLimits = SavingLimits(),
-    minDates: Int = 10,
-    pathCandidates: Int = 5,
+    minDates: Int = DEFAULT_MIN_DATES,
+    pathCandidates: Int = DEFAULT_PATH_CANDIDATES,
     maxTripKm: Int = MAX_REGIONAL_TRIP_KM,
 ): Boolean {
     val input = loadRegionalTrips(railDir)
@@ -739,8 +749,9 @@ fun main(args: Array<String>) {
         Path.of(args[4]),
         Path.of(args[5]),
         SavingLimits.parse(args[6]),
-        args[7].toInt(),
-        args[8].toInt(),
+        // Empty if not given.
+        if (args[7].isEmpty()) DEFAULT_MIN_DATES else args[7].toInt(),
+        if (args[8].isEmpty()) DEFAULT_PATH_CANDIDATES else args[8].toInt(),
     )
     if (!written) exitProcess(1)
 }

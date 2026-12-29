@@ -37,9 +37,11 @@ internal class SectionRow(
 )
 
 /**
- * The rows of the report about line sections (see NetworkDerivation.md, "Report on line sections"): the hops with a
- * doubt from the network derivation or the trip pathing, or a manual decision. [input] and [allGroups] include the
- * trips left out by ignored hops.
+ * The rows of the report about line sections: the hops with a doubt from the network derivation or the trip pathing
+ * (see NetworkDerivation.md, "Line section doubts"), or a manual decision. They are sorted by trip days, most first,
+ * then by the names and IDs of their ends.
+ *
+ * [input] and [allGroups] include the trips left out by ignored hops.
  */
 internal fun sectionRows(
     input: RegionalInput,
@@ -130,8 +132,36 @@ internal fun sectionRows(
 }
 
 /**
- * The report of the [rows]. Its columns are described in NetworkDerivation.md, "Report on line sections". The first
- * ones are those of the input file (see [parseLineSectionDecisions]), so that rows can be copied there.
+ * The report of the [rows], one per hop. All travel times are medians in minutes. Minimum and maximum can be added if
+ * the medians turn out not to be enough to decide.
+ *
+ * Output CSV columns:
+ *  - `from_id` to `comment`: as in the input file (see [parseLineSectionDecisions]), so that rows can be copied there.
+ *    `decision` and `comment` are empty without a row there, so an undecided row has to be filled in after copying;
+ *  - `reasons`: why the hop is listed, as labels of [WarningKind], separated by spaces;
+ *  - `heuristic_decision`: `section` or `no-section`, what the heuristic would decide without the row for this hop, but
+ *    with all others. Empty for `ignore`, and if `ignore` rows leave out all trips with the hop, because the heuristic
+ *    never sees them;
+ *  - `num_routes`, `trip_days`, `median_mins`: the routes with this hop, their trip days and travel time;
+ *  - `route_id`, `route`, `route_first_station`, `route_last_station`: the route with the most trip days on this hop,
+ *    by its ID, its short name without suffix and the ends of its primary route span;
+ *  - `route_trip_days`, `route_median_mins`: trip days and travel time of that route on this hop;
+ *  - `doubtful_trip_days`, `doubtful_median_mins`, `doubtful_route`: trip days, travel time and main route (short name)
+ *    of only the trips that cause the reasons, all reasons taken together. Empty if there are only manual reasons;
+ *  - `filling_num_routes`, `filling_trip_days`, `filling_median_mins`: the routes with trips that have a hop chain
+ *    filling the hop, their trip days and travel time;
+ *  - `filling_num_chains`: the number of different hop chains filling the hop;
+ *  - `filling_route`, `filling_chain`: the one of them with the most trip days, by the short name of its main route and
+ *    its stations. It is listed even if some of its own hops are doubtful;
+ *  - `other_path`, `other_path_mins`: the path through the network, other than the line section of the hop, that
+ *    matches its travel time best, by its stations and the sum of the travel times of its line sections. It is the best
+ *    match among the paths that the hop fits, or else among those that are possible, or else among all paths searched.
+ *    It is needed for hops that no hop chain fills. All paths that come into question are only in
+ *    [PATHING_DOUBTS_FILE].
+ *
+ * The numbers of the hop and its main route include the trips left out by `ignore`, so that these decisions can still
+ * be checked. The filling columns don't, because the heuristic doesn't use the hop chains of these trips either. If
+ * `heuristic_decision` is `no-section`, they also leave out the hop chains that all trip groups are too fast for.
  */
 internal fun sectionDoubtsCsv(rows: List<SectionRow>): String = buildString {
     fun minutes(times: TravelTimes?) = times?.let { minutes(it.median()) }

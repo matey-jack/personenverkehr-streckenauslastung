@@ -9,24 +9,20 @@ two parts.
 # Next steps
 
 - Validate the regional network graph by looking at many examples. Fine-tune it, and decide the doubtful hops in the
-  manual input files, see [NetworkDerivation.md](NetworkDerivation.md), "The three files". So far, only Frankfurt Süd –
+  manual input files, see [NetworkDerivation.md](NetworkDerivation.md), "How to decide". So far, only Frankfurt Süd –
   Frankfurt Hbf is decided.
 - Maybe after that, bring the long-distance trains into the game of network derivation, see
   [LongDistanceNetwork.md](LongDistanceNetwork.md).
 
 # Documentation
 
-- [ ] Condense [NetworkDerivation.md](NetworkDerivation.md), which was put together from four documents. Move the tables
-  of columns to the KDoc of the parsers and report writers, and keep the meaning of each decision, one example row and
-  the order of work. Parameter values are only in the code, so remove them here. Drop dated measurements, or move them
-  to the findings in [GtfsData.md](GtfsData.md).
-- [ ] Merge the overlapping sections of [LongDistanceNetwork.md](LongDistanceNetwork.md), and those of
+- Merge the overlapping sections of [LongDistanceNetwork.md](LongDistanceNetwork.md), and those of
   [Timetable.md](Timetable.md) with [web/Spec.md](web/Spec.md), "Graphical timetable".
 - Maybe create a visual glossary of all the terms in [Domain.md](Domain.md), maybe as a simple Mermaid flowchart.
 
 # Later iterations
 
-- [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
+- Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
   networks still fill lines.
 - Path finding for long-distance trains (which stations are passed without stopping). The format of the manual decisions
   about pathing (see [NetworkDerivation.md](NetworkDerivation.md)) is meant to work for them, too.

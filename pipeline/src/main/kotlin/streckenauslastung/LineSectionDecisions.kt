@@ -41,9 +41,16 @@ internal fun readLineSectionDecisions(file: Path?, stations: Map<String, Station
 }
 
 /**
- * Parses the [text] of the manual input file for line sections and checks it (see NetworkDerivation.md, "Checks when
- * reading the input files"). [stations] gives the names to compare those in the file with. An ID that is not in the
- * data is no error, because new data can cause it.
+ * Parses the [text] of the manual input file for line sections and checks it. [stations] gives the names to compare
+ * those in the file with.
+ *
+ * It has one row per hop. Input CSV columns, besides those of the ends of the hop (see [readRows]):
+ *  - `decision`: the label of a [Decision]. An empty one is an error and not taken as a default, because it could also
+ *    mean "not decided yet";
+ *  - `comment`: optional, the reason for the decision.
+ *
+ * There is no column for a route, because a line section exists for all routes or for none. Two rows for the same hop,
+ * in either direction, are an error.
  */
 internal fun parseLineSectionDecisions(text: String, stations: Map<String, StationInfo>): LineSectionDecisions {
     val decisions = LinkedHashMap<Hop, LineSectionDecision>()
@@ -103,8 +110,16 @@ internal class InputRow(
 }
 
 /**
- * Reads each row of a manual input file with [read], and returns the errors in it. Besides those of the ends of a hop, it
- * must have the given [columns].
+ * Reads each row of a manual input file with [read], and returns the errors in it (see NetworkDerivation.md, "Checks
+ * when reading the input files").
+ *
+ * The columns are found by their names in the header. Besides the given [columns], the file must have those of the two
+ * ends of a hop, which can be given in either order, as a hop has no direction:
+ *  - `from_id`, `from_name`: one end, by its station ID and user-facing name, as resolved by `Preprocessing.kt`;
+ *  - `to_id`, `to_name`: the other end.
+ *
+ * All other columns and any fields after the last column are ignored, so that whole rows of a report can be copied. An
+ * ID that is not in the data is no error, because new data can cause it, and it has no name to compare with.
  */
 internal fun readRows(
     text: String,

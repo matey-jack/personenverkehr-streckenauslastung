@@ -41,8 +41,21 @@ internal fun readPathingDecisions(file: Path?, stations: Map<String, StationInfo
 }
 
 /**
- * Parses the [text] of the manual input file for pathing and checks it (see NetworkDerivation.md, "Checks when reading
- * the input files"). [stations] gives the names to compare those in the file with.
+ * Parses the [text] of the manual input file for pathing and checks it. [stations] gives the names to compare those in
+ * the file with.
+ *
+ * It has one row per hop and route. Input CSV columns, besides those of the ends of the hop (see [readRows]):
+ *  - `route`: short name of the route, or empty for all routes with the hop. It has no suffix of a variant ("RB61", not
+ *    "RB61a"), because suffixes can change with new data. No agency is needed: routes with the same short name in the
+ *    same region belong to one family, and in different regions the ends of the hop tell them apart;
+ *  - `via_ids`: the path, as the IDs of one or more stations that it passes, in order from `from` to `to`, separated by
+ *    spaces, or [DIRECT] for the line section of the hop itself. An empty one is an error and not taken as a default,
+ *    because it could also mean "not decided yet". So is a station that is given twice or is an end of the hop;
+ *  - `via_names`: the names of these stations, separated by [PATH_SEPARATOR], as many as there are IDs; empty for
+ *    [DIRECT];
+ *  - `comment`: optional, the reason for the decision.
+ *
+ * Two rows for the same hop, in either direction, and the same route are an error.
  */
 internal fun parsePathingDecisions(text: String, stations: Map<String, StationInfo>): PathingDecisions {
     val decisions = LinkedHashMap<HopOfRoute, PathingDecision>()

@@ -39,8 +39,24 @@ private fun timesOf(hop: Hop, groups: Collection<TimedTripGroup>): TravelTimes? 
     groups.ifEmpty { null }?.let { routeTimes(hop, it).all }
 
 /**
- * The rows of the report about pathing (see NetworkDerivation.md, "Report on pathing"), given all [paths]. [input] and
- * [groups] are without the trips of ignored hops, which have no path.
+ * The rows of the report about pathing, given all [paths]. [input] and [groups] are without the trips of ignored hops,
+ * which have no path.
+ *
+ * A hop and route is listed if there is a manual decision about it, or a doubt (see NetworkDerivation.md, "Pathing
+ * doubts") about some trips of the route. Routes with the same short name that have the hop are taken together, as in
+ * the input file. If that has a row for all routes with the hop, the routes without a row of their own are listed
+ * together, with an empty `route`.
+ *
+ * Each has a row for each of these paths:
+ *  - the paths that the trips take now, by the heuristic or by a manual decision;
+ *  - the other paths that some of the doubtful trips fit. If they fit none, those that are possible, and if there are
+ *    none either, all candidates searched;
+ *  - for a decided case, the path decided and those that the heuristic would consider. A decision that gives no path
+ *    (`manual-unused` or `manual-impossible`) has a row of its own with an empty `path`, after the paths taken instead.
+ *
+ * Hops are sorted by the trip days of all their routes, most first, then by the names and IDs of their ends. The routes
+ * of a hop are sorted by trip days, and their paths by the trip days of the trips that take them, then by how well they
+ * match the travel time. So the first row of each hop and route is the path that most of its trips take now.
  */
 internal fun pathingRows(
     input: RegionalInput,
@@ -130,8 +146,26 @@ internal fun pathingRows(
 }
 
 /**
- * The report of the [rows]. Its columns are described in NetworkDerivation.md, "Report on pathing". The first ones are
- * those of the input file (see [parsePathingDecisions]), so that rows can be copied there.
+ * The report of the [rows], one per hop, route and path. All travel times are medians in minutes.
+ *
+ * Output CSV columns:
+ *  - `from_id` to `comment`: as in the input file (see [parsePathingDecisions]), so that rows can be copied there. For
+ *    the path decided there, `via_ids`, `via_names` and `comment` are those of the input file. For all others,
+ *    `comment` is empty and `via_ids` has as few stations as possible to get exactly this path. Of those that would do,
+ *    it has the one with the most trip days stopping there, because it is the easiest to recognize. It is empty if no
+ *    stations give exactly this path (see NetworkDerivation.md, "The via stations");
+ *  - `reasons`: why the hop and route is listed, as labels of [WarningKind], separated by spaces; the same in all its
+ *    rows;
+ *  - `chosen_by`: `manual` or `heuristic` if some trips of the route take this path, otherwise empty;
+ *  - `trip_days`, `median_mins`: trip days and travel time of the route on this hop;
+ *  - `doubtful_trip_days`, `doubtful_median_mins`: the same for only the trips that cause the reasons, all reasons
+ *    taken together. For `mixed-paths`, these are the trips that take another path than most;
+ *  - `taken_trip_days`, `taken_median_mins`: the same for only the trips that take this path;
+ *  - `fit`: how the median of the trips that take this path, or else of the doubtful trips, or else of all, compares
+ *    with it, as a [Fit] in lower case with hyphens; empty for the line section of the hop;
+ *  - `path_mins`: the sum of the travel times of the line sections along the path;
+ *  - `num_passed`: the number of stations in between;
+ *  - `path`: the names of all stations of the path, separated by [PATH_SEPARATOR].
  */
 internal fun pathingDoubtsCsv(rows: List<PathingRow>, name: (String) -> String): String = buildString {
     appendLine(

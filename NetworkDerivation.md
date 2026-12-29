@@ -9,50 +9,41 @@ can only compare its travel time with that of the trains that do stop in between
 which are decided independently:
 
 1. **Network derivation: which line sections exist?** A hop becomes a line section if some trip groups need it, because
-   they can't have run along the stations in between, or because of a manual decision. This is especially tricky when
-   there could be parallel lines between two junctions.
+   they can't have run along the stations in between. This is especially tricky when there could be parallel lines
+   between two junctions. The answer is an "ambiguous line section" if the travel time doesn't clearly suggest whether
+   the hop has a line section of its own or uses an existing line with stops in between.
 2. **Trip pathing: which path does each trip group take?** Trips take the line section made from their hop if there is
-   one. The travel times only decide about the other hops. This is trivial for trips that stop everywhere. Those that
-   don't may have several parallel paths to choose from.
+   one. The travel times only decide about the other hops. The answer is "ambiguous pathing" if several paths through
+   the network fit the travel time. This is rare for regional trains, but long-distance trains can have huge hops with
+   many eligible paths.
 
-Both can be ambiguous:
-
- - "ambiguous line section" when a hop's travel time doesn't clearly suggest if it goes via a line section of its own or
-   an existing line with intermediate stops.
- - "ambiguous pathing" when several paths through the network fit a hop's travel time. (One of them could be the line
-   section of the hop itself.)
-
-Trip pathing is very important for long-distance trains, because they can have huge hops with many eligible paths. For
-regional trains, there is much less ambiguity.
+The values of all parameters named here are only in the code. `minDates` and `pathCandidates` are parameters of the
+`network` step.
 
 ## The regional network
 
-One of the basic tasks of the data derivation is to determine whether a hop corresponds to a line section or not.
-Sometimes only a train in the very early or late hours stops at all stations and thus testifies to their order, which is
-why (unlike for the long-distance part) we include trips that have a unique sequence of stops, as long as they run on
-sufficiently many days.
-
-Pragmatic definitions:
- - The regional network has all regional routes, which are those of route_type 106 and 109, except the S-Bahn Berlin and
-   Hamburg, because those have so many stops they crowd out the graph. (Also they mostly have their own tracks, thus
-   don't interfere with other trains.)
- - Some long-distance trains and one museum railway's specials also have a regional route type. They are left out by a
-   list of agencies, `agenciesNotRegional` in `RouteTypes.kt`, which includes all `longDistanceAgencies`. As a safeguard
-   for a new timetable, the `network` step fails without writing anything if any other regional trip is longer than
-   `MAX_REGIONAL_TRIP_KM`, summing up the distances between its stops as the crow flies.
- - The trains of Ceske Drahy are left out as well (`foreignAgencies`), to focus on the German part of the network.
-   Trains of German agencies are kept on their whole way, also abroad.
- - Stopping sequences that occur only in a single trip are to be included as valuable (usually off-hours) input data.
- - But a hop can only become a line section if at least one of the trips making it has a weekly pattern, or if these
-   trips together run on at least 10 (configurable) dates. This **10-date rule** removes extreme cases and clutter. It
-   counts the trips of all routes together, because Delfi publishes many regular trips as lists of a few dates each.
- - The trips themselves stay complete. Only a hop chain that contains a hop left out by this rule is ignored: it would
-   replace a hop with line sections that don't exist in the network.
- - The 10-date rule is deliberately weaker than the rule for regular coverage (see [RoutesAndHubs.md](RoutesAndHubs.md),
-   "Route spans"): a line that is closed for construction in most weeks of our data still exists. Requiring 5 of the 7
-   weeks would remove about 180 line sections, most of them real.
- - The 10-date rule does not apply to route spans: they are computed from all trips of their route, as everywhere.
- - Trips without an arrival or departure time at some stop are left out, so every hop and hop chain has a travel time.
+- The regional network has all regional routes (see [RoutesAndHubs.md](RoutesAndHubs.md), "Regional and long-distance
+  routes"), except those of the `excludedAgencies` in `RouteTypes.kt`:
+  - the S-Bahn Berlin and Hamburg (`agenciesOnOwnTracks`), because they have so many stops that they crowd out the
+    graph. Also, they mostly have their own tracks and thus don't interfere with other trains.
+  - some long-distance trains and one museum railway's specials that have a regional route type
+    (`agenciesNotRegional`). As a safeguard for a new timetable, the `network` step fails without writing anything if
+    any other regional trip is longer than `MAX_REGIONAL_TRIP_KM`, summing up the distances between its stops as the
+    crow flies.
+  - the trains of Ceske Drahy (`foreignAgencies`), to focus on the German part of the network. Trains of German agencies
+    are kept on their whole way, also abroad.
+- Unlike for long-distance trains, sequences of stops that occur only in a single trip are included. Sometimes only a
+  train in the very early or late hours stops at all stations and thus testifies to their order.
+- But a hop can only become a line section if at least one of the trips making it has a weekly pattern, or if these
+  trips together run on at least `minDates` dates. This **10-date rule** removes extreme cases and clutter. It counts the
+  trips of all routes together, because Delfi publishes many regular trips as lists of a few dates each.
+- The trips themselves stay complete. Only a hop chain that contains a hop left out by this rule is ignored: it would
+  replace a hop with line sections that don't exist in the network.
+- The 10-date rule is deliberately weaker than the rule for regular coverage (see [RoutesAndHubs.md](RoutesAndHubs.md),
+  "Route spans"): a line that is closed for construction in most weeks of our data still exists. Requiring
+  `REGULAR_WEEKS` here as well would remove many real line sections.
+- The 10-date rule does not apply to route spans: they are computed from all trips of their route, as everywhere.
+- Trips without an arrival or departure time at some stop are left out, so every hop and hop chain has a travel time.
 
 ## Comparing a hop with a path
 
@@ -115,36 +106,25 @@ decide about the hop. The first row that applies is taken:
 | **ambiguous line section** | at least one verdict "ambiguous" | no | yes, with the side: rather fast or rather slow |
 | **clear** | only verdicts "existing line" | no | no |
 
-- An entry in the manual input file for line sections overrides the decision, and `section` also overrides the 10-date
-  rule, see "Manual decisions about line sections".
+- A manual decision overrides this, see "Manual decisions about line sections".
 - The travel time of a line section is the median over all trips with the hop. It is needed only to add up the travel
   times of longer paths in the trip pathing. No hop is compared with its own line section, and the verdicts are not
   kept.
 - "Clear" only means that the travel times give no reason for doubt. If two lines run side by side and are about equally
-  fast, the hop fits the hop chain although it has a line of its own. For example, most regional trains between
-  Frankfurt Süd and Frankfurt Hbf take 5 to 7 minutes, and the S-Bahn in the tunnel 10 minutes with 5 stops in between.
-  Only a manual entry helps there.
+  fast, the hop fits the hop chain although it has a line of its own. Only a manual decision helps there, see "Example:
+  Frankfurt Süd – Frankfurt Hbf".
 
-From the set of line sections, we can tell which stations are junctions and terminals, and join the line sections
-between them to lines.
-
-Since we do all of this from GTFS data alone, all junctions so far will also be stations. A line is thus defined as a
-sequence of stations, with the ends always being junctions or terminals and the intermediates always being stopping
+Then the line sections are joined to lines. Since we do all of this from GTFS data alone, all junctions so far are also
 stations.
 
 ## Finding the path of a trip
 
 TODO(Robert): maybe I should check that algorithm and write my own explanation of it.
 
-This is the trip pathing. The path of a trip group or route span is the paths of its hops in order.
+This is the trip pathing. The path of a trip group or route span is the paths of its hops in order. A manual decision
+overrides everything that follows, see "Manual decisions about pathing".
 
-An entry in the manual input file for pathing overrides everything that follows, see "Manual decisions about pathing".
-
-**A hop that is a line section takes it**, however slow the trip is. A regional train on a longer path would usually
-stop at one of the stations in between, and then it wouldn't have this hop. The reasoning and its limits are in "Why
-trips take the line section of their hop". The hop is reported as ambiguous pathing only for trip groups that also fit
-another path and are clearly slower than the other trips with the hop. For example, RB58 takes 12 to 15 minutes between
-Frankfurt Süd and Frankfurt Hbf, which also fits the path via Offenbach.
+**A hop that is a line section takes it**, however slow the trip is, see "Why trips take the line section of their hop".
 
 **For any other hop**, the candidates are the few shortest paths through the network, by the sum of the median travel
 times of their line sections. Each is compared with the hop as described above. A candidate is **possible** if the hop
@@ -174,226 +154,128 @@ The first row that applies is taken:
 The regular coverage of a route (see [Domain.md](Domain.md), "Timetable terms") is found from the paths of its trip
 groups and the dates on which their trips run.
 
-### Why trips take the line section of their hop
-
-If a hop has a line section of its own, the heuristic sends all regional trips with this hop over it, however slow they
-are. Only the input file can send them along another path.
+### Why trips are always pathed onto the line section of their hop by default
 
 The reason is how regional trains run: one that takes a longer path with stations in between usually stops at one of
 them. Then it doesn't have this hop at all, but several shorter ones. So a trip without a stop in between almost always
 takes the direct line section. If it is slow, it is more likely to be waiting than to take another path.
 
 The travel time couldn't tell the two apart anyway: a train that waits on the direct line can take as long as one on the
-longer path. In the data of 2026-12-29, this concerns few trips:
-
-- Of all trip days on hops with a line section, 1.1 % also fit another path (108 of 6,848 hops).
-- Only 0.02 % are also more than 3 minutes slower than the trips that clearly take the line section (19 hops). Some hops
-  have no such trips to compare with.
+longer path. Only few trips are concerned, see [GtfsData.md](GtfsData.md), "Measurements behind the network derivation".
 
 So these hops are reported as `ambiguous-pathing` only for trip groups that fit another path **and** are clearly slower:
-by more than 3 minutes (a first try) than the median of the trips with the hop that fit no other path. If there are no
-such trips, they are compared with the median travel time of the line section. The second case is needed for Frankfurt
-Süd – Frankfurt Hbf, for example, where the fast trips fit the S-Bahn tunnel as well. In the data of 2026-12-29, this
-reports about 20 hops instead of 108.
+by more than `CLEARLY_SLOWER_SECS` (in `TripPaths.kt`, a first try) than the median of the trips with the hop that fit
+no other path. If there are no such trips, they are compared with the median travel time of the line section. This second
+case is needed where even the fast trips fit another path, as between Frankfurt Süd and Frankfurt Hbf.
 
 If no hop chain fills the hop and no trip is at least rather fast for all other paths, the question is rather whether
-the line section exists. That is reported as `unproven-section`, see "Warnings".
+the line section exists. That is reported as `unproven-section`, see "Line section doubts".
 
 Two limits of this rule:
 
 - It says nothing about hops **without** a line section of their own. Regional trains often pass stations there without
-  stopping, for example an RE on the line of an S-Bahn. This concerns about 1,700 hops, and the travel time decides.
+  stopping, for example an RE on the line of an S-Bahn. There, the travel time decides.
 - It doesn't hold for long-distance trains, which pass most stations without stopping, whichever path they take.
 
 ## Manual decisions
 
-We want to regenerate the network graph from new GTFS data when that comes out. We also want to regenerate when changing
-the derivation algorithms or one of their parameters.
+We want to regenerate the network from new GTFS data, or after changing the algorithms or their parameters. Then we want
+to reuse all manual decisions made so far, and also see any new doubts. Therefore, we separate the output files with the
+doubtful cases, written by the `network` step, from the input files with the decisions, written by the user. There is
+such a pair for each of the two questions, see "The three files". For now, they cover only the regional network.
 
-In all those cases, we want to reuse any manual decisions that have been made for previous runs, while also surfacing
-any new ambiguities. Therefore, we separate:
+### How to decide
 
-- a file written by the `network` step, listing the doubtful cases it found and how each is currently resolved.
-- a file written by the user, the "manual input file", which states how specific cases should be resolved.
+1. **First the line sections:** go through `line-section-doubts.csv` from the top, as the hops with the most trip days
+   come first. A doubt often comes from a few trips only: a low number in `doubtful_trip_days` means that the case can
+   wait. The hops can be decided in any order, without runs in between: a trip that runs A … B … Z shows that B is on a
+   path from A to Z, however the hop from A to B is decided.
+2. To decide a case, copy its row to the input file and fill in the `decision`. The columns after `comment` can stay.
+3. **Run `./gradlew network` again:** a missing line section often causes doubts about pathing as well, and adding it
+   settles them.
+4. **Then the pathing:** `pathing-doubts.csv` has a row for each path that comes into question, the one that most trips
+   take now first. Copy the row of the right path to the input file. Copying the first one confirms the heuristic. If all
+   routes with the hop should take the same path, one row is enough: empty its `route`.
 
-To resolve a case, copy its row from the first file to the second and fill in or correct the decision. There is such a
-pair of files for each of the two questions, see "The three files". Decide the line sections first, because the possible
-paths depend on them: a missing line section can make a case of pathing look doubtful, and adding it often settles the
-case.
+The input files are not only for cases in the output files: some wrong decisions look clear to the heuristic. Decided
+cases stay in the output files, so that they can be checked after the network has changed. The oddities can be read at
+any time.
 
-For now, this covers only the regional network.
+The columns are described in the KDoc of the code: `parseLineSectionDecisions` and `parsePathingDecisions` for the input
+files, `sectionDoubtsCsv`, `pathingDoubtsCsv` and `warningsCsv` for the output files.
 
 ### Checks when reading the input files
 
-Errors stop the run before anything is written. All of them are reported together. For both files:
+Mistakes in the input files stop the run before anything is written. All of them are reported together: missing columns
+or values, unknown decisions, two rows for the same case, or a name that clearly doesn't belong to its station ID. The
+last one catches a wrongly copied ID, which would otherwise be easy to misread. The comparison of names is lenient (upper
+and lower case, punctuation, additions like "Bahnhof" or "Bf").
 
-- a name that clearly doesn't belong to its station ID. The comparison is lenient (upper and lower case, punctuation,
-  additions like "Bahnhof" or "Bf"). This catches a wrongly copied ID, which would otherwise be easy to misread.
-- two rows for the same hop, in either direction (for pathing: and the same route).
-- a row without two different station IDs, or a missing column.
-
-For the line sections:
-
-- an unknown or empty `decision`. An empty one is not taken as a default, because it could also mean "not decided yet".
-
-For pathing:
-
-- no `via_ids`. An empty one is not taken as a default, because it could also mean "not decided yet".
-- a different number of via names than via IDs. Their names are checked like the others.
-- a via station that is given twice or is an end of the hop.
-
-An ID that is not in the data has no name to compare with, so it is no error. Problems that new data or another decision
-can cause are warnings in the output file instead, see "Warnings about manual decisions".
+Problems that new data or another decision can cause are no errors, but warnings in the output file, see "Warnings about
+manual decisions".
 
 ## Manual decisions about line sections
 
-There is only one question per hop: does it get a line section of its own? The possible answers are:
+There is only one question per hop: does it get a line section of its own? The decision holds for both directions and
+all routes. It has no say in which path a trip takes, except that it changes which line sections there are.
 
-- **section**: yes, the hop is a line section.
-- **no-section**: no, its trips run along line sections defined by other hops.
-- **ignore**: the trips with this hop are left out, because they are too unusual to derive a network from.
+| Decision | Line section? | Trips with the hop |
+|---|---|---|
+| `section` | yes | They take it, unless a manual decision about pathing says otherwise. |
+| `no-section` | no | They run along line sections defined by other hops, found by the trip pathing. |
+| `ignore` | no | They are left out, because they are too unusual to derive a network from. |
+| no row | The heuristic decides, as for nearly all hops. | The heuristic decides. |
 
-Which path a trip takes through the network is a separate question, and this input file has no say in it, except that it
-changes which line sections there are. But ambiguous pathing can be a sign that a line section is missing.
+- **`section`** overrides both the verdicts and the 10-date rule, so hop chains containing this hop are no longer
+  ignored. If `ignore` rows leave out all trips with the hop, it has no travel time and can't become a line section
+  (`manual-unused`).
+- **`no-section`** overrides only the verdicts, not the 10-date rule.
+- **`ignore`** is applied before anything else. It leaves out the trips of all routes, with all their hops, not just the
+  ambiguous one. So their hop chains fill no other hops either, and they count neither for coverage nor for route spans
+  in the data of the frontend. Other steps, like the hub stations page, still include them.
 
-### Example: Frankfurt Süd – Frankfurt Hbf
-
-RB58 and several RE routes run non-stop between Frankfurt Süd and Frankfurt Hbf, most of them in 5 to 7 minutes. The
-S-Bahn stops 5 times in between, in the tunnel, and takes 10 minutes. That is a normal saving for trains that don't
-stop, so the network derivation finds that they fit the existing line and makes no line section. The direct line is
-missing in the network, and the trains are routed through the S-Bahn tunnel or on a detour via Stadion. The decision
-`section` for this hop adds the missing line, and the trip pathing sends these trains over it.
-
-This hop is listed in the output file only by luck: the slow trips of RB58 take 12 to 15 minutes, which is too slow for
-the tunnel (`slow-hop`). The fast trains alone would give no reason for doubt. So the input file is not only for hops in
-the output file: some wrong decisions look clear to the heuristic.
-
-The slow trips of RB58 take the new line section as well, unless a manual decision about pathing sends them along
-another path.
-
-### Input file for line sections
-
-`pipeline/data/manual/line-section-decisions.csv`, one row per hop. Without this file, the heuristic decides everything.
-
-| Column | Content |
-|---|---|
-| `from_id`, `from_name` | one end of the hop: station ID and user-facing name |
-| `to_id`, `to_name` | the other end |
-| `decision` | `section`, `no-section` or `ignore` |
-| `comment` | optional: the reason for the decision |
+The input file is `pipeline/data/manual/line-section-decisions.csv`, with one row per hop:
 
 ```csv
 from_id,from_name,to_id,to_name,decision,comment
 de:06412:912,Frankfurt (Main) Südbahnhof,de:06412:10,Frankfurt (Main) Hbf,section,direct line beside the S-Bahn tunnel
 ```
 
-- A hop has no direction: the two ends can be given in either order.
-- There is no column for a route, because a line section exists for all routes or for none.
-- Everything after `comment` is ignored, so that whole rows of the output file can be copied.
+### Example: Frankfurt Süd – Frankfurt Hbf
 
-### Effect of decisions about line sections
+RB58 and several RE routes run non-stop between Frankfurt Süd and Frankfurt Hbf, most of them in 5 to 7 minutes. The
+S-Bahn stops 5 times in between, in the tunnel, and takes 10 minutes. That is a normal saving for trains that don't
+stop, so the network derivation finds that they fit the existing line and makes no line section. The trains are then
+routed through the S-Bahn tunnel or on a detour via Stadion. The decision `section` adds the missing line, and the trip
+pathing sends these trains over it.
 
-| Row for the hop | Line section? | Trips with the hop |
-|---|---|---|
-| none | the heuristic decides, as without the file. This is the case for nearly all hops, and creates almost all of the network. | the heuristic decides |
-| `section` | yes | they take the new line section, unless manual pathing says otherwise |
-| `no-section` | no, even if the heuristic would make it one | the heuristic or manual pathing finds a path along other line sections |
-| `ignore` | no | left out |
-
-The order is:
-
-1. **Leave out the trips of `ignore` rows**, of all routes and with all their hops, not just the ambiguous one. So their
-   hop chains fill no other hops either, and they count neither for coverage nor for route spans in the data of the
-   frontend. Other steps, like the hub stations page, still include them.
-2. **Find the line sections**: by the input file for the hops with a row, by the heuristic for all others. A `section`
-   row overrides both the verdicts and the 10-date rule, so hop chains containing this hop are no longer ignored. A
-   `no-section` row overrides only the verdicts. If all trips with the hop of a `section` row are left out by `ignore`
-   rows, it has no travel time and can't become a line section (`manual-unused`). The line sections are then joined to
-   lines.
-3. **Find the paths** of the trips with the heuristic and the input file for manual pathing. If there is no path for a
-   hop, for example after a `no-section` row, it is reported as unconnectable.
-
-### Report on line sections
-
-`pipeline/data/reports/line-section-doubts.csv`, one row per hop. The name has no date or counter: the file is committed
-like the other reports, so Git keeps the old versions, and a fixed name and sort order make them easy to compare.
-
-Only hops with at least one of the reasons for this file in "Warnings" are listed. A hop with a decision in the input
-file is always listed.
-
-Stations are given by ID and user-facing name, as resolved by `Preprocessing.kt`. The first columns are those of the
-input file, so that a row can be copied. `decision` and `comment` are those of the input file, and empty without a row
-there. So an undecided row has to be filled in after copying: an empty decision is an error.
-
-| Column | Content |
-|---|---|
-| `from_id` … `comment` | as in the input file |
-| `reasons` | why the hop is listed, separated by spaces |
-| `heuristic_decision` | `section` or `no-section`: what the heuristic would decide without the row for this hop, but with all others. Empty for `ignore`, and if `ignore` rows leave out all trips with the hop, because the heuristic never sees them. |
-| `num_routes`, `trip_days`, `median_mins` | routes with this hop, their trip days and median travel time |
-| `route_id`, `route`, `route_first_station`, `route_last_station` | the route with the most trip days on this hop: ID, short name without suffix, ends of its primary route span |
-| `route_trip_days`, `route_median_mins` | trip days and median travel time of that route on this hop |
-| `doubtful_trip_days`, `doubtful_median_mins`, `doubtful_route` | trip days, median travel time and main route (short name) of only the trips that cause the reasons, all reasons taken together; empty if there is no reason other than the manual ones |
-| `filling_num_routes`, `filling_trip_days`, `filling_median_mins` | routes with trips that have a hop chain filling the hop, their trip days and median travel time |
-| `filling_num_chains` | number of different hop chains filling the hop |
-| `filling_route`, `filling_chain` | the hop chain filling the hop with the most trip days: short name of its main route, and its stations |
-| `other_path`, `other_path_mins` | the path through the network, other than the line section of the hop, that matches the travel time of the hop best: its stations, and the sum of the median travel times of its line sections |
-
-- Hops are sorted by trip days, most first, then by the names and IDs of their ends.
-- The numbers of the hop and its main route include the trips left out by `ignore`, so that these decisions can still be
-  checked. The filling columns don't, because the heuristic doesn't use the hop chains of these trips either.
-- The doubt often comes from a few trips only. For example, the median between Frankfurt Süd and Frankfurt Hbf is 6
-  minutes, but the reason `slow-hop` comes from the slow trips of RB58, which take 15.
-- If `heuristic_decision` is `no-section`, the filling columns leave out the hop chains that all trip groups are too
-  fast for. Otherwise, they count all of them.
-- `other_path` is the best match among the paths that the hop fits, or else among those that are possible, or else among
-  all paths searched.
-- Hop chains are listed even if they contain doubtful hops themselves. If a trip runs A … B … Z, it shows that B is on a
-  path from A to Z, however the hop from A to B is resolved. So hops can be decided in any order, without extra runs.
-- `other_path` is needed for hops that no hop chain fills, for example those with the reason `unproven-section`. All
-  paths that come into question are listed only in the output file for manual pathing.
-- We start with medians only. Minimum and maximum can be added if the medians turn out not to be enough to decide.
+This hop is listed in the output file only by luck: the slow trips of RB58 take 12 to 15 minutes, which is too slow for
+the tunnel (`slow-hop`). The fast trains alone would give no reason for doubt. With the line section, the slow trips
+take it as well, but are reported as `ambiguous-pathing`, because they also fit the path via Offenbach.
 
 ## Manual decisions about pathing
 
-The input file states which path the trips of a route take through the network, for the cases that the heuristic gets
-wrong. The output file lists the cases where the heuristic has a hard time deciding, with one row for each path that
-comes into question. To decide a case, copy the row of the right path to the input file. This doesn't change which line
-sections exist.
+A decision states which path the trips of a route take over a hop, or those of all routes with the hop. A row for a
+single route takes precedence over one for all routes. It doesn't change which line sections exist, nor their travel
+times.
 
-The long-distance trains need this more, because their hops are longer and have more possible paths. The format is meant
-to work for them as well: that is why a path can have several "via" stations.
-
-One decision holds for all trips of a route with the hop, or for all routes with the hop. It can't tell apart the fast
-and slow trips of the same route. If that turns out to be needed, a range of travel times can be added as optional
-columns.
-
-### Input file for pathing
-
-`pipeline/data/manual/pathing-decisions.csv`, one row per hop and route. Without this file, the heuristic decides
-everything.
-
-| Column | Content |
-|---|---|
-| `from_id`, `from_name` | one end of the hop: station ID and user-facing name |
-| `to_id`, `to_name` | the other end |
-| `route` | short name of the route without the suffix of a variant; empty for all routes with the hop |
-| `via_ids` | the path: IDs of one or more stations that it passes, in order from `from` to `to`, separated by spaces. Or `direct` for the line section of the hop itself. |
-| `via_names` | the names of these stations, separated by " > "; empty for `direct` |
-| `comment` | optional: the reason for the decision |
+The input file is `pipeline/data/manual/pathing-decisions.csv`, with one row per hop and route:
 
 ```csv
 from_id,from_name,to_id,to_name,route,via_ids,via_names,comment
 de:06412:912,Frankfurt (Main) Südbahnhof,de:06412:10,Frankfurt (Main) Hbf,RB58,direct,,
 ```
 
-- A hop has no direction: the two ends can be given in either order, as long as the via stations have the same order.
-  The decision holds for the trips in both directions.
-- The route has no suffix ("RB61", not "RB61a"), because suffixes can change with new data. No agency is needed: routes
-  with the same short name in the same region belong to one family, and in different regions the ends of the hop tell
-  them apart.
-- A row with a route takes precedence over a row for all routes.
-- Everything after `comment` is ignored, so that whole rows of the output file can be copied.
+The path is given by one or more stations that it passes, or as `direct` for the line section of the hop itself. It
+holds for the trips in both directions.
+
+- The path is taken without looking at the travel time, also for the route spans.
+- If a decision is impossible, the paths are found as if there were no row: by the row for all routes, if there is one,
+  or else by the heuristic.
+- A decision can't tell apart the fast and slow trips of the same route. If that turns out to be needed, a range of
+  travel times can be added as optional columns.
+- If there are too many doubtful cases, a column with an ambiguity score can be added to the output file, so that cases
+  that are only somewhat ambiguous can be filtered out.
 
 ### The via stations
 
@@ -403,98 +285,34 @@ itself, if there is one, is only used for `direct`.
 
 Each part avoids the stations already passed and the via stations still to come. If there is no such path, the decision
 is impossible, even if a longer first part would leave one. As each part is the shortest on its own, a single via
-station can lead to an unexpected detour. A second one usually fixes that. The path is the same for the trips in both
-directions.
+station can lead to an unexpected detour. A second one usually fixes that.
 
 The path doesn't have to be among the few candidates that the heuristic searches. So the input file can also give a
 longer path that the output file doesn't list.
 
-Giving some stations instead of the whole way keeps the file valid if a station is added or the network changes
-somewhere along the path. In the data of 2026-12-29, one station was enough for 635 of the 667 paths in question that
-are no line section, and two for 29 more.
+Giving some stations instead of the whole path keeps the file valid if a station is added or the network changes
+somewhere along the path. One station is almost always enough. Several are possible mainly for the long-distance trains:
+the format is meant to work for them as well, and their hops are longer and have more possible paths.
 
-### Effect of decisions about pathing
-
-The decisions are applied in the trip pathing, after the line sections have been derived. For the trips with a decision,
-the path is taken without looking at the travel time, and none of the doubts of the heuristic are reported. Only
-`unproven-section` still is, because it asks whether the line section exists at all. The decision also holds for the
-paths of the route spans.
-
-If a decision is impossible, the paths are found as if there were no row: by the row for all routes, if there is one, or
-else by the heuristic.
-
-A decision never changes the travel time of a line section, which stays the median over all trips with the hop.
-
-### Report on pathing
-
-`pipeline/data/reports/pathing-doubts.csv`, one row per hop, route and path. It is committed, like the other reports.
-
-A hop and route is listed if at least one of the reasons for this file in "Warnings" applies to some trips of the route.
-Routes with the same short name that have the hop are taken together, as in the input file.
-
-The rows are:
-
-- the paths that the trips take now, by the heuristic or by a manual decision,
-- the other paths that some of these trips fit. If they fit none, those that are possible, and if there are none either,
-  all candidates searched.
-
-If all routes with the hop should take the same path, one row is enough: copy it and empty its `route`. The output file
-then has the routes without a row of their own together, also with an empty `route`.
-
-For a decided case, the rows are the path decided and those that the heuristic would consider. If a decision gives no
-path (`manual-unused` or `manual-impossible`), it has a row of its own with an empty `path`, after the paths taken
-instead.
-
-The first columns are those of the input file, so that a row can be copied as it is. For the path chosen there,
-`via_ids`, `via_names` and `comment` are those of the input file. For all others, `comment` is empty and `via_ids` has
-as few stations as possible to get exactly this path. Of those that would do, it has the one with the most trip days
-stopping there, because it is the easiest to recognize.
-
-| Column | Content |
-|---|---|
-| `from_id` … `comment` | as in the input file |
-| `reasons` | why the hop and route is listed; the same in all its rows |
-| `chosen_by` | `manual` or `heuristic` if some trips of the route take this path, otherwise empty |
-| `trip_days`, `median_mins` | trip days and median travel time of the route on this hop |
-| `doubtful_trip_days`, `doubtful_median_mins` | the same for only the trips that cause the reasons, all reasons taken together; for `mixed-paths`, those that take another path than most |
-| `taken_trip_days`, `taken_median_mins` | the same for only the trips that take this path |
-| `fit` | how the median of the trips that take this path, or else of the doubtful trips, or else of all, compares with it: `too-fast`, `rather-fast`, `fits`, `rather-slow` or `too-slow`; empty for the line section of the hop |
-| `path_mins` | sum of the median travel times of the line sections along the path |
-| `num_passed` | number of stations in between |
-| `path` | the names of all stations of the path, separated by " > " |
-
-- Hops are sorted by the trip days of all their routes, most first, then by the names and IDs of their ends. The routes
-  of a hop are sorted by trip days, and their paths by `taken_trip_days`, then by how well they match the travel time.
-- The first row of each hop and route is thus the path that most of its trips take now. Copying it confirms the
-  heuristic.
-- A decided case stays in the file with the reason `manual`, so that a decision can be checked after the network has
-  changed.
-- `via_ids` is empty if no stations give exactly this path. This happens if the path has a line section that is slower
-  than another path between its ends, for example Göttingen – Arenshausen. Copying such a row is an error.
-- With the data of 2026-12-29, there are 833 rows for 303 pairs of hop and route. 31 rows are the line section of the
-  hop, and 5 have no `via_ids`. If that is too much, a column with an ambiguity score can be added, so that cases that
-  are only somewhat ambiguous can be filtered out.
+No stations give exactly the path if it has a line section that is slower than another path between its ends, for example
+Göttingen – Arenshausen. Then `via_ids` is empty in the output file, and copying the row is an error.
 
 ## Warnings
 
-The `network` step reports everything about the regional network that looks doubtful. For each reported hop, the report
-shows the median travel time and the trip days of everything involved.
+The `network` step reports everything about the regional network that looks doubtful, and prints the number of warnings
+of each kind.
 
 ### The three files
 
 A warning goes to the file that belongs to the input file which can resolve it:
 
-| Output file in `pipeline/data/reports/` | Resolved by, in `pipeline/data/manual/` | One row per | Format |
-|---|---|---|---|
-| `line-section-doubts.csv` | `line-section-decisions.csv` | hop | "Manual decisions about line sections" |
-| `pathing-doubts.csv` | `pathing-decisions.csv` | hop, route and path | "Manual decisions about pathing" |
-| `network-oddities.csv` | no input file | warning | see below |
+| Output file in `pipeline/data/reports/` | Resolved by, in `pipeline/data/manual/` | One row per |
+|---|---|---|
+| `line-section-doubts.csv` | `line-section-decisions.csv` | hop |
+| `pathing-doubts.csv` | `pathing-decisions.csv` | hop, route and path |
+| `network-oddities.csv` | no input file | warning |
 
-**Order of work:** first the line sections, then the pathing. A missing line section often causes doubts about pathing
-as well, so run `./gradlew network` again in between. The oddities can be read at any time.
-
-Both files are sorted by the trip days of the hop, so start at the top. A doubt often comes from a few trips only: a low
-number in `doubtful_trip_days` means that the case can wait.
+The output files are committed. Their names and sort orders are fixed, so that Git shows what has changed.
 
 **From one file to the other:** some warnings say that a hop has no good path through the network. The first question is
 then whether its line section is missing. Once the input file has the decision `no-section` for the hop, that is
@@ -502,7 +320,8 @@ settled, and the remaining question is which path to take. So these warnings mov
 `pathing-doubts.csv`. They are marked with "→ pathing" below.
 
 A hop can be in both files if it has reasons of both kinds. Trips with a manual decision about their path cause no more
-warnings of the trip pathing, except those about the decision itself and `unproven-section`.
+warnings of the trip pathing, except those about the decision itself, and `unproven-section`, because it asks whether the
+line section exists at all.
 
 ### Line section doubts
 
@@ -515,10 +334,13 @@ warnings of the trip pathing, except those about the decision itself and `unprov
 | `no-fast-path` → pathing | pathing | The hop is too fast for all candidates. | The line section is missing, because these trips don't meet the 10-date rule or a manual decision forbids it. |
 | `no-matching-path` → pathing | pathing | The hop is too fast for some candidates and too slow for all others. | The right path is missing in the network or not among the candidates searched. |
 | `forced-reversal` → pathing | pathing | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
-| `detour` → pathing | pathing | The path taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
+| `detour` → pathing | pathing | The path taken is more than `DETOUR_FACTOR` times as long as the distance between the two ends, and these are at least `MIN_DETOUR_KM` apart (in `TripPaths.kt`, a first try). Both distances are as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
 | `unproven-section` | pathing | The network derivation made the hop a line section only because no hop chain fills it, and no trip group with the hop is at least rather fast for all other paths through the network. Not reported if there is no other path. | No single trip stops at all the stations in between, so the network derivation had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
 | `unused-section` | pathing | No trip takes a line section, because manual pathing sends all trips with its hop along another path. | The line section should not exist: decide `no-section`. |
 
+- `detour` is the only check that finds wrong results that look clear by their travel time.
+- For `unproven-section`, a trip that is rather fast is evidence enough. If only those that are too fast counted, many
+  real lines that are part of a triangle would be reported (Konz). A slow trip proves nothing (Göttingen – Arenshausen).
 - `unconnectable` doesn't move to the other file, because there is no path to choose from.
 - `forced-reversal` is reported for each hop concerned that is no line section. The other candidates are those that the
   hop fits, or if it fits none, those that are possible, as for the choice of the path.
@@ -571,50 +393,13 @@ Neither input file can resolve these. They hint at errors in the data or are rea
 
 Station errors found this way are fixed in `stationParts` in `Preprocessing.kt`.
 
-The format:
+### Considered, but left out for now
 
-| Column | Content |
-|---|---|
-| `kind` | the kind of oddity |
-| `stations` | the names of the stations it is about |
-| `station_ids` | their IDs |
-| `involved` | each sequence of stations involved, with the median travel times and trip days of its parts |
-
-### Errors
-
-These stop the run before anything is written, with a message on the console:
-
-- a regional trip is suspiciously long (see `MAX_REGIONAL_TRIP_KM` in `RegionalTrips.kt`),
-- an input file has mistakes (see "Checks when reading the input files").
-
-The run also prints the number of warnings of each kind, and the number of trips left out by `ignore` rows.
-
-### Evidence for the warnings
-
-Evidence from the data of 2026-12-29:
-
-- **`detour`:** a first try is a path more than twice as long as the crow flies, for hops of at least 3 km. This finds
-  48 hops, and 18 of them have no other warning about the hop, although several look wrong, for example Dortmund-Mengede
-  – Dortmund Hbf and Flughafen München – Freising. It is the only check that finds wrong results that look clear by
-  their travel time.
-- **`mixed-paths`:** 160 pairs of hop and route, 51 of them without another doubt about pathing. For example, RE55 takes
-  three different paths between Frankfurt Süd and Frankfurt Hbf: through the tunnel, via Stadion and via Langen.
-- **The kinds of reversals:** the paths use 70 line sections twice. For 53 of them, at least one of the trips has
-  another candidate that avoids it.
-- **`isolated-part`:** 7 parts, with 2 to 13 stations.
-- **`unproven-section`:** 55 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. Most
-  of them would no longer be reported otherwise, because `ambiguous-pathing` is narrowed to clearly slower trips. For 51
-  of them, all trip groups fit another path. The other 4 also have trips that are slower, which proves nothing
-  (Göttingen – Arenshausen). If only trips that are too fast counted as evidence, it would be 81, with many real lines
-  that are part of a triangle (Konz).
-
-Considered, but left out for now:
-
-- a direct line section beside a line with stops in between, which is now part of `parallel-lines` (7 of 14 cases). If a
-  hop chain fills the hop, the network derivation has found the trips too fast for it, so there is no doubt. And lines
-  end at junctions, so it would depend on whether there happens to be one in between.
-- implausibly fast line sections, which would hint at wrong times or coordinates: there are none above 140 km/h.
-- different station IDs close together: more than 100 pairs, mostly real neighbouring tram stops.
+- A direct line section beside a line with stops in between, which used to be part of `parallel-lines`: if a hop chain
+  fills the hop, the network derivation has found the trips too fast for it, so there is no doubt. And lines end at
+  junctions, so it would depend on whether there happens to be one in between.
+- Implausibly fast line sections, which would hint at wrong times or coordinates: there are none.
+- Different station IDs close together: mostly real neighbouring tram stops.
 
 ## Output files
 

@@ -145,9 +145,9 @@ registerStep(
         (findProperty("reports") ?: "data/reports").toString(),
         (findProperty("lineSectionDecisions") ?: "data/manual/line-section-decisions.csv").toString(),
         (findProperty("pathingDecisions") ?: "data/manual/pathing-decisions.csv").toString(),
-        // Only the limits that differ from the defaults in SavingLimits.kt.
+        // Empty values stand for the defaults in SavingLimits.kt and Network.kt.
         (findProperty("limits") ?: "").toString(),
-        (findProperty("minDates") ?: "10").toString(),
-        (findProperty("pathCandidates") ?: "5").toString(),
+        (findProperty("minDates") ?: "").toString(),
+        (findProperty("pathCandidates") ?: "").toString(),
     )
 }
