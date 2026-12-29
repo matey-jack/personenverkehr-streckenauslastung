@@ -751,7 +751,7 @@ class PipelineTest {
         )
     }
 
-    /** The rows of the report about line sections for the hop from A to C, given the trips and a decision about it. */
+    /** The rows of the report about line sections, given the trips and a decision about the hop from A to C. */
     private fun sectionReport(trips: List<LoadedTrip>, decision: Decision?): Pair<Network, List<SectionRow>> {
         val stations = trips.flatMap { it.stations }.distinct().associateWith { StationInfo(it, null, null) }
         val routes = trips.map { it.routeId }.distinct().associateWith { RouteInfo(it, RouteType(106), null) }
@@ -769,13 +769,17 @@ class PipelineTest {
         return network to sectionRows(input, stopPatterns(trips), manual, network, services, finder, limits)
     }
 
+    /** Only the rows for the hop from A to C: the other sides of a triangle can be in doubt as well. */
+    private fun List<SectionRow>.fromAToC() = filter { hop(it.from.first, it.to.first) == Hop("A", "C") }
+
     @Test
     fun `decisions override the heuristic and the 10-date rule`() {
         fun lines(network: Network) = network.lines.map { it.stations.joinToString("") }
         // Too few dates for a line section from A to C.
         val rare = listOf(trip("r", "ABC"), trip("s", "AC", 1, 2))
         assertEquals(listOf("ABC"), lines(sectionReport(rare, null).first))
-        val (network, rows) = sectionReport(rare, Decision.SECTION)
+        val (network, allRows) = sectionReport(rare, Decision.SECTION)
+        val rows = allRows.fromAToC()
         assertEquals(listOf("ABCA"), lines(network))
         assertEquals(false, rows.single().heuristicSection)
         assertEquals(listOf(WarningKind.MANUAL), rows.single().reasons)
@@ -812,7 +816,7 @@ class PipelineTest {
     }
 
     @Test
-    fun `a line section that no hop chain fills is unproven if all its trips fit another way`() {
+    fun `a line section that no hop chain fills is unproven unless some trips are fast for all other ways`() {
         val trips = listOf(trip("r", "AC", step = 500), trip("s", "AB"), trip("t", "BC"))
         val rows = sectionReport(trips, null).second
         assertEquals(listOf(WarningKind.UNPROVEN_SECTION), rows.single().reasons)
@@ -820,6 +824,17 @@ class PipelineTest {
         // A decision that agrees with a doubtful heuristic is not redundant.
         val decided = sectionReport(trips, Decision.SECTION).second.single()
         assertEquals(listOf(WarningKind.MANUAL, WarningKind.UNPROVEN_SECTION), decided.reasons)
+
+        // Slow trips prove nothing, whether or not others fit the way via B.
+        val slow = trip("q", "AC", step = 800)
+        assertEquals(listOf(WarningKind.UNPROVEN_SECTION), sectionReport(trips + slow, null).second.single().reasons)
+        val onlySlow = sectionReport(trips.drop(1) + slow, null).second.single()
+        assertEquals(listOf(WarningKind.UNPROVEN_SECTION), onlySlow.reasons)
+        // A single trip group that is too fast or rather fast is enough, and so is the lack of another way.
+        for (step in listOf(100L, 300L)) {
+            assertEquals(emptyList(), sectionReport(trips + trip("q", "AC", step = step), null).second.fromAToC())
+        }
+        assertEquals(emptyList(), sectionReport(trips.dropLast(1), null).second)
     }
 
     @Test

@@ -173,7 +173,7 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
     UNPROVEN_SECTION(
         "unproven-section",
         Topic.LINE_SECTION,
-        "no hop chain fills a line section, but all its trips fit another way",
+        "no hop chain fills a line section, and no trip is at least rather fast for all other ways",
     ),
     UNUSED_SECTION(
         "unused-section",

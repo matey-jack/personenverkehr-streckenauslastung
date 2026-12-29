@@ -293,6 +293,15 @@ internal class PathFinder(
         return rank(best, hopSecs).firstOrNull()
     }
 
+    /**
+     * Whether a hop from [x] to [y] taking [hopSecs] is too fast or rather fast for all ways other than their own line
+     * section, also if there is none.
+     */
+    fun isFastForOthers(x: String, y: String, hopSecs: Long): Boolean =
+        candidates(x, y, limits.longestPossible(hopSecs)).all {
+            it.passed == 0 || compare(it, hopSecs) in setOf(Fit.TOO_FAST, Fit.RATHER_FAST)
+        }
+
     fun compare(way: Way, hopSecs: Long) = limits.compare(hopSecs, way.secs, way.passed)
 
     /**

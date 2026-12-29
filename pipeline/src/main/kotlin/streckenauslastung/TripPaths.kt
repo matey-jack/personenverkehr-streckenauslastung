@@ -208,7 +208,10 @@ internal class TripPaths(
         }
         for (hop in network.unfilled) {
             if (hop !in network.sections) continue
-            val proven = taken.getValue(hop).any { it.heuristic.outcome == PathOutcome.SECTION }
+            // Only a fast train is evidence of another line: a slow one may be waiting.
+            val proven = withHop.getValue(hop).any {
+                finder.isFastForOthers(hop.a, hop.b, it.hopTimes.getValue(hop).median())
+            }
             if (!proven) sectionDoubts.add(hop, WarningKind.UNPROVEN_SECTION, withHop.getValue(hop))
         }
         val used = taken.values.flatten().mapNotNull {

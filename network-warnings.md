@@ -37,7 +37,7 @@ warnings of step 2, except those about the decision itself and `unproven-section
 | `no-matching-way` → pathing | 2 | existing | The hop is too fast for some candidates and too slow for all others. | The right way is missing in the network or not among the candidates searched. |
 | `forced-reversal` → pathing | 2 | existing | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
 | `detour` → pathing | 2 | existing | The way taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
-| `unproven-section` | 2 | existing | Step 1 made the hop a line section only because no hop chain fills it, but all trip groups with the hop also fit another way through the network. | No single trip stops at all the stations in between, so step 1 had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
+| `unproven-section` | 2 | existing | Step 1 made the hop a line section only because no hop chain fills it, and no trip group with the hop is at least rather fast for all other ways through the network. Not reported if there is no other way. | No single trip stops at all the stations in between, so step 1 had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
 | `unused-section` | 2 | existing | No trip takes a line section, because manual pathing sends all trips with its hop another way. | The line section should not exist: decide `path`. |
 
 - `unconnectable` doesn't move to the other file, because there is no way to choose from.
@@ -121,8 +121,11 @@ Evidence from the data of 2026-12-29:
 - **The kinds of reversals:** the paths use 70 line sections twice. For 53 of them, at least one of the trips has another
   candidate that avoids it.
 - **`isolated-part`:** 7 parts, with 2 to 13 stations.
-- **`unproven-section`:** 51 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. Most of them
-  would no longer be reported otherwise, because `ambiguous-pathing` is narrowed to clearly slower trips.
+- **`unproven-section`:** 55 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. Most of them
+  would no longer be reported otherwise, because `ambiguous-pathing` is narrowed to clearly slower trips. For 51 of them, all
+  trip groups fit another way. The other 4 also have trips that are slower, which proves nothing (Göttingen – Arenshausen).
+  If only trips that are too fast counted as evidence, it would be 81, with many real lines that are part of a triangle
+  (Konz).
 
 Considered, but left out for now:
 
