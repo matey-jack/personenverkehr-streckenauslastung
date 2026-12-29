@@ -1,4 +1,4 @@
-from_id,from_name,to_id,to_name,km,minutes,fast_minutes,trip_days,dates,first_date,last_date,filled,regional_outcome,regional_minutes,regional_passed
+from_id,from_name,to_id,to_name,km,minutes,fast_minutes,trip_days,dates,first_date,last_date,new_parallel,regional_outcome,regional_minutes,regional_passed
 de:11000:900003201,Berlin Hbf,de:11000:900058101,Südkreuz Bhf (Berlin),6,5,4,7856,50,2026-10-24,2026-12-12,false,MATCHED,6,1
 de:06412:10,Frankfurt (Main) Hbf,de:06412:11511,Frankfurt (Main) Flughafen Fernbahnhof,9,11,10,5176,50,2026-10-24,2026-12-12,false,MATCHED,16,7
 de:03152:33817,Göttingen,de:06611:200007,Kassel Bahnhof Wilhelmshöhe,42,19,18,4572,50,2026-10-24,2026-12-12,false,TOO_FAST,54,10

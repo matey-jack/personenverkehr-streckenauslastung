@@ -7,13 +7,13 @@ import kotlin.math.roundToInt
 
 internal const val LONG_DISTANCE_SECTIONS_FILE = "long-distance_sections.csv"
 internal const val LONG_DISTANCE_HOPS_FILE = "long-distance_hops.csv"
-internal const val FILLED_SECTIONS_FILE = "long-distance_filled_sections.csv"
+internal const val NEW_PARALLEL_SECTIONS_FILE = "long-distance_new_parallel_sections.csv"
 
 private const val SECTIONS_HEADER = "from_id,from_name,to_id,to_name,km,minutes,fast_minutes,trip_days,dates," +
-    "first_date,last_date,filled,regional_outcome,regional_minutes,regional_passed"
+    "first_date,last_date,new_parallel,regional_outcome,regional_minutes,regional_passed"
 private const val HOPS_HEADER =
     "from_id,from_name,to_id,to_name,km,hop_trip_days,trip_days,min_minutes,max_minutes,outcomes,path_minutes,path"
-private const val FILLED_HEADER = "from_id,from_name,to_id,to_name,km,first_date,last_date," +
+private const val NEW_PARALLEL_HEADER = "from_id,from_name,to_id,to_name,km,first_date,last_date," +
     "minutes,fast_minutes,trip_days,direct_line_trip_days,routes," +
     "chain,chain_minutes,chain_trip_days,chain_routes,saved_minutes,stops_between,fit"
 
@@ -114,7 +114,7 @@ private fun sectionRows(trial: Trial, regional: Trial): List<List<Any>> {
             dates.size,
             dates.min(),
             dates.max(),
-            hop !in trial.network.unfilled,
+            hop in trial.network.newParallel,
             found?.outcome ?: "NO_STATION",
             found?.path?.let { wholeMinutes(it.secs) } ?: "",
             found?.path?.passed ?: "",
@@ -145,13 +145,17 @@ private fun hopRows(trial: Trial): List<List<Any>> {
 }
 
 /**
- * The rows of the report on the abstract line sections that some hop chain fills, one per hop chain, those with the most
+ * The rows of the report on the new parallel sections, one per hop chain filling them, those with the most
  * trip days first.
  */
-private fun filledRows(trial: Trial): List<List<Any>> {
+private fun newParallelRows(trial: Trial): List<List<Any>> {
     val network = trial.network
-    val filled = network.sections.filterKeys { it !in network.unfilled }.entries
-    return filled.sortedWith(compareBy({ -it.value.tripDays }, { it.key.a }, { it.key.b })).flatMap { (hop, times) ->
+    val newParallel = network.sections.filterKeys { it in network.newParallel }.entries
+    return newParallel.sortedWith(
+        compareBy({
+            -it.value.tripDays
+        }, { it.key.a }, { it.key.b }),
+    ).flatMap { (hop, times) ->
         val chains = network.chains.filling(hop)
         val groups = trial.byHop.getValue(hop)
         val chainSecs = chains.mapValues { (_, chain) -> chain.all.median() }
@@ -188,10 +192,11 @@ private fun printHops(trial: Trial, regional: Trial) {
         "hops" to { true },
         "left out by the 10-date rule" to { it in network.leftOut },
         "remaining" to { it !in network.leftOut },
-        "  line section, no hop chain fills it" to { it in network.unfilled },
-        "  line section, too fast for its hop chains" to { it in network.sections && it !in network.unfilled },
-        "  no line section" to { it !in network.leftOut && it !in network.sections },
-        "    of them doubtful" to { it !in network.leftOut && it !in network.sections && it in network.doubts.keys },
+        "  elementary line sections" to { it in network.elementary },
+        "  filled by a hop chain" to { it !in network.leftOut && it !in network.elementary },
+        "    new parallel sections" to { it in network.newParallel },
+        "    no line section" to { it !in network.leftOut && it !in network.sections },
+        "      of them doubtful" to { it !in network.leftOut && it !in network.sections && it in network.doubts.keys },
         "remaining, both ends in the regional network" to { hop ->
             hop !in network.leftOut && listOf(hop.a, hop.b).all { it in regional.network.degree }
         },
@@ -257,7 +262,7 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
  * [LONG_DISTANCE_SECTIONS_FILE], one row per abstract line section:
  *  - `minutes`, `fast_minutes`: the median travel time, and the one that a tenth of the trip days doesn't exceed;
  *  - `trip_days`, `dates`, `first_date`, `last_date`: when it is used;
- *  - `filled`: whether some hop chain fills the hop. If not, the travel time had no say in the decision;
+ *  - `new_parallel`: whether it is a new parallel section. If not, it is an elementary line section;
  *  - `regional_outcome`, `regional_minutes`, `regional_passed`: the [PathOutcome] of the section in the regional network,
  *    with the time and number of stations passed of the path; NO_STATION if one of its ends is not in there.
  *
@@ -267,7 +272,7 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
  *  - `outcomes`: how the path was found, see [PathOutcome];
  *  - `path_minutes`, `path`: the time of the path and its stations.
  *
- * Those of [FILLED_SECTIONS_FILE], one row per abstract line section and hop chain filling it, also abroad:
+ * Those of [NEW_PARALLEL_SECTIONS_FILE], one row per new parallel section and hop chain filling its hop, also abroad:
  *  - `first_date` to `trip_days`: as above, of the direct trips;
  *  - `direct_line_trip_days`: those of the trip groups too fast for all hop chains, which make it a line section;
  *  - `routes`: the short names of the routes of the direct trips, each with its trip days;
@@ -289,8 +294,8 @@ fun longDistanceSections(
     Files.writeString(reportsDir.resolve(LONG_DISTANCE_SECTIONS_FILE), csv(SECTIONS_HEADER, sections))
     Files.writeString(reportsDir.resolve(LONG_DISTANCE_HOPS_FILE), csv(HOPS_HEADER, hops))
 
-    val filled = filledRows(trial)
-    Files.writeString(reportsDir.resolve(FILLED_SECTIONS_FILE), csv(FILLED_HEADER, filled))
+    val newParallel = newParallelRows(trial)
+    Files.writeString(reportsDir.resolve(NEW_PARALLEL_SECTIONS_FILE), csv(NEW_PARALLEL_HEADER, newParallel))
 
     val trips = trial.input.trips
     val abroad = trips.filter { trip -> trip.stations.none(::isGerman) }
@@ -316,7 +321,7 @@ fun longDistanceSections(
     }
     println("%,d rows -> %s".format(sections.size, reportsDir.resolve(LONG_DISTANCE_SECTIONS_FILE)))
     println("%,d rows -> %s".format(hops.size, reportsDir.resolve(LONG_DISTANCE_HOPS_FILE)))
-    println("%,d rows -> %s".format(filled.size, reportsDir.resolve(FILLED_SECTIONS_FILE)))
+    println("%,d rows -> %s".format(newParallel.size, reportsDir.resolve(NEW_PARALLEL_SECTIONS_FILE)))
 }
 
 fun main(args: Array<String>) {

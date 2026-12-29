@@ -171,7 +171,7 @@ by more than `CLEARLY_SLOWER_SECS` (in `TripPaths.kt`, a first try) than the med
 no other path. If there are no such trips, they are compared with the median travel time of the line section. This second
 case is needed where even the fast trips fit another path, as between Frankfurt Süd and Frankfurt Hbf.
 
-If no hop chain fills the hop and no trip is at least rather fast for all other paths, the question is rather whether
+If the line section is elementary and no trip is at least rather fast for all other paths, the question is rather whether
 the line section exists. That is reported as `unproven-section`, see "Line section doubts".
 
 Two limits of this rule:
@@ -338,7 +338,7 @@ line section exists at all.
 | `no-matching-path` → pathing | pathing | The hop is too fast for some candidates and too slow for all others. | The right path is missing in the network or not among the candidates searched. |
 | `forced-reversal` → pathing | pathing | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
 | `detour` → pathing | pathing | The path taken is more than `DETOUR_FACTOR` times as long as the distance between the two ends, and these are at least `MIN_DETOUR_KM` apart (in `TripPaths.kt`, a first try). Both distances are as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
-| `unproven-section` | pathing | The network derivation made the hop a line section only because no hop chain fills it, and no trip group with the hop is at least rather fast for all other paths through the network. Not reported if there is no other path. | No single trip stops at all the stations in between, so the network derivation had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
+| `unproven-section` | pathing | The line section is elementary, and no trip group with the hop is at least rather fast for all other paths through the network. Not reported if there is no other path. | No single trip stops at all the stations in between, so the network derivation had nothing to compare with (Grunbach – Urbach). Real for many short hops, for example of trams. |
 | `unused-section` | pathing | No trip takes a line section, because manual pathing sends all trips with its hop along another path. | The line section should not exist: decide `no-section`. |
 
 - `detour` is the only check that finds wrong results that look clear by their travel time.
@@ -398,9 +398,9 @@ Station errors found this way are fixed in `stationParts` in `Preprocessing.kt`.
 
 ### Considered, but left out for now
 
-- A direct line section beside a line with stops in between, which used to be part of `parallel-lines`: if a hop chain
-  fills the hop, the network derivation has found the trips too fast for it, so there is no doubt. And lines end at
-  junctions, so it would depend on whether there happens to be one in between.
+- New parallel sections, which used to be part of `parallel-lines`: the network derivation has found their trips too fast
+  for the stations in between, so there is no doubt. And lines end at junctions, so it would depend on whether there
+  happens to be one in between.
 - Implausibly fast line sections, which would hint at wrong times or coordinates: there are none.
 - Different station IDs close together: mostly real neighbouring tram stops.
 

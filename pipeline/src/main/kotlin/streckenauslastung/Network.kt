@@ -189,7 +189,7 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
     UNPROVEN_SECTION(
         "unproven-section",
         Topic.LINE_SECTION,
-        "no hop chain fills a line section, and no trip is at least rather fast for all other paths",
+        "no trip over an elementary line section is at least rather fast for all other paths",
     ),
     UNUSED_SECTION(
         "unused-section",
@@ -248,7 +248,7 @@ internal class NetLine(val stations: List<String>, val sections: List<TravelTime
  * derivation.
  *
  * [decisions] are the manual ones. [heuristicSections] are the hops that would be line sections without the decision
- * about them, but with all others, and [unfilled] are those of them that no hop chain fills. [chains] finds the hop
+ * about them, but with all others, and [elementary] are those of them that no hop chain fills. [chains] finds the hop
  * chains. [passSavingSecs] is the time a train saves for each station it
  * passes without stopping: the median of (hop chain − hop) / stations in between over the hop chains that a trip
  * group fits, counted in the trip days of the trip group.
@@ -262,10 +262,15 @@ internal class Network(
     val doubts: Doubts<Hop>,
     val decisions: Map<Hop, Decision>,
     val heuristicSections: Set<Hop>,
-    val unfilled: Set<Hop>,
+    val elementary: Set<Hop>,
     val chains: HopChains,
     val passSavingSecs: Long,
 ) {
+    /** The new parallel sections: the line sections whose hop is filled by some hop chain. */
+    val newParallel: Set<Hop> by lazy {
+        sections.keys.filterTo(LinkedHashSet()) { it !in elementary && chains.filling(it).isNotEmpty() }
+    }
+
     val degree: Map<String, Int> = HashMap<String, Int>().also { degree ->
         for (section in sections.keys) for (station in listOf(section.a, section.b)) degree.merge(station, 1, Int::plus)
     }
@@ -323,7 +328,7 @@ internal fun deriveNetwork(
     val withHop = groupsByHop(groups)
     val doubts = Doubts<Hop>()
     val heuristicSections = HashSet<Hop>()
-    val unfilled = HashSet<Hop>()
+    val elementary = HashSet<Hop>()
     val sections = LinkedHashMap<Hop, TravelTimes>()
     val savings = TravelTimes()
     for ((hop, hopTimes) in hops) {
@@ -345,7 +350,7 @@ internal fun deriveNetwork(
         val verdicts = countingVerdicts(judged, minDates)
         if (Verdict.DIRECT_LINE in verdicts) {
             heuristicSections += hop
-            if (chainSecs.isEmpty()) unfilled += hop
+            if (chainSecs.isEmpty()) elementary += hop
             if (hop !in decisions) sections[hop] = hopTimes
         } else if (Verdict.INCONSISTENT in verdicts) {
             doubt(WarningKind.SLOW_HOP, verdicts.getValue(Verdict.INCONSISTENT))
@@ -372,7 +377,7 @@ internal fun deriveNetwork(
         doubts,
         decisions,
         heuristicSections,
-        unfilled,
+        elementary,
         hopChains,
         if (savings.tripDays > 0) savings.median() else 0,
     )

@@ -135,30 +135,37 @@ country (besides Germany) should then be shown, once any of their other countrie
 `./gradlew longDistanceSections` applies the network derivation of the regional network to the long-distance trips,
 unchanged and without manual decisions. The numbers here and in the sections above are of 2026-12-29.
 
-**From hops to line sections.** "Germany" means that both ends have a German station ID, "border" that one has:
+**From hops to line sections.** "Germany" means that both ends have a German station ID, "border" that one has. The last
+column says which rows are in which of the three reports, see below. The terms are defined in [Domain.md](Domain.md),
+"Derivation terms".
 
-| | All | Germany | Border | Abroad |
-|---|---|---|---|---|
-| Hops, unfiltered | 1,242 | 760 | 48 | 434 |
-| − left out by the 10-date rule | 296 | 237 | 16 | 43 |
-| = hops that can become a line section | 946 | 523 | 32 | 391 |
-| Line section, because no hop chain fills the hop | 683 | 315 | 22 | 346 |
-| Line section, because some trips are too fast for all hop chains | 17 | 15 | 0 | 2 |
-| **= abstract line sections** | **700** | **330** | **22** | **348** |
-| No line section | 246 | 193 | 10 | 43 |
-| – of them clear: trips fit a hop chain | 149 | 114 | 3 | 32 |
-| – of them doubtful (`rather-fast`, `rather-slow` or `slow-hop`) | 97 | 79 | 7 | 11 |
+| | All | Germany | Border | Abroad | Report |
+|---|---|---|---|---|---|
+| Hops, unfiltered | 1,242 | 760 | 48 | 434 | |
+| − left out by the 10-date rule | 296 | 237 | 16 | 43 | H |
+| = hops that can become a line section | 946 | 523 | 32 | 391 | |
+| − elementary line sections | 683 | 315 | 22 | 346 | S |
+| = remaining hops that could be pathed or be new parallel sections | 263 | 208 | 10 | 45 | |
+| – new parallel sections | 17 | 15 | 0 | 2 | S, P |
+| – no line section, so they are pathed | 246 | 193 | 10 | 43 | H |
+| – – of them clear: trips fit a hop chain | 149 | 114 | 3 | 32 | H |
+| – – of them doubtful (`rather-fast`, `rather-slow` or `slow-hop`) | 97 | 79 | 7 | 11 | H |
+| **Abstract line sections:** elementary and new parallel ones | **700** | **330** | **22** | **348** | S |
 
-- So the travel time is compared for 263 hops, those that some hop chain fills: 246 turn out to need no line section, and
-  17 do. The other 683 are line sections without any comparison, just because no single trip stops in between. If such a
-  line section is wrong, only a warning of the trip pathing or a manual decision can tell.
-- **The 17** are in [long-distance_filled_sections.csv](pipeline/data/reports/long-distance_filled_sections.csv), with one
-  row for each hop chain: the routes, trip days and median times of the direct trips and of those that stop in between,
-  and the time saved. `direct_line_trip_days` counts the trips that prove the line section. The columns are described in
-  `LongDistanceSections.kt`.
-- All abstract line sections with an end in Germany are in
-  [long-distance_sections.csv](pipeline/data/reports/long-distance_sections.csv), and the paths of the other hops in
-  [long-distance_hops.csv](pipeline/data/reports/long-distance_hops.csv).
+Only the 263 remaining hops are decided by the travel time. The 683 elementary line sections are there without any
+comparison. If one of them is wrong, only a warning of the trip pathing or a manual decision can tell.
+
+The reports, whose columns are described in `LongDistanceSections.kt`:
+
+- **S:** [long-distance_sections.csv](pipeline/data/reports/long-distance_sections.csv) has the abstract line sections
+  with an end in Germany, one row each: 330 + 22 = 352 rows.
+- **P:** [long-distance_new_parallel_sections.csv](pipeline/data/reports/long-distance_new_parallel_sections.csv) has the
+  new parallel sections, also those abroad. It has one row for each hop chain, that is for each sequence of stops of the
+  trips that stop in between: 21 rows for 17 sections, because Stuttgart – Mannheim has four of them, and Frankfurt
+  Flughafen – Hanau two. `direct_line_trip_days` counts the trips that prove the section.
+- **H:** [long-distance_hops.csv](pipeline/data/reports/long-distance_hops.csv) has the hops with an end in Germany that
+  are no line section. These are the 193 + 10 pathed ones, and also the 237 + 16 left out by the 10-date rule, because
+  their trips still need a path: 456 hops. It has one row for each path that some of the trips take, so 651 rows.
 
 **Paths of the trips,** within Germany, in trip days on hops (363,480 in total, before the 10-date rule):
 

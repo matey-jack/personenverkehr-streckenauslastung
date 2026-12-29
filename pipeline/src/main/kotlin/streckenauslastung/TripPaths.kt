@@ -218,7 +218,7 @@ internal class TripPaths(
                 pathingDoubts.add(HopOfRoute(hop, route), WarningKind.MIXED_PATHS, others)
             }
         }
-        for (hop in network.unfilled) {
+        for (hop in network.elementary) {
             if (hop !in network.sections) continue
             // Only a fast train is evidence of another line: a slow one may be waiting.
             val proven = withHop.getValue(hop).any {

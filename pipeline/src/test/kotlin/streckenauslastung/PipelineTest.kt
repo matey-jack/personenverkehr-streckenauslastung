@@ -726,15 +726,15 @@ class PipelineTest {
         )
         assertTrue(rows(LONG_DISTANCE_SECTIONS_FILE).all { "NO_STATION" in it })
         assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt"), rows(LONG_DISTANCE_HOPS_FILE).map { it.last() })
-        assertEquals(0, rows(FILLED_SECTIONS_FILE).size)
+        assertEquals(0, rows(NEW_PARALLEL_SECTIONS_FILE).size)
 
         // A much faster non-stop trip needs a line of its own.
         source.resolve("stop_times.txt").let { it.writeText(it.readText().replace("09:20:00", "09:05:00")) }
         filterRail(source, rail)
         longDistanceSections(rail, tmp)
-        val filled = rows(FILLED_SECTIONS_FILE).single()
-        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), filled.subList(12, 14))
-        assertEquals("TOO_FAST", filled.last())
+        val newParallel = rows(NEW_PARALLEL_SECTIONS_FILE).single()
+        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), newParallel.subList(12, 14))
+        assertEquals("TOO_FAST", newParallel.last())
     }
 
     @Test
@@ -900,7 +900,7 @@ class PipelineTest {
     }
 
     @Test
-    fun `a line section that no hop chain fills is unproven unless some trips are fast for all other paths`() {
+    fun `an elementary line section is unproven unless some trips are fast for all other paths`() {
         val trips = listOf(trip("r", "AC", step = 500), trip("s", "AB"), trip("t", "BC"))
         val rows = sectionReport(trips, null).second
         assertEquals(listOf(WarningKind.UNPROVEN_SECTION), rows.single().reasons)
