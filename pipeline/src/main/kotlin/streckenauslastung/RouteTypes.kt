@@ -63,12 +63,15 @@ internal const val RAILWAY_ROUTE_TYPE = 100
 
 /**
  * The agencies whose routes of the type "Railway" are regional ones (see GtfsData.md, "Route type 100 is a mixed bag").
- * The names are as in the data, with their double space and trailing digits.
+ * The names are as in the data, with the double space. Two of them end with a "1" there, which looks like an accident, so
+ * they are also listed without it, in case a later timetable has them that way.
  */
 internal val regionalRailwayAgencies = setOf(
     "NE-Zug (VVS)", // RB46, RB47, RB61 and RB65 around Stuttgart
     "DB-Zug  (nicht VVS)1", // RB64 Kirchheim (T) – Oberlenningen
+    "DB-Zug  (nicht VVS)",
     "Chemnitzer Modell1", // the tram-trains C11, C13, C14 and C15
+    "Chemnitzer Modell",
     "Regionale ö. Bahn der Stadt Pfullendorf", // RB54 Aulendorf – Pfullendorf
     "Wendelsteinbahn",
 )
