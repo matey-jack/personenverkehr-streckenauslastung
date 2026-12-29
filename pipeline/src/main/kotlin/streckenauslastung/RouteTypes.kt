@@ -1,27 +1,39 @@
 package streckenauslastung
 
 /**
- * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" ones,
- * which are known only by their agency (see RoutesAndHubs.md, "Regional and long-distance routes"). Made by
- * [routeType].
+ * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" or "other
+ * regional" ones, which are known only by their agency (see RoutesAndHubs.md, "Regional and long-distance routes").
+ * Made by [routeType].
  */
-internal data class RouteType(val code: Int, val isOtherLongDistance: Boolean = false) {
+internal data class RouteType(
+    val code: Int,
+    val isOtherLongDistance: Boolean = false,
+    val isOtherRegional: Boolean = false,
+) {
     val isLongDistance get() = isOtherLongDistance || code in longDistanceRouteTypes
 
-    /** Routes of type 100 are neither regional nor long-distance. */
-    val isRegional get() = !isOtherLongDistance && code in regionalRouteTypes
+    /** Routes of the type "Railway" are regional only if they are "other regional" ones, and never long-distance. */
+    val isRegional get() = isOtherRegional || (!isOtherLongDistance && code in regionalRouteTypes)
 
     /** Null if the code does not occur in the German data. */
-    val name get() = if (isOtherLongDistance) "Other Long Distance" else routeTypeNames[code]
+    val name
+        get() = when {
+            isOtherLongDistance -> "Other Long Distance"
+            isOtherRegional -> "Other Regional"
+            else -> routeTypeNames[code]
+        }
 }
 
 /** The type of a route with the GTFS route_type [code] of the [agency]. */
-internal fun routeType(code: Int, agency: String?) =
-    RouteType(code, code !in longDistanceRouteTypes && agency in longDistanceAgencies)
+internal fun routeType(code: Int, agency: String?) = RouteType(
+    code,
+    isOtherLongDistance = code !in longDistanceRouteTypes && agency in longDistanceAgencies,
+    isOtherRegional = code == RAILWAY_ROUTE_TYPE && agency in regionalRailwayAgencies,
+)
 
 /** Names of the route types occurring in the German data, see `ExtendedGtfsRouteTypes.md`. */
 private val routeTypeNames = mapOf(
-    100 to "Railway",
+    RAILWAY_ROUTE_TYPE to "Railway",
     101 to "High Speed",
     102 to "Long Distance",
     103 to "Inter Regional",
@@ -42,6 +54,42 @@ internal val longDistanceAgencies = setOf("European Sleeper", "WESTbahn")
  * The codes of the route types that regional routes have (see RoutesAndHubs.md, "Regional and long-distance routes").
  */
 internal val regionalRouteTypes = listOf(106, 109)
+
+/** The code of the general route type "Railway", which only the agency tells more about. */
+internal const val RAILWAY_ROUTE_TYPE = 100
+
+/**
+ * The agencies whose routes of the type "Railway" are regional ones (see GtfsData.md, "Route type 100 is a mixed bag").
+ * The names are as in the data, with their double space and trailing digits.
+ */
+internal val regionalRailwayAgencies = setOf(
+    "NE-Zug (VVS)", // RB46, RB47, RB61 and RB65 around Stuttgart
+    "DB-Zug  (nicht VVS)1", // RB64 Kirchheim (T) – Oberlenningen
+    "Chemnitzer Modell1", // the tram-trains C11, C13, C14 and C15
+    "Regionale ö. Bahn der Stadt Pfullendorf", // RB54 Aulendorf – Pfullendorf
+    "Wendelsteinbahn",
+)
+
+/**
+ * The agencies whose routes of the type "Railway" are neither regional nor long-distance ones (see GtfsData.md, "Route
+ * type 100 is a mixed bag"). They are listed so that the `network` step can report the agencies that are new in a
+ * timetable.
+ */
+internal val otherRailwayAgencies = setOf(
+    // Foreign trains, left out for the same reason as those of the [foreignAgencies].
+    "CD", // Ceske Drahy under another name
+    "Trilex", // L24 Liberec – Doksy, entirely in Czechia
+    // The same trains as those of "SDG Sächsische Dampfeisenbahngesellschaft mbH", which have a regional route type.
+    "DB-Nahverkehr",
+    // Museum railways that run on one or two days.
+    "Museumsbahn (GES)",
+    "Chemnitztalbahn",
+    // Buses.
+    "Privatunternehmer-Bus (VVS)",
+    "Regionalbuslinien",
+    "Busverkehr-Rhein-Neckar",
+    "Bus SEV, nur Abellio, DB Regio, Go-Ahead",
+)
 
 /**
  * The agencies whose trips are left out of the regional network (see NetworkDerivation.md, "The regional network").

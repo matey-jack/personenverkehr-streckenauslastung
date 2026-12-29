@@ -32,6 +32,8 @@ The values of all parameters named here are only in the code. `minDates` and `pa
     crow flies.
   - the trains of Ceske Drahy (`foreignAgencies`), to focus on the German part of the network. Trains of German agencies
     are kept on their whole way, also abroad.
+- As another safeguard for a new timetable, the `network` step also fails if an agency with routes of the type "Railway"
+  is neither in `regionalRailwayAgencies` nor in `otherRailwayAgencies`.
 - Unlike for long-distance trains, sequences of stops that occur only in a single trip are included. Sometimes only a
   train in the very early or late hours stops at all stations and thus testifies to their order.
 - But a hop can only become a line section if at least one of the trips making it has a weekly pattern, or if these

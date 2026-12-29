@@ -624,6 +624,37 @@ class PipelineTest {
     }
 
     @Test
+    fun `routes of the type Railway are regional only for the listed agencies`(@TempDir tmp: Path) {
+        val types = listOf("NE-Zug (VVS)", "CD", null).map { routeType(100, it) }
+        assertEquals(listOf(true, false, false), types.map { it.isRegional })
+        assertEquals(listOf(false, false, false), types.map { it.isLongDistance })
+        assertEquals(listOf("Other Regional", "Railway", "Railway"), types.map { it.name })
+        // The agency makes no difference for the other types.
+        assertEquals("Regional", routeType(106, "NE-Zug (VVS)").name)
+        assertEquals(emptySet(), regionalRailwayAgencies intersect otherRailwayAgencies)
+
+        // RE1 with the type "Railway" for another agency: the number of regional trips, the unknown agencies, and
+        // whether the network step succeeds.
+        fun result(agency: String): Triple<Int, Set<String>, Boolean> {
+            val dir = Files.createDirectories(tmp.resolve(agency))
+            val gtfsDir = Files.createDirectories(dir.resolve("gtfs"))
+            for (file in gtfs.listDirectoryEntries()) Files.copy(file, gtfsDir.resolve(file.name))
+            gtfsDir.resolve("routes.txt").let { it.writeText(it.readText().replace(",106", ",100")) }
+            gtfsDir.resolve("agency.txt").let { it.writeText(it.readText().replace("DB Regio", agency)) }
+            val rail = dir.resolve("rail").also { filterRail(gtfsDir, it) }
+            val input = loadRegionalTrips(rail)
+            val out = dir.resolve("network.json")
+            val written = network(rail, out, dir.resolve("routes.json"), dir.resolve("reports"))
+            assertEquals(written, out.exists())
+            return Triple(input.trips.size, input.unknownRailwayAgencies, written)
+        }
+        assertEquals(Triple(3, emptySet(), true), result("NE-Zug (VVS)"))
+        assertEquals(Triple(0, setOf("New Agency"), false), result("New Agency"))
+        val rail = railWith(tmp, "agency", "DB Regio", "CD")
+        assertEquals(emptySet(), loadRegionalTrips(rail).unknownRailwayAgencies)
+    }
+
+    @Test
     fun `specialRoutes lists only the routes with an unusual prefix`(@TempDir tmp: Path) {
         val header = "route_short_name,route_type,agency,excluded,num_trips,num_trip_days,km,num_stops," +
             "first_station,last_station,route_id"

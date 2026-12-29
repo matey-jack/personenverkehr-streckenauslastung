@@ -57,8 +57,8 @@ Trip and route are defined as in GTFS:
 | **coverage** | All line sections used by the trips of a route. The **regular coverage** has only those it uses regularly. | |
 
 A route is **long-distance** or **regional** by its route type. A few agencies run long-distance trains with a regional
-route type; their routes count as long-distance. Routes of the general type "Railway" are neither. All of this is in
-`RouteType`.
+route type; their routes count as long-distance. Routes of the general type "Railway" are regional or neither, depending
+on their agency. All of this is in `RouteType`.
 
 The trips of a route often have different ends. So we split a route by them:
 
