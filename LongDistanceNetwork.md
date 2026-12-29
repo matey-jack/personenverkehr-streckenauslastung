@@ -37,8 +37,7 @@ is that closures distort the travel times, see "Closures".
   can't derive them from the data.) Very long hops usually need no line section of their own, but have several possible
   paths, so we need to save which one is taken.
 - Trips take the line section of their hop, as in the regional network, although this is less certain for long-distance
-  trains. Clearly slower trips are reported as `ambiguous-pathing`. Stuttgart – Ulm is correctly reported: it has two
-  lines, both without a stop. This waits for the mapping to the full network, whose regional stops tell the two apart.
+  trains. Clearly slower trips are reported as `ambiguous-pathing`.
 - Manual decisions have the same format as those of the regional network (see
   [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions"), but are in input files of their own. Shared files
   would be ambiguous:
@@ -88,7 +87,7 @@ Optional feature that could be one after the merging of the networks:
   traffic which is itself high-speed, while some very mixed lines have a lot of regional stops and still long-distance 
   trains at 200 or even 230 km/h.
 
-### Open questions
+### Detail decisions
 
 - **Which hops are too rare to become a line section?** Two options:
   - the 10-date rule, as in the regional network.
@@ -178,6 +177,37 @@ The reports, whose columns are described in `LongDistanceSections.kt`:
 
 **Duplicates:** about 5 % of the runs over a hop are in the data more than once, mostly night trains with through coaches,
 published as a trip of each railway company. A filter by the number of trips counts them twice.
+
+### Manual line section decisions
+
+There are some decisions that I can already take by looking at the "new parallel sections" CSV:
+ - Vaihingen(E) to Mannheim is a real line, different from the detours via Wiesloch-Walldorf or Heidelberg; 
+   However, Stuttgart to Mannheim always takes the line via Vaihingen(E). I suppose that the one train that stops in 
+   Vaihingen and is much slower than the normal direct hop simply is a very slow train. 
+ - Frankfurt (Main) Flughafen Fernbahnhof to Hanau: goes via Frankfurt (Main) Südbahnhof. I don't know why the stopping 
+   trips are so much slower, but there simply is no other direct line in the real world. 
+
+The initial implementation should create the new `line-section-decisions.csv` for the long-distance folder with those 
+already contained. All the other 15 new parallel lines seem correct to me. (I have a hunch that some of the doubtful 
+rejected cases might be actual parallel lines... at least partially up to certain junctions that we'll add in a later 
+step.)
+
+A special situation which might justify a refined heuristic:
+ - Stuttgart to Ulm has trips with this hop going via the direct line and others going via Göppingen without stopping 
+   there. We need to check if the hop travel time can distinguish both. For in-between cases, maybe the route can help 
+   decide if a majority of trips of one route clearly use one of the two paths. (Merging with the regional network 
+   might not by itself resolve this case.)
+
+
+### First examples for junctions
+
+- There are three line sections from each of three different stations in Frankfurt to Mannheim. They all use the same 
+  line for most of the way, joining at two different junctions in and near Frankfurt.
+- The common section for the lines Vaihingen(E) to Mannheim and Heidelberg; as well as the common section for the line 
+  from Mannheim to Karlsruhe and Vaihingen(E). (In both cases most trips don't stop at Vaihingen, but come/go directly 
+  from/to Stuttgart.)
+- Leipzig/Halle to Erfurt and Halle/Erfurt to Leipzig, although for the latter two, the shared section is very short.
+
 
 ## Mapping it to the full network
 
