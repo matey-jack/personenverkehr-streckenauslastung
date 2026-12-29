@@ -14,3 +14,7 @@ ktlint_code_style = intellij_idea
 max_line_length = 120
 # Files with multi-line SQL strings passed inline as call arguments suppress the "wrapping"
 # rule with @file:Suppress("ktlint:standard:wrapping"), which keeps those calls compact.
+
+# cmd.exe can fail to find labels in batch files with LF (see .gitattributes).
+[*.bat]
+end_of_line = crlf

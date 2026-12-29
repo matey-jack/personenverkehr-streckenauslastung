@@ -1,0 +1,6 @@
+# Line endings as in .editorconfig, on every platform and whatever core.autocrlf says.
+* text=auto eol=lf
+# cmd.exe can fail to find labels in batch files with LF.
+*.bat text eol=crlf
+*.parquet binary
+*.jar binary
