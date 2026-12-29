@@ -6,6 +6,9 @@ The plan for bringing the long-distance trains into the network. So far, there i
 It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
 Manually added junctions make both more accurate.
 
+I want to validate the abstract network before implementing the merge; thus the first version will not merge with the 
+regional network. But it needs to be made to support this later.
+
 ## The abstract network
 
 The purpose of this feature is two-fold:
@@ -37,6 +40,8 @@ of using it.
   [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions"). The reason for this is that some routes can change
   from regional to InterCity between timetable years, and we want to keep the pathing decisions for both.
   - TODO: check if this can lead to ambiguities.
+  - we probably need some way for the regional and long-distance network-derivators to coordinate themselves, so that 
+    they don't emit warnings for manual decision input that is processed by the other.
 - The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
   Probably the same file names in a different folder.
 - We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
@@ -56,9 +61,12 @@ of using it.
 - A sidebar lists all long-distance routes. Clicking one highlights it.
 - The sidebar has a filter for the routes shown, asking for a minimal number of trips on a minimal number of days. This
   way, we can start from the major routes and dial it up over time.
-- Later, lines can be visually differentiated between mixed lines (with regional traffic; this actually includes some
-  high-speed lines, so we don't need to manually add those), pure high-speed lines (no regional stops), and yet
-  unclassified large hops of "Sprinter" type trains.
+
+Optional feature that could be one after the merging of the networks:
+- Lines could be visually differentiated between mixed lines (with regional traffic), and pure high-speed lines (no 
+  regional stops). But the reality is complicated: some high-speed lines are almost pure and carry little regional 
+  traffic which is itself high-speed, while some very mixed lines have a lot of regional stops and still long-distance 
+  trains at 200 or even 230 km/h.
 
 ### Open questions
 
@@ -70,6 +78,7 @@ of using it.
   Ideally, this could be switched in the frontend, or be unified with the filter in the sidebar, which could then have
   several criteria on regularity or minimal trip days. To be designed: the pipeline decides what becomes a line section,
   so it has to write what the frontend needs for this.
+
 - **What to do with the network abroad?** Two options:
   - show all of it.
   - clip it at the border, with only a select few foreign stations included: Basel Bad, Basel SBB, Salzburg. The trips
