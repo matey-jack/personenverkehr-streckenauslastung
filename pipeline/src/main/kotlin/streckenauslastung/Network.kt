@@ -136,7 +136,7 @@ internal fun routeTimes(hop: Hop, patterns: Iterable<StopPattern>) = RouteTimes(
 /** A sequence of [stations] that some warning is about, with the travel times of each of its [parts]. */
 internal class Involved(val stations: List<String>, val parts: List<TravelTimes>)
 
-/** What a warning is about, which decides the file that it goes to (see network-warnings.md, "The three files"). */
+/** What a warning is about, which decides the file that it goes to; the first manual kinds are in both files (see network-warnings.md, "The three files"). */
 internal enum class Topic { LINE_SECTION, PATHING, ODDITY }
 
 /**
@@ -175,6 +175,13 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
         Topic.LINE_SECTION,
         "no hop chain fills a line section, but all its trips fit another way",
     ),
+    UNUSED_SECTION(
+        "unused-section",
+        Topic.LINE_SECTION,
+        "no trip takes a line section, because manual decisions send all of them another way",
+    ),
+    MANUAL_IMPOSSIBLE("manual-impossible", Topic.PATHING, "there is no way as given by a manual decision"),
+    MANUAL_TOO_FAST("manual-too-fast", Topic.PATHING, "some trips are too fast for the way of a manual decision"),
     AMBIGUOUS_PATHING("ambiguous-pathing", Topic.PATHING, "several ways can be the path of a hop"),
     NO_SLOW_WAY("no-slow-way", Topic.PATHING, "a hop is too slow for all ways; the shortest is taken"),
     AVOIDABLE_REVERSAL(
@@ -182,6 +189,7 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
         Topic.PATHING,
         "a path uses a line section twice, but another way avoids it",
     ),
+    MIXED_WAYS("mixed-ways", Topic.PATHING, "trips of the same route take different ways over the same hop"),
     PARALLEL_LINES("parallel-lines", Topic.ODDITY, "several lines, none a single section, connect two stations"),
     LOOP("loop", Topic.ODDITY, "a line starts and ends at the same junction"),
     RING("ring", Topic.ODDITY, "a line forms a ring without any junction"),
@@ -193,16 +201,16 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
     ISOLATED_PART("isolated-part", Topic.ODDITY, "a part of the network is not connected to the rest"),
 }
 
-/** The doubts about whether hops are line sections: for each hop, the stop patterns concerned by kind of warning. */
-internal class SectionDoubts {
-    private val byHop = LinkedHashMap<Hop, EnumMap<WarningKind, MutableSet<StopPattern>>>()
-    val hops: Set<Hop> get() = byHop.keys
+/** Doubts about the hops, or the hops of single routes, given by [keys]: the stop patterns concerned by kind of warning. */
+internal class Doubts<K> {
+    private val byKey = LinkedHashMap<K, EnumMap<WarningKind, MutableSet<StopPattern>>>()
+    val keys: Set<K> get() = byKey.keys
 
-    fun add(hop: Hop, kind: WarningKind, patterns: Iterable<StopPattern>) {
-        byHop.getOrPut(hop) { EnumMap(WarningKind::class.java) }.getOrPut(kind) { LinkedHashSet() } += patterns
+    fun add(key: K, kind: WarningKind, patterns: Iterable<StopPattern>) {
+        byKey.getOrPut(key) { EnumMap(WarningKind::class.java) }.getOrPut(kind) { LinkedHashSet() } += patterns
     }
 
-    operator fun get(hop: Hop): Map<WarningKind, Set<StopPattern>> = byHop[hop].orEmpty()
+    operator fun get(key: K): Map<WarningKind, Set<StopPattern>> = byKey[key].orEmpty()
 }
 
 /** A warning of the kind [kind] about the [stations] (the ends of the hop or lines), with what is [involved]. */
@@ -232,7 +240,7 @@ internal class Network(
     val leftOut: Set<Hop>,
     val lines: List<NetLine>,
     val warnings: List<NetworkWarning>,
-    val doubts: SectionDoubts,
+    val doubts: Doubts<Hop>,
     val decisions: Map<Hop, Decision>,
     val heuristicSections: Set<Hop>,
     val unfilled: Set<Hop>,
@@ -291,7 +299,7 @@ internal fun deriveNetwork(
     val leftOut = leftOutByRule.filterTo(HashSet()) { decisions[it] != Decision.SECTION }
     val hopChains = HopChains(patterns, leftOut)
     val withHop = patternsByHop(patterns)
-    val doubts = SectionDoubts()
+    val doubts = Doubts<Hop>()
     val heuristicSections = HashSet<Hop>()
     val unfilled = HashSet<Hop>()
     val sections = LinkedHashMap<Hop, TravelTimes>()
@@ -348,10 +356,6 @@ internal fun deriveNetwork(
         if (savings.tripDays > 0) savings.median() else 0,
     )
 }
-
-/** The hop with the given [ends] in a warning: the travel times of [all] trips, then those [concerned] if they differ. */
-internal fun hopInvolved(ends: List<String>, all: TravelTimes, concerned: TravelTimes): List<Involved> =
-    listOf(all, concerned).distinctBy { it.tripDays }.map { Involved(ends, listOf(it)) }
 
 /** Finds the hop chains of [patterns], without those containing a hop that is [leftOut] by the 10-date rule. */
 internal class HopChains(patterns: List<StopPattern>, private val leftOut: Set<Hop>) {
@@ -555,7 +559,7 @@ internal fun networkFile(network: Network, stations: Map<String, StationInfo>, s
 }
 
 /**
- * The reports of oddities and of doubtful paths: one row per warning with its kind, the names and IDs of the stations it is
+ * The report of oddities: one row per warning with its kind, the names and IDs of the stations it is
  * about, and for each sequence of stations involved the median travel times and trip days of its parts.
  */
 internal fun warningsCsv(warnings: List<NetworkWarning>, name: (String) -> String): String = buildString {
@@ -594,11 +598,11 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
 /**
  * Derives the regional network from the rail data in [railDir] and writes it to [outFile] (see
  * [NetworkFile]), the routes on it to [servicesFile] (see [ServicesFile]) and the warnings about both to three files in
- * [reportsDir]: [SECTION_DOUBTS_FILE] (see [sectionDoubtsCsv]), [ODDITIES_FILE] and [PATHING_WARNINGS_FILE] (see
- * [warningsCsv]). [decisionsFile] is the manual input file for line sections, which doesn't have to exist.
- * [pathCandidates] is the number of ways searched per hop.
+ * [reportsDir]: [SECTION_DOUBTS_FILE] (see [sectionDoubtsCsv]), [PATHING_DOUBTS_FILE] (see [pathingDoubtsCsv]) and
+ * [ODDITIES_FILE] (see [warningsCsv]). [sectionsFile] and [pathingFile] are the manual input files for line sections and
+ * for pathing, which don't have to exist. [pathCandidates] is the number of ways searched per hop.
  *
- * If there are trips longer than [maxTripKm] or mistakes in the input file, it prints them as errors and returns false
+ * If there are trips longer than [maxTripKm] or mistakes in the input files, it prints them as errors and returns false
  * without writing anything.
  */
 fun network(
@@ -606,7 +610,8 @@ fun network(
     outFile: Path,
     servicesFile: Path,
     reportsDir: Path,
-    decisionsFile: Path? = null,
+    sectionsFile: Path? = null,
+    pathingFile: Path? = null,
     limits: SavingLimits = SavingLimits(),
     minDates: Int = 10,
     pathCandidates: Int = 5,
@@ -614,13 +619,15 @@ fun network(
 ): Boolean {
     val input = loadRegionalTrips(railDir)
     val overlong = overlongTrips(input, maxTripKm)
-    val manual = readLineSectionDecisions(decisionsFile, input.stations)
-    if (overlong.isNotEmpty() || manual.errors.isNotEmpty()) {
+    val manual = readLineSectionDecisions(sectionsFile, input.stations)
+    val manualPathing = readPathingDecisions(pathingFile, input.stations)
+    val inputErrors = manual.errors.map { "$sectionsFile, $it" } + manualPathing.errors.map { "$pathingFile, $it" }
+    if (overlong.isNotEmpty() || inputErrors.isNotEmpty()) {
         for (trips in overlong) System.err.println("ERROR: regional trips longer than $maxTripKm km: $trips")
         if (overlong.isNotEmpty()) {
             System.err.println("Add long-distance trains to agenciesNotRegional in RouteTypes.kt.")
         }
-        for (error in manual.errors) System.err.println("ERROR: $decisionsFile, $error")
+        for (error in inputErrors) System.err.println("ERROR: $error")
         System.err.println("Nothing written.")
         return false
     }
@@ -641,20 +648,19 @@ fun network(
         minDates,
         limits,
     )
-    val services = deriveServices(used, patterns, network, finder)
+    val services = deriveServices(used, patterns, network, finder, manualPathing.decisions)
     val sectionRows = sectionRows(input, allPatterns, manual.decisions, network, services, finder, limits)
     val warnings = (network.warnings + services.warnings)
         .sortedWith(compareBy<NetworkWarning> { it.kind }.thenBy(stationOrder(::name)) { it.stations })
-    // Doubts about a line section are in the file for pathing once it is decided that there is none.
-    val (oddities, pathing) = warnings.partition { it.kind.topic == Topic.ODDITY }
+    val pathingRows = pathingRows(used, patterns, services.paths, finder)
     val json = Json { encodeDefaults = true }
     Files.writeString(outFile, json.encodeToString(networkFile(network, input.stations, source)) + "\n")
     val servicesSource = ServicesSource(pathCandidates, network.passSavingSecs)
     val ids = nodeIds(network, input.stations)
     Files.writeString(servicesFile, Json.encodeToString(servicesFile(services, ids, servicesSource)) + "\n")
     Files.writeString(reportsDir.resolve(SECTION_DOUBTS_FILE), sectionDoubtsCsv(sectionRows))
-    Files.writeString(reportsDir.resolve(PATHING_WARNINGS_FILE), warningsCsv(pathing, ::name))
-    Files.writeString(reportsDir.resolve(ODDITIES_FILE), warningsCsv(oddities, ::name))
+    Files.writeString(reportsDir.resolve(PATHING_DOUBTS_FILE), pathingDoubtsCsv(pathingRows, ::name))
+    Files.writeString(reportsDir.resolve(ODDITIES_FILE), warningsCsv(warnings, ::name))
 
     val routes = used.trips.map { it.routeId }.toSet()
     println("%,d regional trips left out for missing times".format(input.untimed))
@@ -700,17 +706,21 @@ fun network(
     }
     println("%,d hops -> %s".format(sectionRows.size, reportsDir.resolve(SECTION_DOUBTS_FILE)))
     printKinds(sectionRows.flatMap { it.reasons })
-    for ((file, ofFile) in listOf(PATHING_WARNINGS_FILE to pathing, ODDITIES_FILE to oddities)) {
-        println("%,d warnings -> %s".format(ofFile.size, reportsDir.resolve(file)))
-        printKinds(ofFile.map { it.kind })
-    }
+    val cases = pathingRows.distinctBy { it.case }
+    println(
+        "%,d pairs of hop and route, %,d ways -> %s"
+            .format(cases.size, pathingRows.size, reportsDir.resolve(PATHING_DOUBTS_FILE)),
+    )
+    printKinds(cases.flatMap { it.case.reasons })
+    println("%,d warnings -> %s".format(warnings.size, reportsDir.resolve(ODDITIES_FILE)))
+    printKinds(warnings.map { it.kind })
     return true
 }
 
 fun main(args: Array<String>) {
-    require(args.size == 8) {
+    require(args.size == 9) {
         "usage: Network <rail-parquet-dir> <out-json> <services-json> <reports-dir> <line-section-decisions-csv> " +
-            "<limits> <min-dates> <path-candidates>"
+            "<pathing-decisions-csv> <limits> <min-dates> <path-candidates>"
     }
     val written = network(
         Path.of(args[0]),
@@ -718,9 +728,10 @@ fun main(args: Array<String>) {
         Path.of(args[2]),
         Path.of(args[3]),
         Path.of(args[4]),
-        SavingLimits.parse(args[5]),
-        args[6].toInt(),
+        Path.of(args[5]),
+        SavingLimits.parse(args[6]),
         args[7].toInt(),
+        args[8].toInt(),
     )
     if (!written) exitProcess(1)
 }

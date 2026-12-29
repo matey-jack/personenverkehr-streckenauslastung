@@ -8,9 +8,6 @@ internal const val SECTION_DOUBTS_FILE = "line-section-doubts.csv"
 /** The report of what looks odd in the network, but can't be decided by an input file. */
 internal const val ODDITIES_FILE = "network-oddities.csv"
 
-/** The report of doubtful paths, until the one for manual pathing replaces it. */
-internal const val PATHING_WARNINGS_FILE = "network_warnings.csv"
-
 /**
  * A row of the report [SECTION_DOUBTS_FILE]: the hop from [from] to [to], each with its ID and name, the manual [decision]
  * about it and the [reasons] why it is listed. What the data doesn't have is null.
@@ -86,13 +83,16 @@ internal fun sectionRows(
     fun row(hop: Hop): SectionRow {
         val entry = manual[hop]
         val patterns = withHop[hop]
-        val doubts = (network.doubts[hop].entries + services.doubts[hop].entries).associate { it.key to it.value }
+        val doubts = (network.doubts[hop].entries + services.paths.sectionDoubts[hop].entries).associate {
+            it.key to
+                it.value
+        }
         // Of an ignored hop, no trips are left, but the decision works.
         val inUse = if (entry?.decision == Decision.IGNORE) patterns != null else hop in network.hops
         val heuristicSection =
             if (hop in network.hops) hop in network.heuristicSections else null
         val agrees = entry != null && heuristicSection == (entry.decision == Decision.SECTION)
-        val redundant = agrees && doubts.isEmpty() && hop !in services.movedDoubts
+        val redundant = agrees && doubts.isEmpty() && hop !in services.paths.movedDoubts
         val reasons = listOfNotNull(
             WarningKind.MANUAL.takeIf { entry != null },
             WarningKind.MANUAL_UNUSED.takeIf { !inUse },
@@ -122,8 +122,8 @@ internal fun sectionRows(
                 ?.let { way -> way.stations.map { name(it) ?: it } to way.secs },
         )
     }
-    return (network.doubts.hops + services.doubts.hops + manual.keys).map(::row).sortedWith(
-        compareByDescending<SectionRow> { it.times?.all?.tripDays ?: 0 }
+    return (network.doubts.keys + services.paths.sectionDoubts.keys + manual.keys).map(::row).sortedWith(
+        compareByDescending<SectionRow> { it.times?.all?.tripDays ?: 0L }
             .thenBy { it.from.second }.thenBy { it.to.second }.thenBy { it.from.first }.thenBy { it.to.first },
     )
 }
@@ -181,4 +181,4 @@ internal fun sectionDoubtsCsv(rows: List<SectionRow>): String = buildString {
     }
 }
 
-private fun minutes(secs: Long) = "%.1f".format(Locale.ROOT, secs / 60.0)
+internal fun minutes(secs: Long) = "%.1f".format(Locale.ROOT, secs / 60.0)

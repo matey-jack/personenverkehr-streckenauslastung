@@ -181,7 +181,7 @@ An entry in the manual input file for pathing overrides everything that follows,
 of the stations in between, and then it wouldn't have this hop. The reasoning and its limits are in
 [../feature-manual-pathing.md](../feature-manual-pathing.md), "Why trips take the line section of their hop". The hop is
 reported as ambiguous pathing only for trip groups that also fit another way and are clearly slower than the other trips
-with the hop (planned: so far, it is reported for all that fit another way). For example, RB58 takes 12 to 15 minutes
+with the hop. For example, RB58 takes 12 to 15 minutes
 between Frankfurt Süd and Frankfurt Hbf, which also fits the way via Offenbach.
 
 **For any other hop**, the candidates are the few shortest ways through the network, by the sum of the median travel times

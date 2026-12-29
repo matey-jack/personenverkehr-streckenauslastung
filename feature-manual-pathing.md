@@ -83,6 +83,9 @@ The way is put together from the shortest ways, by the sum of the median travel 
 from there to the next, and so on to the other end. No station is passed twice. The line section of the hop itself, if
 there is one, is only used for `direct`.
 
+Each part avoids the stations already passed and the via stations still to come. If there is no such way, the decision is
+impossible, even if a longer first part would leave one. The way is the same for the trips in both directions.
+
 The way doesn't have to be among the few candidates that the heuristic searches. So the input file can also give a
 longer way that the output file doesn't list.
 
@@ -99,16 +102,19 @@ Errors stop the run before anything is written. All of them are reported togethe
   have to be as many names as IDs.
 - a via station that is given twice or is an end of the hop.
 - two rows for the same hop, in either direction, and the same route.
+- a row without two different station IDs, or a missing column.
 
 Problems that new data or another decision can cause are warnings in the output file instead: `manual-unused`,
 `manual-redundant`, `manual-impossible` and `manual-too-fast`, see [network-warnings.md](network-warnings.md). If a decision
-is impossible, the heuristic decides as if there were no row.
+is impossible, the paths are found as if there were no row: by the row for all routes, if there is one, or else by the
+heuristic.
 
 ### Effect of the decisions
 
 The decisions are applied in step 2 (see [pipeline/spec.md](pipeline/spec.md), "Finding the path of a trip"), after the line
 sections have been derived. For the trips with a decision, the way is taken without looking at the travel time, and none
-of the doubts of the heuristic are reported. The decision also holds for the paths of the route spans.
+of the doubts of the heuristic are reported. Only `unproven-section` still is, because it asks whether the line section
+exists at all. The decision also holds for the paths of the route spans.
 
 A decision never changes the travel time of a line section, which stays the median over all trips with the hop.
 
@@ -127,12 +133,16 @@ The rows are:
 - the other ways that some of these trips fit. If they fit none, those that are possible, and if there are none either,
   all candidates searched.
 
-If all routes with the hop should take the same way, one row is enough: copy it and empty its `route`.
+If all routes with the hop should take the same way, one row is enough: copy it and empty its `route`. The output file then
+has the routes without a row of their own together, also with an empty `route`.
+
+For a decided case, the rows are the way decided and those that the heuristic would consider. If a decision gives no way
+(`manual-unused` or `manual-impossible`), it has a row of its own with an empty `way`, after the ways taken instead.
 
 ### Columns
 
-The first columns are those of the input file, so that a row can be copied as it is. `comment` is that of the input file for
-the way chosen there, and empty for all others. `via_ids` has as few stations as possible to get exactly this way. Of those
+The first columns are those of the input file, so that a row can be copied as it is. For the way chosen there, `via_ids`,
+`via_names` and `comment` are those of the input file. For all others, `comment` is empty and `via_ids` has as few stations as possible to get exactly this way. Of those
 that would do, it has the one with the most trip days stopping there, because it is the easiest to recognize.
 
 | Column | Content |
@@ -141,8 +151,9 @@ that would do, it has the one with the most trip days stopping there, because it
 | `reasons` | why the hop and route is listed; the same in all its rows |
 | `chosen_by` | `manual` or `heuristic` if some trips of the route take this way, otherwise empty |
 | `trip_days`, `median_mins` | trip days and median travel time of the route on this hop |
+| `doubtful_trip_days`, `doubtful_median_mins` | the same for only the trips that cause the reasons, all reasons taken together; for `mixed-ways`, those that take another way than most |
 | `taken_trip_days`, `taken_median_mins` | the same for only the trips that take this way |
-| `fit` | how `median_mins` compares with this way: `too-fast`, `rather-fast`, `fits`, `rather-slow` or `too-slow`; empty for the line section of the hop |
+| `fit` | how the median of the trips that take this way, or else of the doubtful trips, or else of all, compares with it: `too-fast`, `rather-fast`, `fits`, `rather-slow` or `too-slow`; empty for the line section of the hop |
 | `way_mins` | sum of the median travel times of the line sections along the way |
 | `num_passed` | number of stations in between |
 | `way` | the names of all stations of the way, separated by " > " |
@@ -151,7 +162,9 @@ that would do, it has the one with the most trip days stopping there, because it
   hop are sorted by trip days, and their ways by `taken_trip_days`, then by how well they match the travel time.
 - The first row of each hop and route is thus the way that most of its trips take now. Copying it confirms the heuristic.
 - A decided case stays in the file with the reason `manual`, so that a decision can be checked after the network has changed.
-- With the data of 2026-12-29, there are about 620 rows for 230 pairs of hop and route, not counting the new reasons and
-  the hops that move here from the other file.
+- `via_ids` is empty if no stations give exactly this way. This happens if the way has a line section that is slower than
+  another way between its ends, for example Göttingen – Arenshausen. Copying such a row is an error.
+- With the data of 2026-12-29, there are 833 rows for 303 pairs of hop and route. 31 rows are the line section of the hop,
+  and 5 have no `via_ids`.
   If that is too much, a column with an ambiguity score can be added, so that cases that are only somewhat ambiguous can be
   filtered out.

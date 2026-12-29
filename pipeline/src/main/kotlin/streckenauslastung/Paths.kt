@@ -16,6 +16,9 @@ internal class Way(val runs: List<LineRun>, val stations: List<String>, val secs
 
     /** The lines used. */
     val lines get() = runs.map { it.line }.toSet()
+
+    /** The same way in the other direction. */
+    fun reversed() = Way(runs.reversed().map { LineRun(it.line, it.to, it.from) }, stations.reversed(), secs)
 }
 
 /** How the path of a hop was found. */
@@ -28,6 +31,7 @@ internal enum class PathOutcome(val text: String) {
     TOO_FAST("the hop is too fast for all ways; the shortest is taken"),
     NO_MATCH("the hop is too fast for some ways and too slow for all others; the shortest is taken"),
     UNCONNECTABLE("no way connects the two stations"),
+    MANUAL("a manual decision gives the way"),
 }
 
 /**
@@ -96,9 +100,9 @@ internal class PathFinder(
 
     /**
      * The edges from [node] of the search from [x] to [y]: along each line through it, in both directions,
-     * to the next line end or to [y]. An edge that would pass [x] is left out.
+     * to the next line end or to [y]. An edge that would pass [x] or anything [barred] is left out.
      */
-    private fun edges(node: String, x: String, y: String): List<Edge> {
+    private fun edges(node: String, x: String, y: String, barred: Barred?): List<Edge> {
         val edges = ArrayList<Edge>()
         for ((l, p) in places[node].orEmpty()) {
             val last = lines[l].stations.lastIndex
@@ -106,7 +110,7 @@ internal class PathFinder(
                 var q = p + step
                 while (q in 0..last) {
                     val s = station(l, q)
-                    if (s == x) break
+                    if (s == x || (barred != null && barred.blocks(station(l, q - step), s))) break
                     if (s == y || q == 0 || q == last) {
                         val run = LineRun(l, p, q)
                         edges += Edge(s, run, secs(run))
@@ -121,7 +125,7 @@ internal class PathFinder(
 
     /**
      * The shortest way from [source] to [y] in the search from [x], avoiding [bannedNodes] and starting with no run
-     * of [bannedRuns]; null if there is none that takes at most [maxSecs].
+     * of [bannedRuns] and without anything [barred]; null if there is none that takes at most [maxSecs].
      */
     private fun shortest(
         source: String,
@@ -130,6 +134,7 @@ internal class PathFinder(
         bannedNodes: Set<String>,
         bannedRuns: Set<LineRun>,
         maxSecs: Long,
+        barred: Barred? = null,
     ): List<Edge>? {
         val dist = HashMap<String, Long>()
         val previous = HashMap<String, Pair<String, Edge>>()
@@ -149,7 +154,7 @@ internal class PathFinder(
                 }
                 return edges.reversed()
             }
-            for (edge in edges(node, x, y)) {
+            for (edge in edges(node, x, y, barred)) {
                 if (edge.to in bannedNodes || (node == source && edge.run in bannedRuns)) continue
                 val next = d + edge.secs
                 if (next <= maxSecs && next < (dist[edge.to] ?: Long.MAX_VALUE)) {
@@ -192,11 +197,58 @@ internal class PathFinder(
                 .filter { it.stations.toSet().size == it.stations.size }
         }
 
+    /** The line section between [x] and [y] itself as a way; null if there is none. */
+    fun direct(x: String, y: String): Way? = sectionPlaces[hop(x, y)]?.let { (l, i) ->
+        val run = if (station(l, i) == x) LineRun(l, i, i + 1) else LineRun(l, i + 1, i)
+        Way(listOf(run), listOf(x, y), secs(run))
+    }
+
+    /**
+     * The way from [x] to [y] passing the stations [via] in this order: put together from the shortest ways from each of
+     * these stations to the next one that pass no station twice, nor the line section between [x] and [y]. Null if there
+     * is none that takes at most [maxSecs]. In the other direction, the way is the same.
+     */
+    fun wayVia(x: String, y: String, via: List<String>, maxSecs: Long = Long.MAX_VALUE): Way? {
+        if (x > y) return wayVia(y, x, via.reversed(), maxSecs)?.reversed()
+        val stops = via + y
+        val runs = ArrayList<LineRun>()
+        val passed = linkedSetOf(x)
+        var at = x
+        var secs = 0L
+        stops.forEachIndexed { i, stop ->
+            if (stop in passed) return null
+            val barred = Barred(passed + stops.drop(i + 1), hop(x, y))
+            val part = shortest(at, at, stop, emptySet(), emptySet(), maxSecs - secs, barred) ?: return null
+            runs += part.map { it.run }
+            secs += part.sumOf { it.secs }
+            passed += stationsAlong(at, part.map { it.run })
+            at = stop
+        }
+        return Way(joinRuns(runs), stationsAlong(x, runs), secs)
+    }
+
+    /**
+     * The fewest stations for which [wayVia] gives exactly [way], preferring those with the highest [weight]. Null if not
+     * even all of its stations do, because some line section on it is slower than another way between its ends. Empty for
+     * the line section between the two ends itself.
+     */
+    fun viaFor(way: Way, weight: (String) -> Long): List<String>? {
+        if (way.passed == 0) return emptyList()
+        val (x, y) = way.stations.first() to way.stations.last()
+        val between = way.stations.subList(1, way.stations.size - 1)
+
+        fun works(via: List<String>) = wayVia(x, y, via, way.secs)?.stations == way.stations
+        if (!works(between)) return null
+        between.sortedByDescending(weight).firstOrNull { works(listOf(it)) }?.let { return listOf(it) }
+        val pairs = between.indices.flatMap { i -> (i + 1 until between.size).map { listOf(between[i], between[it]) } }
+        pairs.sortedByDescending { pair -> pair.sumOf(weight) }.firstOrNull(::works)?.let { return it }
+        // More than two are hardly ever needed, so it is enough to leave out what can be left out.
+        return between.sortedBy(weight).fold(between) { via, station -> (via - station).takeIf(::works) ?: via }
+    }
+
     /** The path of the hop from [x] to [y] whose trips take [hopSecs] (their median). */
     fun path(x: String, y: String, hopSecs: Long): HopPath {
-        sectionPlaces[hop(x, y)]?.let { (l, i) ->
-            val run = if (station(l, i) == x) LineRun(l, i, i + 1) else LineRun(l, i + 1, i)
-            val direct = Way(listOf(run), listOf(x, y), secs(run))
+        direct(x, y)?.let { direct ->
             val others = candidates(x, y, limits.longestPossible(hopSecs)).filter { it.passed > 0 }
             val fitting = rank(others.filter { compare(it, hopSecs) == Fit.FITS }, hopSecs)
             return HopPath(
@@ -241,13 +293,13 @@ internal class PathFinder(
         return rank(best, hopSecs).firstOrNull()
     }
 
-    private fun compare(way: Way, hopSecs: Long) = limits.compare(hopSecs, way.secs, way.passed)
+    fun compare(way: Way, hopSecs: Long) = limits.compare(hopSecs, way.secs, way.passed)
 
     /**
      * How far the estimated time of a non-stop train on [way] is from [hopSecs]. Passing stations saves at most half
      * of the time: on ways of many short sections, the saving per station would otherwise make them very fast.
      */
-    private fun mismatch(way: Way, hopSecs: Long) =
+    fun mismatch(way: Way, hopSecs: Long) =
         abs(maxOf(way.secs - network.passSavingSecs * way.passed, way.secs / 2) - hopSecs)
 
     /** The [ways], best match first. */
@@ -267,6 +319,12 @@ internal class PathFinder(
         /** …or within this fraction of the hop's time (1/10). */
         const val AMBIGUITY_DIVISOR = 10L
     }
+}
+
+/** What a search must not use: the [stations] and the line section [section]. */
+private class Barred(val stations: Set<String>, val section: Hop) {
+    /** Whether it must not go from [from] to the next station [to]. */
+    fun blocks(from: String, to: String) = to in stations || hop(from, to) == section
 }
 
 /** [runs] with neighbouring runs along the same line in the same direction merged into one. */

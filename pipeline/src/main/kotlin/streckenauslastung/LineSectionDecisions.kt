@@ -43,25 +43,8 @@ internal fun readLineSectionDecisions(file: Path?, stations: Map<String, Station
  * the data is no error, because new data can cause it.
  */
 internal fun parseLineSectionDecisions(text: String, stations: Map<String, StationInfo>): LineSectionDecisions {
-    val rows = parseCsv(text)
-    val header = rows.firstOrNull()?.fields.orEmpty()
-    val missing = listOf("from_id", "from_name", "to_id", "to_name", "decision") - header.toSet()
-    if (missing.isNotEmpty()) {
-        return LineSectionDecisions(emptyMap(), listOf("missing columns: ${missing.joinToString()}"))
-    }
     val decisions = LinkedHashMap<Hop, LineSectionDecision>()
-    val errors = ArrayList<String>()
-    for (row in rows.drop(1)) {
-        fun field(column: String) = row.fields.getOrNull(header.indexOf(column)).orEmpty().trim()
-
-        fun error(message: String) {
-            errors += "line ${row.line}: $message"
-        }
-
-        fun checkName(id: String, name: String) {
-            val actual = stations[id]?.name ?: return
-            if (!namesAgree(name, actual)) error("the name of $id is \"$actual\", not \"$name\"")
-        }
+    val errors = readRows(text, listOf("decision"), stations) {
         val (fromId, toId) = field("from_id") to field("to_id")
         val label = field("decision")
         val decision = Decision.entries.find { it.label == label }
@@ -69,12 +52,7 @@ internal fun parseLineSectionDecisions(text: String, stations: Map<String, Stati
             val allowed = Decision.entries.joinToString { it.label }
             error(if (label.isEmpty()) "no decision" else "unknown decision \"$label\", expected one of: $allowed")
         }
-        checkName(fromId, field("from_name"))
-        checkName(toId, field("to_name"))
-        if (fromId.isEmpty() || toId.isEmpty() || fromId == toId) {
-            error("a hop needs two different station IDs")
-            continue
-        }
+        if (!checkEnds()) return@readRows
         // Rows with other mistakes are kept here as well, so that a second row for their hop is still found.
         val entry = LineSectionDecision(
             fromId,
@@ -87,6 +65,55 @@ internal fun parseLineSectionDecisions(text: String, stations: Map<String, Stati
         if (decisions.putIfAbsent(entry.hop, entry) != null) error("second row for the hop $fromId – $toId")
     }
     return LineSectionDecisions(decisions, errors)
+}
+
+/** A row of a manual input file, whose fields are found by the names in the [header]; mistakes are added to [errors]. */
+internal class InputRow(
+    private val row: CsvRow,
+    private val header: List<String>,
+    private val stations: Map<String, StationInfo>,
+    private val errors: MutableList<String>,
+) {
+    fun field(column: String) = row.fields.getOrNull(header.indexOf(column)).orEmpty().trim()
+
+    fun error(message: String) {
+        errors += "line ${row.line}: $message"
+    }
+
+    /** Checks that [name] can be that of the station [id], if the data has it. */
+    fun checkName(id: String, name: String) {
+        val actual = stations[id]?.name ?: return
+        if (!namesAgree(name, actual)) error("the name of $id is \"$actual\", not \"$name\"")
+    }
+
+    /** Checks the two ends of the hop and returns whether they make up one. */
+    fun checkEnds(): Boolean {
+        val (fromId, toId) = field("from_id") to field("to_id")
+        checkName(fromId, field("from_name"))
+        checkName(toId, field("to_name"))
+        if (fromId.isNotEmpty() && toId.isNotEmpty() && fromId != toId) return true
+        error("a hop needs two different station IDs")
+        return false
+    }
+}
+
+/**
+ * Reads each row of a manual input file with [read], and returns the errors in it. Besides those of the ends of a hop, it
+ * must have the given [columns].
+ */
+internal fun readRows(
+    text: String,
+    columns: List<String>,
+    stations: Map<String, StationInfo>,
+    read: InputRow.() -> Unit,
+): List<String> {
+    val rows = parseCsv(text)
+    val header = rows.firstOrNull()?.fields.orEmpty().map { it.trim() }
+    val missing = listOf("from_id", "from_name", "to_id", "to_name") + columns - header.toSet()
+    if (missing.isNotEmpty()) return listOf("missing columns: ${missing.joinToString()}")
+    val errors = ArrayList<String>()
+    for (row in rows.drop(1)) InputRow(row, header, stations, errors).read()
+    return errors
 }
 
 /**

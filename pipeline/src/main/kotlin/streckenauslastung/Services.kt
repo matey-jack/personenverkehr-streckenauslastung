@@ -2,7 +2,6 @@ package streckenauslastung
 
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
-import java.util.EnumMap
 
 /** A route of the regional network with its regular [coverage]: the parts of lines, sorted, disjoint and with from < to. */
 internal class ServiceRoute(val id: String, val info: RouteInfo, val coverage: List<LineRun>)
@@ -10,32 +9,17 @@ internal class ServiceRoute(val id: String, val info: RouteInfo, val coverage: L
 /** A main route span of the route at index [route], with its [stations] (typical stop sequence) and [path] (null if unconnectable). */
 internal class ServiceSpan(val route: Int, val tripDays: Long, val stations: List<String>, val path: List<LineRun>?)
 
-/**
- * The services on the regional network: its [routes], their main route [spans], the regional [hubs], the
- * warnings about the paths and, for each outcome, the number of distinct hops pathed with it. [doubts] are those of step 2
- * about line sections, and [movedDoubts] the hops whose doubts are among the warnings instead, because it is decided that
- * they are no line sections.
- */
+/** The services on the regional network: its [routes], their main route [spans], the regional [hubs] and all [paths]. */
 internal class Services(
     val routes: List<ServiceRoute>,
     val spans: List<ServiceSpan>,
     val hubs: List<Hub>,
-    val warnings: List<NetworkWarning>,
-    val outcomes: Map<PathOutcome, Int>,
-    val doubts: SectionDoubts,
-    val movedDoubts: Set<Hop>,
-)
+    val paths: TripPaths,
+) {
+    val warnings get() = paths.oddities
 
-/** A way is taken for a detour if it is more than this many times as long as the distance between its ends… */
-private const val DETOUR_FACTOR = 2
-
-/** …and these are at least this far apart. Both distances are as the crow flies. */
-private const val MIN_DETOUR_KM = 3
-
-/** Whether [way] is much longer than the distance between its ends as the crow flies. */
-private fun isDetour(way: Way, stations: Map<String, StationInfo>): Boolean {
-    val direct = tripKm(listOf(way.stations.first(), way.stations.last()), stations)
-    return direct >= MIN_DETOUR_KM && tripKm(way.stations, stations) > DETOUR_FACTOR * direct
+    /** For each outcome, the number of distinct hops pathed with it. */
+    val outcomes get() = paths.outcomes.mapValues { it.value.size }
 }
 
 /** The GTFS route [id] with the given [trips]. */
@@ -48,172 +32,31 @@ internal fun gtfsRoute(id: String, info: RouteInfo, trips: List<LoadedTrip>, sta
     return Route(id, info.shortName, info.type, groups, stationNames, info.agency, info.suffix)
 }
 
-/** A hop of a path: from [x] to [y], with the path [found] for it. */
-private class PathedHop(val x: String, val y: String, val found: HopPath) {
-    val hop = hop(x, y)
-}
-
 /**
  * Finds the paths of the stop [patterns] and of the main route spans on the [network] (see
  * pipeline/spec.md, "Finding the path of a trip"), the regular coverage of the routes and the regional hub stations.
- * No warning is given for the hops of stop patterns that the 10-date rule leaves out, as they often have no path.
+ * [decisions] are the manual ones about paths.
  */
 internal fun deriveServices(
     input: RegionalInput,
     patterns: List<StopPattern>,
     network: Network,
     finder: PathFinder,
+    decisions: Map<HopOfRoute, PathingDecision> = emptyMap(),
 ): Services {
-    val allHops = HashMap<Hop, TravelTimes>()
-    val routeHops = HashMap<String, HashMap<Hop, TravelTimes>>()
-    for (trip in input.trips) {
-        for (i in 0 until trip.stations.size - 1) {
-            val h = hop(trip.stations[i], trip.stations[i + 1])
-            val secs = trip.times.secs(i, i + 1)
-            allHops.getOrPut(h) { TravelTimes() }.add(secs, trip.times.days)
-            routeHops.getOrPut(trip.routeId) { HashMap() }.getOrPut(h) { TravelTimes() }.add(secs, trip.times.days)
-        }
-    }
-    val warnings = LinkedHashMap<Pair<WarningKind, List<String>>, NetworkWarning>()
-    val doubts = LinkedHashMap<Pair<WarningKind, Hop>, HopDoubt>()
-    val sectionDoubts = SectionDoubts()
-    val ofStopPatterns = HashSet<Pair<WarningKind, Hop>>()
-    val movedDoubts = HashSet<Hop>()
-    // The line sections taken by some stop pattern that fits no other way.
-    val provenSections = HashSet<Hop>()
-    val patternsOfRoute = patterns.groupBy { it.routeId }
-    val outcomes = EnumMap<PathOutcome, MutableSet<Hop>>(PathOutcome::class.java)
-    val sectionsUsed = HashSet<Hop>()
-
-    fun warn(kind: WarningKind, stations: List<String>, involved: () -> List<Involved>) {
-        val key = kind to stations
-        if (key !in warnings) warnings[key] = NetworkWarning(kind, stations, involved())
-    }
-
-    fun hopsInvolved(stations: List<String>) =
-        Involved(stations, stations.zipWithNext { a, b -> allHops.getValue(hop(a, b)) })
-
-    fun wayInvolved(way: Way) =
-        Involved(way.stations, way.stations.zipWithNext { a, b -> network.sections.getValue(hop(a, b)) })
-
-    /** Whether a warning of this kind about [h] is one about its line section rather than its path. */
-    fun WarningKind.concernsSection(h: Hop) =
-        topic == Topic.LINE_SECTION && !(move && network.decisions[h] == Decision.PATH)
-
-    /**
-     * Collects a doubt about the line section of [h] for the stop pattern [pattern] or, if it is null, for a main route
-     * span of [routeId]. A route span has the same trips again, so it counts only if no stop pattern has this doubt.
-     */
-    fun doubtSection(kind: WarningKind, h: Hop, routeId: String, pattern: StopPattern?) {
-        if (pattern != null) {
-            ofStopPatterns += kind to h
-            sectionDoubts.add(h, kind, listOf(pattern))
-        } else if (kind to h !in ofStopPatterns) {
-            sectionDoubts.add(h, kind, patternsOfRoute.getValue(routeId).filter { h in it.hopTimes })
-        }
-    }
-
-    /**
-     * Warns about each line section that the path of [pathed] uses twice (see network-warnings.md): the hops concerned
-     * are those whose ways use it.
-     */
-    fun warnReversals(pathed: List<PathedHop>, stations: List<String>, routeId: String, pattern: StopPattern?) {
-        fun Way.sections() = finder.sections(runs)
-        val twice = pathed.flatMap { it.found.way?.sections().orEmpty() }.groupingBy { it }.eachCount()
-            .filterValues { it > 1 }.keys
-        for (section in twice) {
-            val ends = listOf(section.a, section.b)
-            val concerned = pathed.filter { it.hop !in network.sections && section in it.found.way!!.sections() }
-            if (concerned.isEmpty()) {
-                warn(WarningKind.REPEATED_SECTION, ends) { listOf(hopsInvolved(stations)) }
-            } else if (concerned.any { one -> one.found.candidates.any { section !in it.sections() } }) {
-                warn(WarningKind.AVOIDABLE_REVERSAL, ends) { listOf(hopsInvolved(stations)) }
-            } else {
-                for (h in concerned.map { it.hop }.distinct()) {
-                    if (WarningKind.FORCED_REVERSAL.concernsSection(h)) {
-                        doubtSection(WarningKind.FORCED_REVERSAL, h, routeId, pattern)
-                    } else {
-                        movedDoubts += h
-                        warn(WarningKind.FORCED_REVERSAL, listOf(h.a, h.b)) { listOf(hopsInvolved(stations)) }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * The path along [stations], and whether all of its hops are connected; [timesOf] gives the travel times of a
-     * hop. There are no warnings for the hops [unwarned]. The path is that of the stop pattern [pattern] or, if it is
-     * null, that of a main route span of [routeId]. The travel times of the hops in doubt are collected for
-     * the warnings only for a stop pattern, as the main route spans have the same trips again.
-     */
-    fun pathOf(
-        stations: List<String>,
-        unwarned: Set<Hop>,
-        routeId: String,
-        pattern: StopPattern?,
-        timesOf: (Hop) -> TravelTimes,
-    ): Pair<List<LineRun>, Boolean> {
-        val pathed = ArrayList<PathedHop>()
-        val runs = ArrayList<LineRun>()
-        var connected = true
-        for ((x, y) in stations.zipWithNext()) {
-            val h = hop(x, y)
-            val times = timesOf(h)
-            val found = finder.path(x, y, times.median())
-            outcomes.getOrPut(found.outcome) { HashSet() } += h
-            if (h in network.sections) sectionsUsed += h
-            if (found.outcome == PathOutcome.SECTION && pattern != null) provenSections += h
-            pathed += PathedHop(x, y, found)
-            val byTime = when (found.outcome) {
-                PathOutcome.AMBIGUOUS, PathOutcome.AMBIGUOUS_SECTION -> WarningKind.AMBIGUOUS_PATHING
-                PathOutcome.TOO_SLOW -> WarningKind.NO_SLOW_WAY
-                PathOutcome.TOO_FAST -> WarningKind.NO_FAST_WAY
-                PathOutcome.NO_MATCH -> WarningKind.NO_MATCHING_WAY
-                PathOutcome.UNCONNECTABLE -> WarningKind.UNCONNECTABLE
-                PathOutcome.SECTION, PathOutcome.MATCHED -> null
-            }
-            val way = found.way
-            val detour = WarningKind.DETOUR.takeIf { way != null && isDetour(way, input.stations) }
-            for (kind in listOfNotNull(byTime, detour)) {
-                if (h in unwarned) continue
-                if (kind.concernsSection(h)) {
-                    doubtSection(kind, h, routeId, pattern)
-                    continue
-                }
-                if (kind.move) movedDoubts += h
-                if (pattern == null && kind to h in doubts) continue
-                val doubt = doubts.getOrPut(kind to h) { HopDoubt() }
-                doubt.times.add(times)
-                for (shown in if (kind == WarningKind.DETOUR) listOfNotNull(way) else found.candidates) {
-                    val fromA = if (x == h.a) shown.stations else shown.stations.reversed()
-                    doubt.ways.putIfAbsent(fromA, shown)
-                }
-            }
-            if (way == null) connected = false else runs += way.runs
-        }
-        if (pathed.none { it.hop in unwarned }) warnReversals(pathed, stations, routeId, pattern)
-        return joinRuns(runs) to connected
-    }
+    val paths = TripPaths(input, patterns, network, finder, PathingChoices(decisions, finder))
 
     // For each route, the number of its trips on each date over each section that it uses.
     val usage = HashMap<String, HashMap<LineRun, HashMap<LocalDate, Int>>>()
     for (pattern in patterns) {
-        val (path, _) =
-            pathOf(pattern.stations, network.leftOut, pattern.routeId, pattern, pattern.hopTimes::getValue)
+        val path = paths.ofPattern(pattern)
         val ofRoute = usage.getOrPut(pattern.routeId) { HashMap() }
         for (section in singleSections(path)) {
             val tripsOn = ofRoute.getOrPut(section) { HashMap() }
             for ((date, trips) in pattern.tripsOn) tripsOn.merge(date, trips, Int::plus)
         }
     }
-    val unused = network.sections.keys - sectionsUsed
-    check(unused.isEmpty()) { "line sections that are the path of no hop: $unused" }
-    val withHop = patternsByHop(patterns)
-    for (h in network.unfilled) {
-        if (h !in network.sections || h in provenSections) continue
-        sectionDoubts.add(h, WarningKind.UNPROVEN_SECTION, withHop.getValue(h))
-    }
+    paths.finish()
 
     val stationNames = input.stations.mapValues { it.value.name }
     val tripsByRoute = input.trips.groupBy { it.routeId }
@@ -234,32 +77,12 @@ internal fun deriveServices(
     }
     val indexOf = routeIds.withIndex().associate { (index, id) -> id to index }
     for ((route, span) in listedSpans(gtfsRoutes)) {
-        val hopsOfRoute = routeHops.getValue(route.id)
-        val (path, connected) = pathOf(span.stationIds, emptySet(), route.id, null, hopsOfRoute::getValue)
+        val (path, connected) = paths.ofSpan(route.id, span.stationIds)
         spans +=
             ServiceSpan(indexOf.getValue(route.id), span.tripDays, span.stationIds, path.takeIf { connected })
     }
-    for ((key, doubt) in doubts) {
-        val (kind, h) = key
-        val ends = listOf(h.a, h.b)
-        warn(kind, ends) { hopInvolved(ends, allHops.getValue(h), doubt.times) + doubt.ways.values.map(::wayInvolved) }
-    }
     val hubs = hubOverview(listedRoutes(gtfsRoutes), stationNames).hubs
-    return Services(
-        routes,
-        spans,
-        hubs,
-        warnings.values.toList(),
-        outcomes.mapValues { it.value.size },
-        sectionDoubts,
-        movedDoubts,
-    )
-}
-
-/** A hop with a doubtful path: the travel times of the trips concerned, and the ways found, by their stations. */
-private class HopDoubt {
-    val times = TravelTimes()
-    val ways = LinkedHashMap<List<String>, Way>()
+    return Services(routes, spans, hubs, paths)
 }
 
 /** The line sections that [path] uses, each once and as a run with from < to. */

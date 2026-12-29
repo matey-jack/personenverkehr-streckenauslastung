@@ -19,7 +19,7 @@ particular to its output. What several steps share is in files of its own:
 - `Hubs.kt`: rank and choice of the hub stations, also used for the regional ones.
 - `ReportFormats.kt`: helpers for writing HTML and CSV reports, and for reading CSV files.
 
-The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a way, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `Services.kt` those of the routes. `LineSectionDecisions.kt` reads the manual input file for line sections, and `LineSectionDoubts.kt` writes the report that belongs to it.
+The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a way, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `TripPaths.kt` those of whole trips with the doubts about them, `Services.kt` has the routes. `LineSectionDecisions.kt` and `PathingDecisions.kt` read the manual input files, and `LineSectionDoubts.kt` and `PathingDoubts.kt` write the reports that belong to them.
 
 Things to watch out for:
 
