@@ -43,6 +43,7 @@ fixes, see "Findings". (Exception: `routeCounts` shows the route names as they a
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
 - **Route types:** the long-distance routes known only by their agency (see [RoutesAndHubs.md](RoutesAndHubs.md),
   "Regional and long-distance routes") get a type of their own, "Other Long Distance", but keep their `route_type` code.
+  The same goes for the regional routes of the type "Railway" and "Other Regional".
   This and the types and agencies of the regional network are defined in `RouteTypes.kt`.
 
 The regional network leaves out some more trips, see [NetworkDerivation.md](NetworkDerivation.md), "The regional
@@ -126,9 +127,24 @@ some have ICE, IC, or EN or a diverse set of other prefixes.
 Routes of type 101 and 102 have up to about 200 trip groups each, and the most frequent one often covers only 5 to 15%
 of the trip days. A primary route span says much less about such a route than about a regional one.
 
-### Route type 100 contains bus-like routes
+### Route type 100 is a mixed bag
 
-Some routes of type 100 are served at street stops, for example line 20 in Regensburg and line 430 in Ludwigsburg.
+The 42 routes of the general type "Railway" (100) belong to 14 agencies that have no routes of another type. None of the
+routes is a long-distance one, and all routes of an agency are of the same kind:
+
+- **Regional trains** (11 routes, `regionalRailwayAgencies`): RB46, RB47, RB61, RB64 and RB65 around Stuttgart, the
+  tram-trains C11, C13, C14 and C15 of Chemnitz, RB54 Aulendorf – Pfullendorf, and the Wendelsteinbahn. RB54 runs on only
+  3 dates, so the 10-date rule leaves its line out of the network.
+- **Czech trains** (23): 22 routes of "CD", which is Ceske Drahy under another name, and L24 of "Trilex", which runs
+  entirely in Czechia. Only CD 083 comes to Germany, mostly with the same trains as U28 of DB Regio.
+- **Duplicates** (2): Lößnitzgrundbahn and Weißeritztalbahn of "DB-Nahverkehr". The same trips are there with type 106,
+  by "SDG Sächsische Dampfeisenbahngesellschaft mbH".
+- **Museum railways** (2): SWB Schorndorf – Welzheim and 527 Markersdorf-Taura – Schweizerthal-Diethensdorf, which run on
+  two days and one day.
+- **Buses** (4): 20 in Regensburg, 430 in Ludwigsburg, 841 Schweinberg – Walldürn, and RB63E in Tübingen, a rail
+  replacement.
+
+The short name does not tell them apart: RB63E is a bus, and the tram-trains have no usual prefix.
 
 ### Irregular day patterns
 

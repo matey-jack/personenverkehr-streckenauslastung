@@ -8,8 +8,9 @@ import kotlin.math.roundToInt
 private val usualPrefixes = setOf("RE", "RB", "MEX", "IC", "RS", "S", "A")
 
 /**
- * Lists the routes with a regional route type whose short name does not have one of the [usualPrefixes], to find the
- * ones that belong in [agenciesNotRegional] or [foreignAgencies]. It includes the routes of the agencies already left out.
+ * Lists the routes with a regional route type, and the regional ones of the type "Railway", whose short name does not
+ * have one of the [usualPrefixes], to find the ones that belong in [agenciesNotRegional] or [foreignAgencies]. It
+ * includes the routes of the agencies already left out.
  *
  * Output CSV columns:
  *  - `route_short_name`, `route_type`, `agency`;

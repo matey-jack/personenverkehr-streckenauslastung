@@ -8,10 +8,14 @@ are defined in [Domain.md](Domain.md), "Timetable terms".
 - A **long-distance route** has one of the `longDistanceRouteTypes`, or its agency is one of `longDistanceAgencies`:
   agencies whose long-distance trains have a regional route type in the data. Reports call their type "Other Long
   Distance".
-- A **regional route** has one of the `regionalRouteTypes` and is no long-distance route. The regional network leaves
-  out some of them, see [NetworkDerivation.md](NetworkDerivation.md), "The regional network".
+- A **regional route** has one of the `regionalRouteTypes` and is no long-distance route, or it has the general route
+  type "Railway" (100) and its agency is one of `regionalRailwayAgencies`. Reports call the type of the latter "Other
+  Regional". The regional network leaves out some regional routes, see [NetworkDerivation.md](NetworkDerivation.md), "The
+  regional network".
+- The other routes of the type "Railway" are neither. Their agencies are the `otherRailwayAgencies`, see
+  [GtfsData.md](GtfsData.md), "Route type 100 is a mixed bag".
 
-Both are defined in `RouteTypes.kt`.
+All of this is defined in `RouteTypes.kt`.
 
 ## Route spans
 

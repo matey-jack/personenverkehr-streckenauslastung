@@ -35,12 +35,17 @@ internal class LoadedTrip(
 /** The name and coordinates of a station; the coordinates are null if the data has none. */
 internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
 
-/** The regional trips, routes and the stations of the rail data, and the number of [untimed] trips left out. */
+/**
+ * The regional trips, routes and the stations of the rail data, the number of [untimed] trips left out, and the
+ * [unknownRailwayAgencies]: those with routes of the type "Railway" that are neither in [regionalRailwayAgencies] nor in
+ * [otherRailwayAgencies].
+ */
 internal class RegionalInput(
     val trips: List<LoadedTrip>,
     val routes: Map<String, RouteInfo>,
     val stations: Map<String, StationInfo>,
     val untimed: Int,
+    val unknownRailwayAgencies: Set<String> = emptySet(),
 )
 
 /**
@@ -58,7 +63,10 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
     var untimed = 0
     val stations = HashMap<String, StationInfo>()
     val routes = HashMap<String, RouteInfo>()
-    val excluded = without.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
+    val unknownAgencies = sortedSetOf<String>()
+
+    fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
+    val railwayAgencies = sqlStrings(regionalRailwayAgencies)
     openDuckDb().use { db ->
         createRailTables(db, railDir)
         db.forEachRow("""
@@ -80,8 +88,9 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
             JOIN service_days sd USING (service_id)
             JOIN rail_routes r USING (route_id)
             LEFT JOIN weekly w USING (service_id)
-            WHERE r.route_type IN (${regionalRouteTypes.joinToString()})
-              AND (coalesce(r.agency_name, '') IN ($excluded)) IS NOT TRUE
+            WHERE (r.route_type IN (${regionalRouteTypes.joinToString()})
+                   OR (r.route_type = $RAILWAY_ROUTE_TYPE AND r.agency_name IN ($railwayAgencies)))
+              AND (coalesce(r.agency_name, '') IN (${sqlStrings(without)})) IS NOT TRUE
             ORDER BY t.route_id, t.trip_id
         """) { rs ->
             val arrivals = secsList(rs.getArray(3))
@@ -100,8 +109,10 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
         }
         db.forEachRow("SELECT route_id, short_name, route_type, agency_name, suffix FROM rail_routes") { rs ->
             val agency = rs.getString(4)
-            routes[rs.getString(1)] =
-                RouteInfo(rs.getString(2) ?: "", routeType(rs.getInt(3), agency), agency, rs.getString(5))
+            val type = routeType(rs.getInt(3), agency)
+            routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", type, agency, rs.getString(5))
+            val isKnown = type.isRegional || agency in otherRailwayAgencies
+            if (type.code == RAILWAY_ROUTE_TYPE && !isKnown) unknownAgencies += agency ?: "(no agency)"
         }
         db.forEachRow("SELECT station_id, station_name, lat, lon FROM stations") { rs ->
             fun double(column: Int) = rs.getDouble(column).takeUnless { rs.wasNull() }
@@ -109,7 +120,7 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
         }
     }
     val regional = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed)
+    return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed, unknownAgencies)
 }
 
 /** The [input] without the trips that have a hop with the decision [Decision.IGNORE], and without routes left empty. */
@@ -118,7 +129,13 @@ internal fun withoutIgnored(input: RegionalInput, decisions: Map<Hop, Decision>)
     if (ignored.isEmpty()) return input
     val trips = input.trips.filter { trip -> hops(trip.stations).none { it in ignored } }
     val routes = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, input.routes.filterKeys { it in routes }, input.stations, input.untimed)
+    return RegionalInput(
+        trips,
+        input.routes.filterKeys { it in routes },
+        input.stations,
+        input.untimed,
+        input.unknownRailwayAgencies,
+    )
 }
 
 /** The distance between two stations as the crow flies, in kilometres; 0 if one of them has no coordinates. */

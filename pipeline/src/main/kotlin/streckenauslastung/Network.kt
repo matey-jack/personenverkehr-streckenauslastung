@@ -496,6 +496,7 @@ private fun isolatedParts(lines: List<NetLine>, name: (String) -> String): List<
 internal class NetworkSource(
     val gtfs: JsonObject?,
     val routeTypes: List<Int>,
+    val regionalRailwayAgencies: List<String>,
     val excludedAgencies: List<String>,
     val minDates: Int,
     val limits: SavingLimits,
@@ -621,8 +622,8 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
  * [ODDITIES_FILE] (see [warningsCsv]). [sectionsFile] and [pathingFile] are the manual input files for line sections and
  * for pathing, which don't have to exist. [pathCandidates] is the number of paths searched per hop.
  *
- * If there are trips longer than [maxTripKm] or mistakes in the input files, it prints them as errors and returns false
- * without writing anything.
+ * If there are trips longer than [maxTripKm], unknown agencies with routes of the type "Railway" or mistakes in the input
+ * files, it prints them as errors and returns false without writing anything.
  */
 fun network(
     railDir: Path,
@@ -641,10 +642,17 @@ fun network(
     val manual = readLineSectionDecisions(sectionsFile, input.stations)
     val manualPathing = readPathingDecisions(pathingFile, input.stations)
     val inputErrors = manual.errors.map { "$sectionsFile, $it" } + manualPathing.errors.map { "$pathingFile, $it" }
-    if (overlong.isNotEmpty() || inputErrors.isNotEmpty()) {
+    val unknownAgencies = input.unknownRailwayAgencies
+    if (overlong.isNotEmpty() || unknownAgencies.isNotEmpty() || inputErrors.isNotEmpty()) {
         for (trips in overlong) System.err.println("ERROR: regional trips longer than $maxTripKm km: $trips")
         if (overlong.isNotEmpty()) {
             System.err.println("Add long-distance trains to agenciesNotRegional in RouteTypes.kt.")
+        }
+        for (agency in unknownAgencies) {
+            System.err.println("ERROR: unknown agency with routes of the type \"Railway\": $agency")
+        }
+        if (unknownAgencies.isNotEmpty()) {
+            System.err.println("Add them to regionalRailwayAgencies or otherRailwayAgencies in RouteTypes.kt.")
         }
         for (error in inputErrors) System.err.println("ERROR: $error")
         System.err.println("Nothing written.")
@@ -663,6 +671,7 @@ fun network(
     val source = NetworkSource(
         gtfsMetadata(railDir),
         regionalRouteTypes,
+        regionalRailwayAgencies.toList(),
         excludedAgencies.toList(),
         minDates,
         limits,
