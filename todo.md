@@ -6,8 +6,7 @@ Each increment lives in exactly one todo file: one that concerns only the pipeli
 `pipeline/todo.md` or `web/todo.md` (created with their first item), one that touches both
 stays here as a whole and is not cut into a pipeline part and a frontend part.
 
-Maybe create a visual glossary of all the terms, maybe as a simple Mermaid flowchart. But only after cleaning the doc.
-Make sure to include all terms, even those defined outside the "definitions" section.
+Maybe create a visual glossary of all the terms in [Domain.md](Domain.md), maybe as a simple Mermaid flowchart.
 
 # Later iterations
 
@@ -15,9 +14,11 @@ Make sure to include all terms, even those defined outside the "definitions" sec
   networks still fill lines.
 - Path finding for long-distance trains (which stations are passed without stopping). The format of the
   [manual decisions](feature-manual-pathing.md) is meant to work for them, too.
-- Train-physics model and fitting of acceleration, braking, maximum speed and buffer times.
+- Graphical timetable visualization and critical-point (Zugfolgezeit) summary. At first, the passing times are estimated
+  in proportion to the median travel times of the line sections. The pipeline has to write the times of the trips for
+  this.
+- Train-physics model and fitting of acceleration, braking, maximum speed and buffer times, step by step as needed.
 - Input file formats for train parameters and exact line data.
-- Graphical timetable visualization and critical-point (Zugfolgezeit) summary.
 
 # Optional small features
 

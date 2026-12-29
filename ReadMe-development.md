@@ -23,13 +23,24 @@ For the frontend: one for each group of packages that belong together, including
 
 ## Which document has what
 
-- [spec.md](spec.md), [pipeline/spec.md](pipeline/spec.md), [web/spec.md](web/spec.md): aim, terms, rules and algorithms. A rule that both parts need is in the first one.
+- [Domain.md](Domain.md): all terms and the process. It stays short: no special cases, no parameter values.
+- [spec.md](spec.md), [pipeline/spec.md](pipeline/spec.md), [web/spec.md](web/spec.md): aim, rules and algorithms. A
+  rule that both parts need is in the first one.
 - `todo.md`: open work only. Finished items are deleted; rules that outlive them go to a spec.
 - [network-warnings.md](network-warnings.md): all warnings of the network derivation, and which file each goes to.
 - [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md): facts about the data set. [glossary-and-world-facts.md](glossary-and-world-facts.md): facts about the railway world.
 - [pipeline/hub_stations.md](pipeline/hub_stations.md): why we have the hub stations page.
 - File formats are described in the KDoc of the code that writes them, and the values of tunable parameters are only in the code: documents name the variable instead of repeating them.
 - Code comments refer to sections of these documents by heading: search for a heading before renaming it.
+
+## Terms
+
+- Specs, code, reports and commit messages use the same term for the same concept, as defined in [Domain.md](Domain.md).
+  Each term has one meaning.
+- A new concept gets its term in `Domain.md` before it is used in code. To rename a term, change `Domain.md`, all other
+  documents and the code together, including file names, column names and the values in input files.
+- A class or function whose name differs from the term is listed under "In code" there.
+- GTFS terms are used only for what they mean in GTFS.
 
 ## Specs
 

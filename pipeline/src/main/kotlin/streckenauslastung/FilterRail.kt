@@ -7,7 +7,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 /**
- * Step 1 – basic data filtering (see pipeline/spec.md, "Basic data filtering").
+ * Basic data filtering (see pipeline/spec.md, "Basic data filtering").
  *
  * Keeps only routes with route_type 100..199 (rail, see "pipeline/Extended GTFS Route Types.md"),
  * then the trips, stop_times, stops, calendar data and agencies that belong to them.

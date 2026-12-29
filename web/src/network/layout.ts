@@ -11,7 +11,7 @@ export interface Piece {
 }
 
 /** One piece per line section. */
-export function layOutSegments({ nodes, lines }: RegionalNetwork, ranges: Run[]): Piece[] {
+export function layOutPieces({ nodes, lines }: RegionalNetwork, ranges: Run[]): Piece[] {
   return ranges.flatMap(({ line, from, to }) => {
     const points = lines[line].nodes.slice(from, to + 1).map((node) => nodes[node].position)
     return points.slice(1).map((end, i) => ({

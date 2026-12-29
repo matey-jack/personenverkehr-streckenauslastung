@@ -1,14 +1,14 @@
 import { type Point, project } from '../geo/project.ts'
-import type { NetworkFile, ServicesFile } from './files.ts'
+import type { NetworkFile, RoutesFile } from './files.ts'
 import type { Line, RegionalNetwork, Route, RouteSpan, Run } from './model.ts'
 
 /** Turns the columns of the two files into objects and adds what the files leave out. */
-export function decode(network: NetworkFile, services: ServicesFile): RegionalNetwork {
+export function decode(network: NetworkFile, routesFile: RoutesFile): RegionalNetwork {
   const lines = decodeLines(network)
-  const routes = decodeRoutes(services)
-  const routeSpans = decodeRouteSpans(services, routes)
-  addServicesToSections(lines, routes, routeSpans)
-  const { node, rank } = services.hubs
+  const routes = decodeRoutes(routesFile)
+  const routeSpans = decodeRouteSpans(routesFile, routes)
+  addRoutesToSections(lines, routes, routeSpans)
+  const { node, rank } = routesFile.hubs
   return {
     nodes: decodeNodes(network, lines),
     lines,
@@ -52,7 +52,7 @@ function decodeLines({ lines }: NetworkFile): Line[] {
   }))
 }
 
-function decodeRoutes({ routes }: ServicesFile): Route[] {
+function decodeRoutes({ routes }: RoutesFile): Route[] {
   return routes.id.map((id, i) => ({
     id,
     name: routes.name[i],
@@ -64,7 +64,7 @@ function decodeRoutes({ routes }: ServicesFile): Route[] {
 }
 
 /** Also adds the route spans to their routes. */
-function decodeRouteSpans({ mainRouteSpans }: ServicesFile, routes: Route[]): RouteSpan[] {
+function decodeRouteSpans({ mainRouteSpans }: RoutesFile, routes: Route[]): RouteSpan[] {
   return mainRouteSpans.route.map((route, i) => {
     routes[route].routeSpans.push(i)
     const path = mainRouteSpans.path[i]
@@ -83,7 +83,7 @@ function decodeRuns(flat: number[]): Run[] {
   return runs
 }
 
-function addServicesToSections(lines: Line[], routes: Route[], routeSpans: RouteSpan[]) {
+function addRoutesToSections(lines: Line[], routes: Route[], routeSpans: RouteSpan[]) {
   routes.forEach((route, i) => {
     for (const section of sectionsOf(route.coverage, lines)) section.routes.push(i)
   })

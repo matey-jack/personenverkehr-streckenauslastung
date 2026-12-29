@@ -10,7 +10,7 @@ import {
   KREUZ,
   networkFile,
   OST,
-  servicesFile,
+  routesFile,
   VIA_DORF,
   WEST,
   WESTERN,
@@ -18,7 +18,7 @@ import {
 } from '../testing/smallNetwork.ts'
 import { MAX_HUB_DISTANCE_KM, selectNetwork } from './select.ts'
 
-const network = decode(networkFile, servicesFile)
+const network = decode(networkFile, routesFile)
 /** The same with Ost and West so close that nothing is cut. */
 const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
 const select = (...hubs: number[]) => selectNetwork(network, hubs)
@@ -97,8 +97,8 @@ test('tells the kinds of stations apart by the whole network, not by the part sh
   const kinds = new Map(selectNetwork(compact, [HUBSTADT]).stations.map(({ node, kind }) => [node, kind]))
   expect(kinds).toEqual(
     new Map([
-      [DORF, 'stop'],
-      [FELD, 'stop'],
+      [DORF, 'stopping-station'],
+      [FELD, 'stopping-station'],
       [GABEL, 'hub'],
       [HUBSTADT, 'hub'],
       [KREUZ, 'junction'],

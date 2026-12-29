@@ -1,8 +1,9 @@
 The parts of the project have specs of their own: [pipeline/spec.md](pipeline/spec.md) and
-[web/spec.md](web/spec.md). This one has what concerns both: the aim, the architecture and the terms.
+[web/spec.md](web/spec.md). This one has what concerns both: the aim and the architecture. The terms are defined in
+[Domain.md](Domain.md).
 
-Aim of the project: estimate the operational timetables of railway lines and stations from the published timetable.
-Then use this data to visualize the timetable and estimate capacity usage.
+Aim of the project: show graphical timetables of railway lines with all passenger trains that run there. For this, we
+estimate the operational timetables from the published one. Later, they also allow to estimate the capacity usage.
 Caveat: most lines also carry freight trains which cannot be estimated from the published timetables.
 But the operational timetables might show gaps that hint at scheduled paths for freight trains.
 
@@ -10,12 +11,15 @@ For the purpose of this app, the difference between the published and operationa
 has the passing times of all trains, even the ones that don't stop in a station. Estimating those needs two steps:
 
 - knowing which path a train takes. We build a simplified data model of the rail network to do this.
-- estimating the passing times at the intermediate stations using a simplified physical model of trains: first using
+- estimating the passing times at the intermediate stations. The first version simply splits the travel time between two
+  stops in proportion to the median travel times of the line sections in between. Where this is not good enough, we add
+  a simplified physical model of trains step by step: first using
   acceleration/deceleration and max speeds of stopping trains to estimate distances between stops; then using the
   acc/dec and max speeds of the fast train with those distances to get the passing times. Both calculations also need to
   include buffer times that need to be estimated or assumed with pre-defined constants.
 
-The estimations of the physical train parameters and buffer times need to be fitted to match the published timetable.
+Once we have that model, the estimations of the physical train parameters and buffer times need to be fitted to match
+the published timetable.
 
 For selected lines, exact distance and max speed information can be given and will replace the estimated distances.
 It will also make our estimates of train properties more accurate by fitting against this data.
@@ -49,62 +53,28 @@ These programs are the steps of the pipeline (`pipeline/`). Their visualizations
 the visualizations for exploring the results are the pages of the frontend (`web/`), which reads the data files the
 pipeline writes.
 
-# Data Model and Term Definitions
+# Details of routes and route spans
 
-## Infrastructure terms
+The terms are defined in [Domain.md](Domain.md), "Timetable terms". These are the exact rules.
 
-- A **station** is a node in the network where at least one trip stops.
-- A **line** is a physical connection between two junctions or terminals with optionally some stops in between.
-- A **line section** is the part of a line atomically connecting two stations with no intermediate stations.
-- A **junction** is a node in the network that connects to at least three line sections.
-- A **terminal** is a node that connects only to one line section.
-- A **station** is a **junction station** when it is also a **junction**.
-- A station that is neither a terminal nor a junction is called a **stopping station** or, if there is no confusion
-  with the homonymous timetable term, simply a **stop**.
-
-Note that the definitions of line section and junction are circular, which is why it is non-trivial to reconstruct the
-infrastructure data from the GTFS trips. Also note that if two lines would connect in a single station, that station 
-would not be a junction, but a stopping station, and the two lines would be just one.
-
-(Our internal model of lines differs from the numbering of railway lines in that our lines always end at junctions or
-junction stations. Whereas official railway line numbers usually have the main line keeping its number on both sides
-of the junction and only the branch line having a different number. We are approximating this instead by basing
-operational timetables on paths, not lines. The timetable shows all trains for each line that is part of the path.)
-
-## Timetable terms
-
-Route and trip are defined as in GTFS:
-
-- A **trip** is a sequence of stations with times. It represents a train running once per day for a number of days
-  specified by its calendar properties.
-- A **trip day** is one day on which a trip runs according to its calendar. Counting trip days weights each trip by
-  the number of days it runs.
-- A **stop** is the fact that the trip stops at a station.
-- A **path** is the sequence of line sections a trip is passing between its end points, or equivalently the sequence
-  of stations. The sequence of junctions alone is not always enough, because there can be two different lines between
-  the same two junctions.
-- A **route** is a collection of related trips. Ideally a route would have all trips with the same stopping part, set
-  apart by an hourly rhythm or an integer fraction of an hour (30 mins, 20 mins, 15 min, 10 mins, etc). In practice,
-  routes contain many odd trips, especially in the early or late hours of the day when trips are cut short. This
-  includes serving only part of a route, prolonging the route, or serving more or fewer intermediate stops.
-- The **total coverage** of a route is all line sections used by any of its trips. Its **regular coverage** is all line
-  sections that its trips use on the same weekday in at least 5 of the 7 weeks of our data. This doesn't have to be the
-  same trip each week, because the data often splits one train into several trips that run on a few days each.
-
-A **long-distance route** has a route type from 101 to 103, or its agency is one of `longDistanceAgencies` in the
-pipeline: agencies whose long-distance trains have a regional route type in the data. Reports call their
-type "Other Long Distance".
-
-In order to visualize routes and use them as part of timetables, we group their trips by their end points:
-
-- A **route span** is the set of all trips of a route with the same two end points, in either direction.
-- A **regular route span** is a route span with at least one trip on the same weekday in at least 5 of the 7 weeks. As
-  for the regular coverage, this doesn't have to be the same trip each week.
+- Ideally a route would have all trips with the same stops, set apart by an hourly rhythm or an integer fraction
+  of an hour (30 mins, 20 mins, 15 min, 10 mins, etc). In practice, routes contain many odd trips, especially in the
+  early or late hours of the day when trips are cut short. This includes serving only part of a route, prolonging the
+  route, or serving more or fewer intermediate stops.
+- **Regular** means having trips on the same weekday in at least `REGULAR_WEEKS` of the 7 weeks of our data. All trips
+  of the route span count, or all trips of the route that use the line section. They may differ from week to week in
+  time and stops, and also in ID, because the data often splits one train into several trips that run on a few days
+  each.
+- A **long-distance route** has one of the `longDistanceRouteTypes`, or its agency is one of `longDistanceAgencies`:
+  agencies whose long-distance trains have a regional route type in the data. Reports call their type "Other Long
+  Distance".
+- A **regional route** has one of the `regionalRouteTypes` and is no long-distance route. The regional network leaves
+  out some of them, see [pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only".
 - The **primary route span** of a route is its regular route span with the most trip days. If the route has no regular
   route span, it is the route span with the most trip days.
-- The **main route spans** of a route are its primary route span and all its route spans with at least 8 trips on the same
-  weekday in at least 5 of the 7 weeks, counting both directions together. For long-distance routes,
-  4 trips are enough (provisional).
+- The **main route spans** are the primary one and all route spans with at least `MIN_MAIN_TRIPS` trips on the same
+  weekday in `REGULAR_WEEKS` weeks, counting both directions together. For long-distance routes,
+  `MIN_MAIN_TRIPS_LONG_DISTANCE` are enough (provisional).
 
 The number of routes by how many main route spans they have (all rail routes, from
 [route_spans.csv](pipeline/data/reports/route_spans.csv) of 2026-12-28):
@@ -143,29 +113,23 @@ information of a main route span.)
 
 see [pipeline/spec.md](pipeline/spec.md)
 
-Network building has two parts:
- 1. deriving the lines and junctions in the network. This especially tricky when there could be parallel paths between 
-    two junctions.
- 2. pathing the trips onto the lines. This is trivial for trips that stop everywhere, but those who don't need to be 
-    assigned to one of several parallel paths where the first step has created such. 
+Network building has two parts, which are decided independently (see [Domain.md](Domain.md), "The process"):
 
-Our initial (prototypical) implementation had mixed both aspects: whenever a direct line section was added for a hop,
-this was automatically used by all trips having this hop. The new version will separate both decisions: 
- - the line section will be added if at least one eligible trip group (see pipeline/spec.md) needs it, either by 
-   heuristic decision on the travel time or because of a manual hop disambiguation entry (see below). 
- - then every trip group decides via a separate evaluation of the heuristic (or separate manual input file, see below) 
-   whether it will use the direct line section.
+ 1. **Network derivation:** deriving the lines and junctions. This is especially tricky when there could be parallel
+    lines between two junctions. A hop becomes a line section if at least one eligible trip group needs it, or because
+    of a manual decision.
+ 2. **Trip pathing:** finding the paths of the trips along these lines. This is trivial for trips that stop everywhere.
+    Those that don't may have several parallel paths to choose from.
 
-Where we previously used the term "ambiguous hop" for one that was possibly missing a line section, we now use 
-different terms:
- - "ambiguous line section" when a hop's travel time doesn't clearly suggest if it goes via a direct line section or an 
-   existing line with intermediate stops.
- - "ambiguous pathing" when a hop has several paths in the network that fit its travel time. (One of them could be a 
-   direct line section.)
+Both can be ambiguous:
 
-Pathing is very important for long-distance trains, because they can have huge hops with many eligible paths.
-For reginal trains, there is much less ambiguity, and we can work with the heuristic for pathing while already adding
-the manual input for deciding on adding the line section.
+ - "ambiguous line section" when a hop's travel time doesn't clearly suggest if it goes via a line section of its own or
+   an existing line with intermediate stops.
+ - "ambiguous pathing" when several paths through the network fit a hop's travel time. (One of them could be the line
+   section of the hop itself.)
+
+Trip pathing is very important for long-distance trains, because they can have huge hops with many eligible paths.
+For regional trains, there is much less ambiguity.
 
 ### Data format for manually resolving ambiguous line sections
 
@@ -190,8 +154,8 @@ In the GTFS-derived data, lines always branch off at stations, which is an accep
 where the distance from the station to the actual physical junction is not large. On long-distance lines this causes
 large inaccuracies, because the distances and thus errors are so much bigger.
 
-Since all line segments in our derived network originate from a hop in the GTFS timetable, all junctions that we add
-will replace at least two hop-based line segments with at least one junction and three new segments. For example, hops
+Since all line sections in our derived network originate from a hop in the GTFS timetable, all junctions that we add
+will replace at least two hop-based line sections with at least one junction and three new ones. For example, hops
 Leipzig–Erfurt and Halle–Erfurt are replaced with the new junction Planena and the sections Halle–Planena,
 Leipzig–Planena, and Planena–Erfurt. 
 
@@ -232,7 +196,7 @@ Graphical Timetable:
 - use green graphs for RB, RSB, and S-Bahn trains; red graphs for RE and IRE trains; black graphs for others.
 - label each graph with the route_short_name.
 - routes that branch on or off the line are drawn starting from the station they first or last stop on that line,
-  labeled with an arrow and the route's terminal in that direction.
+  labeled with an arrow and the trip's destination in that direction.
 - while the route defines the scope in the space-dimension, the time-dimension will use the exact data of trips
   of this route and others that use the line.
 - the first only needs to work for single- and double-tracked lines. We'll allow-list selectable routes manually at

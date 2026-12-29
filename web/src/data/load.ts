@@ -1,11 +1,11 @@
 import { decode } from './decode.ts'
-import { checkNetworkFile, checkServicesFile } from './files.ts'
+import { checkNetworkFile, checkRoutesFile } from './files.ts'
 import type { RegionalNetwork } from './model.ts'
 
 /** Fetches and decodes both data files. The message of an error it throws can be shown to the user. */
 export async function loadNetwork(): Promise<RegionalNetwork> {
-  const [network, services] = await Promise.all([fetchJson('network.json'), fetchJson('services.json')])
-  return decode(checkNetworkFile(network), checkServicesFile(services))
+  const [network, routes] = await Promise.all([fetchJson('network.json'), fetchJson('routes.json')])
+  return decode(checkNetworkFile(network), checkRoutesFile(routes))
 }
 
 async function fetchJson(name: string): Promise<unknown> {

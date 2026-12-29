@@ -60,7 +60,7 @@ fun registerStep(name: String, mainClass: String, description: String, args: () 
 registerStep(
     "filterRail",
     "streckenauslastung.FilterRailKt",
-    "Step 1: filter the full GTFS data set down to rail routes and write Parquet files.",
+    "Filter the full GTFS data set down to rail routes and write Parquet files.",
 ) {
     listOf(
         (findProperty("gtfs") ?: "20261109_fahrplaene_gesamtdeutschland_gtfs").toString(),
@@ -141,7 +141,7 @@ registerStep(
     listOf(
         (findProperty("rail") ?: "data/rail").toString(),
         (findProperty("out") ?: "data/network/network.json").toString(),
-        (findProperty("servicesOut") ?: "data/network/services.json").toString(),
+        (findProperty("routesOut") ?: "data/network/routes.json").toString(),
         (findProperty("reports") ?: "data/reports").toString(),
         (findProperty("lineSectionDecisions") ?: "data/manual/line-section-decisions.csv").toString(),
         (findProperty("pathingDecisions") ?: "data/manual/pathing-decisions.csv").toString(),

@@ -24,7 +24,7 @@ export interface ShownStation {
 }
 
 /** A hub station can also be a junction or a terminal. */
-export type StationKind = 'hub' | 'junction' | 'terminal' | 'stop'
+export type StationKind = 'hub' | 'junction' | 'terminal' | 'stopping-station'
 
 export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]): ShownNetwork {
   const shownRoutes = connectedRoutes(network, new Set(selectedHubs))
@@ -38,7 +38,7 @@ export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]):
     if (hubs.has(node)) return 'hub'
     const { sectionCount } = network.nodes[node]
     if (sectionCount >= 3) return 'junction'
-    return sectionCount === 1 ? 'terminal' : 'stop'
+    return sectionCount === 1 ? 'terminal' : 'stopping-station'
   }
   const growing = new Set(network.routeSpans.flatMap(({ route, stops }) => (shownRoutes.has(route) ? [] : stops)))
   const stations = [...nodes]

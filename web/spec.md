@@ -1,6 +1,7 @@
 # Frontend spec
 
-The pages of the frontend. The aim, the architecture and the terms used here are in [../spec.md](../spec.md).
+The pages of the frontend. The aim and the architecture are in [../spec.md](../spec.md), the terms used
+here in [../Domain.md](../Domain.md).
 
 # Network viewer
 
@@ -32,9 +33,10 @@ Main area:
 
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its main
-  route spans. The names have the suffixes of variants (see [../spec.md](../spec.md), "Timetable terms"), as on the hub
-  stations page of the pipeline. A vertical strip in front of each pair of end stations, as high as its text, shows which
-  lines belong together. Clicking one highlights it, until it is clicked again, and dims the rest.
+  route spans. The names have the suffixes of variants (see [../spec.md](../spec.md), "Details of routes and route
+  spans"), as on the hub stations page of the pipeline. A vertical strip in front of each pair of end stations, as high
+  as its text, shows which lines belong together. Clicking one highlights it, until it is clicked again, and dims the
+  rest.
   - The first main route spans, up to `MAX_COLORED_SPANS`, each have a color of their own: their paths are drawn bold in it,
     and so are their strips in the list, as a legend. The other strips stay gray. The primary route span
     comes first, the others follow by trip days.
@@ -120,7 +122,7 @@ beneath the visualization lists all the critical points below a given threshold 
 capacity. (A lot of short critical points means the line is used over capacity, because a delay of one train would
 affect one or more other trains.)
 
-What the timetable of a line contains is in [../spec.md](../spec.md), "Data Model for the Graphical Timetable".
+What the timetable of a line contains is in [../spec.md](../spec.md), "Notes on the Graphical Timetable".
 
 Things to be designed:
 

@@ -1,6 +1,6 @@
 /**
  * The two data files as they are parsed from JSON. The formats are described in the KDoc of `NetworkFile` in
- * Network.kt and `ServicesFile` in Services.kt of the pipeline; these types mirror those classes, without the parts that
+ * Network.kt and `RoutesFile` in NetworkRoutes.kt of the pipeline; these types mirror those classes, without the parts that
  * the frontend doesn't use.
  */
 
@@ -21,8 +21,8 @@ export interface NetworkFile {
   }
 }
 
-/** `services.json`. */
-export interface ServicesFile {
+/** `routes.json`. */
+export interface RoutesFile {
   format: string
   version: number
   network: { version: number }
@@ -47,8 +47,8 @@ export interface ServicesFile {
 
 const NETWORK_FORMAT = 'streckenauslastung-network'
 const NETWORK_VERSION = 1
-const SERVICES_FORMAT = 'streckenauslastung-services'
-const SERVICES_VERSION = 4
+const ROUTES_FORMAT = 'streckenauslastung-routes'
+const ROUTES_VERSION = 5
 
 /** Returns the parsed JSON of `network.json` if it has the format and version that the frontend can read, else throws. */
 export function checkNetworkFile(json: unknown): NetworkFile {
@@ -56,13 +56,13 @@ export function checkNetworkFile(json: unknown): NetworkFile {
   return json as NetworkFile
 }
 
-/** Like `checkNetworkFile` for `services.json`, which also has to refer to the same version of the network file. */
-export function checkServicesFile(json: unknown): ServicesFile {
-  checkHeader('services.json', json, SERVICES_FORMAT, SERVICES_VERSION)
-  const file = json as ServicesFile
+/** Like `checkNetworkFile` for `routes.json`, which also has to refer to the same version of the network file. */
+export function checkRoutesFile(json: unknown): RoutesFile {
+  checkHeader('routes.json', json, ROUTES_FORMAT, ROUTES_VERSION)
+  const file = json as RoutesFile
   if (file.network?.version !== NETWORK_VERSION) {
     throw new Error(
-      `services.json refers to version ${file.network?.version} of network.json, but this page needs version ${NETWORK_VERSION}.`,
+      `routes.json refers to version ${file.network?.version} of network.json, but this page needs version ${NETWORK_VERSION}.`,
     )
   }
   return file

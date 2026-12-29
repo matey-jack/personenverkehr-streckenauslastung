@@ -2,10 +2,13 @@ package streckenauslastung
 
 /**
  * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" ones,
- * which are known only by their agency (see spec.md, "Timetable terms"). Made by [routeType].
+ * which are known only by their agency (see spec.md, "Details of routes and route spans"). Made by [routeType].
  */
 internal data class RouteType(val code: Int, val isOtherLongDistance: Boolean = false) {
     val isLongDistance get() = isOtherLongDistance || code in longDistanceRouteTypes
+
+    /** Routes of type 100 are neither regional nor long-distance. */
+    val isRegional get() = !isOtherLongDistance && code in regionalRouteTypes
 
     /** Null if the code does not occur in the German data. */
     val name get() = if (isOtherLongDistance) "Other Long Distance" else routeTypeNames[code]
@@ -25,13 +28,15 @@ private val routeTypeNames = mapOf(
     109 to "Suburban",
 )
 
-/** The codes of the route types that are always long-distance ones (see spec.md, "Timetable terms"). */
+/**
+ * The codes of the route types that are always long-distance ones (see spec.md, "Details of routes and route spans").
+ */
 internal val longDistanceRouteTypes = 101..103
 
 /** The agencies whose trains are long-distance ones, although they have a regional route type. */
 internal val longDistanceAgencies = setOf("European Sleeper", "WESTbahn")
 
-/** The codes of the route types of the regional network (see pipeline/spec.md, "Derivation from regional train data only"). */
+/** The codes of the route types that regional routes have (see spec.md, "Details of routes and route spans"). */
 internal val regionalRouteTypes = listOf(106, 109)
 
 /**

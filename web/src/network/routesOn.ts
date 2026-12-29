@@ -2,14 +2,14 @@ import type { RegionalNetwork, Run } from '../data/model.ts'
 import { compareNames } from './names.ts'
 
 /** The names of the routes running on some sections, in natural order. No name occurs twice, not even across the two lists. */
-export interface Services {
+export interface RoutesOnSections {
   /** The routes with a route span whose path uses one of the sections. */
   routesOfSpans: string[]
   /** The other routes whose regular coverage includes one of the sections. */
   otherRoutes: string[]
 }
 
-export function servicesOn({ lines, routes, routeSpans }: RegionalNetwork, { line, from, to }: Run): Services {
+export function routesOn({ lines, routes, routeSpans }: RegionalNetwork, { line, from, to }: Run): RoutesOnSections {
   const sections = lines[line].sections.slice(from, to)
   const routesOfSpans = new Set(sections.flatMap((section) => section.routeSpans).map((span) => routeSpans[span].route))
   const others = sections.flatMap((section) => section.routes).filter((route) => !routesOfSpans.has(route))

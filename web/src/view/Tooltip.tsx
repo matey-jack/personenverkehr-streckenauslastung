@@ -2,7 +2,7 @@ import type { ReadonlySignal, Signal } from '@preact/signals'
 import type { RegionalNetwork, Run } from '../data/model.ts'
 import type { Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
-import { type Services, servicesOn } from '../network/services.ts'
+import { type RoutesOnSections, routesOn } from '../network/routesOn.ts'
 
 /** Between the mouse and the tooltip, in pixels. */
 const OFFSET = 12
@@ -42,12 +42,12 @@ export function Tooltip({ network, hovered, size }: TooltipProps) {
   const vertical = mouse.y < size.height / 2 ? { top: px(mouse.y) } : { bottom: px(size.height - mouse.y) }
   return (
     <div class="tooltip" role="tooltip" style={{ ...horizontal, ...vertical }}>
-      {'station' in subject ? subject.station : <ServiceNames {...servicesOn(network, subject.sections)} />}
+      {'station' in subject ? subject.station : <RouteNames {...routesOn(network, subject.sections)} />}
     </div>
   )
 }
 
-function ServiceNames({ routesOfSpans, otherRoutes }: Services) {
+function RouteNames({ routesOfSpans, otherRoutes }: RoutesOnSections) {
   return (
     <>
       {routesOfSpans.length > 0 && <Names names={routesOfSpans} />}

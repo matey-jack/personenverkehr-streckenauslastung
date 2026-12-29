@@ -12,13 +12,13 @@ internal const val ODDITIES_FILE = "network-oddities.csv"
  * A row of the report [SECTION_DOUBTS_FILE]: the hop from [from] to [to], each with its ID and name, the manual [decision]
  * about it and the [reasons] why it is listed. What the data doesn't have is null.
  *
- * - [heuristicSection]: whether step 1 would make it a line section without the decision; null for an ignored hop, and
- *   if no trips are left for step 1.
+ * - [heuristicSection]: whether the heuristic would make it a line section without the decision; null for an ignored
+ *   hop, and if no trips with it are left.
  * - [times]: those of all trips with the hop, [mainRouteTimes] those of its main route [mainRoute], whose primary route
  *   span has the ends [mainRouteEnds]. [doubtful] are the times of the trips that cause the reasons, of the route
  *   [doubtfulRoute] in the first place.
  * - [filling]: the hop chains filling it, by their stations, with [mainFillingRoute] the main route of the first one.
- * - [otherWay]: the names of the stations of the best other way through the network, and its seconds.
+ * - [otherPath]: the names of the stations of the best other path through the network, and its seconds.
  */
 internal class SectionRow(
     val from: Pair<String, String>,
@@ -33,19 +33,20 @@ internal class SectionRow(
     val doubtfulRoute: String?,
     val filling: List<Pair<List<String>, RouteTimes>>,
     val mainFillingRoute: String?,
-    val otherWay: Pair<List<String>, Long>?,
+    val otherPath: Pair<List<String>, Long>?,
 )
 
 /**
  * The rows of the report about line sections (see feature-ambiguous-line-section.md, "Output file"): the hops with a
- * doubt in step 1 or 2 or a manual decision. [input] and [allPatterns] include the trips left out by ignored hops.
+ * doubt from the network derivation or the trip pathing, or a manual decision. [input] and [allGroups] include the
+ * trips left out by ignored hops.
  */
 internal fun sectionRows(
     input: RegionalInput,
-    allPatterns: List<StopPattern>,
+    allGroups: List<TimedTripGroup>,
     manual: Map<Hop, LineSectionDecision>,
     network: Network,
-    services: Services,
+    networkRoutes: NetworkRoutes,
     finder: PathFinder,
     limits: SavingLimits,
 ): List<SectionRow> {
@@ -53,7 +54,7 @@ internal fun sectionRows(
 
     fun routeName(id: String) = input.routes.getValue(id).shortName
     val stationNames = input.stations.mapValues { it.value.name }
-    val withHop = patternsByHop(allPatterns)
+    val withHop = groupsByHop(allGroups)
     val tripsByRoute = input.trips.groupBy { it.routeId }
     val spanEnds = HashMap<String, Pair<String, String>>()
 
@@ -82,24 +83,24 @@ internal fun sectionRows(
 
     fun row(hop: Hop): SectionRow {
         val entry = manual[hop]
-        val patterns = withHop[hop]
-        val doubts = (network.doubts[hop].entries + services.paths.sectionDoubts[hop].entries).associate {
+        val groups = withHop[hop]
+        val doubts = (network.doubts[hop].entries + networkRoutes.paths.sectionDoubts[hop].entries).associate {
             it.key to
                 it.value
         }
         // Of an ignored hop, no trips are left, but the decision works.
-        val inUse = if (entry?.decision == Decision.IGNORE) patterns != null else hop in network.hops
+        val inUse = if (entry?.decision == Decision.IGNORE) groups != null else hop in network.hops
         val heuristicSection =
             if (hop in network.hops) hop in network.heuristicSections else null
         val agrees = entry != null && heuristicSection == (entry.decision == Decision.SECTION)
-        val redundant = agrees && doubts.isEmpty() && hop !in services.paths.movedDoubts
+        val redundant = agrees && doubts.isEmpty() && hop !in networkRoutes.paths.movedDoubts
         val reasons = listOfNotNull(
             WarningKind.MANUAL.takeIf { entry != null },
             WarningKind.MANUAL_UNUSED.takeIf { !inUse },
             WarningKind.MANUAL_REDUNDANT.takeIf { redundant },
         ) + doubts.keys.sorted()
         val (from, to) = if (entry == null) hop.a to hop.b else entry.fromId to entry.toId
-        val times = patterns?.let { routeTimes(hop, it) }
+        val times = groups?.let { routeTimes(hop, it) }
         val doubtful = doubts.values.flatten().distinct().ifEmpty { null }?.let { routeTimes(hop, it) }
         val chains = filling(hop, heuristicSection).map { (stations, chain) ->
             val names = stations.map { name(it) ?: it }
@@ -118,11 +119,11 @@ internal fun sectionRows(
             doubtful?.mainRoute?.let(::routeName),
             chains,
             chains.firstOrNull()?.second?.mainRoute?.let(::routeName),
-            times?.let { finder.otherWay(from, to, it.all.median()) }
-                ?.let { way -> way.stations.map { name(it) ?: it } to way.secs },
+            times?.let { finder.otherPath(from, to, it.all.median()) }
+                ?.let { path -> path.stations.map { name(it) ?: it } to path.secs },
         )
     }
-    return (network.doubts.keys + services.paths.sectionDoubts.keys + manual.keys).map(::row).sortedWith(
+    return (network.doubts.keys + networkRoutes.paths.sectionDoubts.keys + manual.keys).map(::row).sortedWith(
         compareByDescending<SectionRow> { it.times?.all?.tripDays ?: 0L }
             .thenBy { it.from.second }.thenBy { it.to.second }.thenBy { it.from.first }.thenBy { it.to.first },
     )
@@ -139,14 +140,14 @@ internal fun sectionDoubtsCsv(rows: List<SectionRow>): String = buildString {
             "num_routes,trip_days,median_mins,route_id,route,route_first_station,route_last_station," +
             "route_trip_days,route_median_mins,doubtful_trip_days,doubtful_median_mins,doubtful_route," +
             "filling_num_routes,filling_trip_days,filling_median_mins,filling_num_chains,filling_route,filling_chain," +
-            "other_way,other_way_mins",
+            "other_path,other_path_mins",
     )
     for (row in rows) {
         val times = row.times
         val ofMainRoute = times?.of(times.mainRoute)
         val filling = row.filling.takeIf { it.isNotEmpty() }
             ?.let { chains -> RouteTimes().also { sum -> for ((_, chain) in chains) sum.add(chain) } }
-        val heuristic = row.heuristicSection?.let { if (it) Decision.SECTION else Decision.PATH }
+        val heuristic = row.heuristicSection?.let { if (it) Decision.SECTION else Decision.NO_SECTION }
         val fields = listOf(
             row.from.first,
             row.from.second,
@@ -174,8 +175,8 @@ internal fun sectionDoubtsCsv(rows: List<SectionRow>): String = buildString {
             filling?.let { row.filling.size },
             row.mainFillingRoute,
             row.filling.firstOrNull()?.first?.joinToString(" > "),
-            row.otherWay?.first?.joinToString(" > "),
-            row.otherWay?.second?.let(::minutes),
+            row.otherPath?.first?.joinToString(" > "),
+            row.otherPath?.second?.let(::minutes),
         )
         appendLine(fields.joinToString(",") { csvField(it?.toString().orEmpty()) })
     }

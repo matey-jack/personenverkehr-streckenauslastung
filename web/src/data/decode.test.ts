@@ -9,14 +9,14 @@ import {
   KREUZ,
   networkFile,
   OST,
-  servicesFile,
+  routesFile,
   VIA_DORF,
   WEST,
   WESTERN,
 } from '../testing/smallNetwork.ts'
 import { decode } from './decode.ts'
 
-const network = decode(networkFile, servicesFile)
+const network = decode(networkFile, routesFile)
 
 test('counts the sections at each node', () => {
   const counts = network.nodes.map((node) => node.sectionCount)
@@ -55,7 +55,7 @@ test('keeps a missing path and a missing stop as null', () => {
   expect(network.routeSpans[4]).toMatchObject({ path: null, stops: [HUBSTADT, null, KREUZ] })
 })
 
-describe('services on a section', () => {
+describe('routes on a section', () => {
   const section = (line: number, position: number) => network.lines[line].sections[position]
 
   test('has the route spans by their path and the routes by their coverage', () => {
@@ -69,27 +69,27 @@ describe('services on a section', () => {
 
   test('has a route span only once if its path uses the section twice', () => {
     const mainRouteSpans = {
-      ...servicesFile.mainRouteSpans,
+      ...routesFile.mainRouteSpans,
       path: [[EASTERN, 2, 0, EASTERN, 0, 1], null, null, null, null],
     }
-    const { lines } = decode(networkFile, { ...servicesFile, mainRouteSpans })
+    const { lines } = decode(networkFile, { ...routesFile, mainRouteSpans })
     expect(lines[EASTERN].sections.map((s) => s.routeSpans)).toEqual([[0], [0]])
   })
 })
 
 test('leaves out the gaps in the coverage of a line', () => {
-  const coverage = servicesFile.routes.coverage.with(0, [WESTERN, 0, 1, WESTERN, 2, 3])
+  const coverage = routesFile.routes.coverage.with(0, [WESTERN, 0, 1, WESTERN, 2, 3])
   const nodes = networkFile.lines.nodes.with(WESTERN, [GABEL, KREUZ, HUBSTADT, WEST])
   const medianSecs = networkFile.lines.medianSecs.with(WESTERN, [1, 1, 1])
   const tripDays = networkFile.lines.tripDays.with(WESTERN, [1, 1, 1])
   const { lines } = decode(
     { ...networkFile, lines: { nodes, medianSecs, tripDays } },
-    { ...servicesFile, routes: { ...servicesFile.routes, coverage } },
+    { ...routesFile, routes: { ...routesFile.routes, coverage } },
   )
   expect(lines[WESTERN].sections.map((section) => section.routes.includes(0))).toEqual([true, false, true])
 })
 
 test('rejects a node without coordinates', () => {
   const nodes = { ...networkFile.nodes, lat: networkFile.nodes.lat.with(DORF, null) }
-  expect(() => decode({ ...networkFile, nodes }, servicesFile)).toThrow('no coordinates for Dorf')
+  expect(() => decode({ ...networkFile, nodes }, routesFile)).toThrow('no coordinates for Dorf')
 })

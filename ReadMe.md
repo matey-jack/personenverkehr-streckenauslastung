@@ -1,7 +1,8 @@
 # Personenverkehr Streckenauslastung
 
 Estimates the operational timetables of German railway lines from the published timetable, to visualize them and the
-capacity usage of the lines. [spec.md](spec.md) describes the aim and the terms in detail.
+capacity usage of the lines. [Domain.md](Domain.md) defines the terms and describes the process, [spec.md](spec.md)
+describes the aim in detail.
 
 The project has two parts, each in a folder of its own:
 

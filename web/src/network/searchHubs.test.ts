@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { decode } from '../data/decode.ts'
-import { networkFile, servicesFile } from '../testing/smallNetwork.ts'
+import { networkFile, routesFile } from '../testing/smallNetwork.ts'
 import { searchHubs } from './searchHubs.ts'
 
-const small = decode(networkFile, servicesFile)
+const small = decode(networkFile, routesFile)
 const names = ['Frankfurt (Main) Hbf', 'München Hbf', 'Frankfurt (Oder)', 'Fürth (Bay) Hbf']
 const network = {
   ...small,

@@ -11,7 +11,7 @@ import {
   KREUZ,
   networkFile,
   OST,
-  servicesFile,
+  routesFile,
   VIA_DORF,
   WEST,
   WESTERN,
@@ -23,7 +23,7 @@ import { selectNetwork } from './select.ts'
 const RB2_NORTH = 1
 const S3 = 3
 
-const network = decode(networkFile, servicesFile)
+const network = decode(networkFile, routesFile)
 /** The same with Ost and West so close that nothing is cut. */
 const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
 const highlight = (route: number, hub: number, on = network) =>
@@ -32,7 +32,7 @@ const highlight = (route: number, hub: number, on = network) =>
 /** The network with these paths as the only route spans, all of RB2a. */
 const withPaths = (...path: number[][]) =>
   decode(networkFile, {
-    ...servicesFile,
+    ...routesFile,
     mainRouteSpans: {
       route: path.map(() => RB2_NORTH),
       tripDays: path.map(() => 100),

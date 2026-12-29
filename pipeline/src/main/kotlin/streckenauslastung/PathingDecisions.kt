@@ -27,8 +27,8 @@ internal class PathingDecision(
 /** The value of `via_ids` for the line section of the hop itself. */
 internal const val DIRECT = "direct"
 
-/** What separates the names of the stations of a way. */
-internal const val WAY_SEPARATOR = " > "
+/** What separates the names of the stations of a path. */
+internal const val PATH_SEPARATOR = " > "
 
 /** The [decisions] of the manual input file for pathing, and the [errors] in it. */
 internal class PathingDecisions(val decisions: Map<HopOfRoute, PathingDecision>, val errors: List<String>)
@@ -50,7 +50,7 @@ internal fun parsePathingDecisions(text: String, stations: Map<String, StationIn
         val via = if (given == listOf(DIRECT)) emptyList() else given
         if (given.isEmpty()) error("no via_ids")
         if (via.isNotEmpty()) {
-            val names = field("via_names").split(WAY_SEPARATOR.trim()).map { it.trim() }.filter { it.isNotEmpty() }
+            val names = field("via_names").split(PATH_SEPARATOR.trim()).map { it.trim() }.filter { it.isNotEmpty() }
             if (names.size == via.size) {
                 via.zip(names).forEach { (id, name) -> checkName(id, name) }
             } else {
@@ -79,17 +79,17 @@ internal fun parsePathingDecisions(text: String, stations: Map<String, StationIn
     return PathingDecisions(decisions, errors)
 }
 
-/** The manual [decisions] about paths, and the ways that they give in the network of [finder]. */
+/** The manual [decisions] about paths, and the paths that they give in the network of [finder]. */
 internal class PathingChoices(val decisions: Map<HopOfRoute, PathingDecision>, private val finder: PathFinder) {
-    private val ways = HashMap<HopOfRoute, Way?>()
+    private val paths = HashMap<HopOfRoute, NetworkPath?>()
 
-    /** The way that [decision] gives, from [Hop.a] to [Hop.b]; null if there is none in the network. */
-    fun way(decision: PathingDecision): Way? = ways.getOrPut(decision.key) {
+    /** The path that [decision] gives, from [Hop.a] to [Hop.b]; null if there is none in the network. */
+    fun path(decision: PathingDecision): NetworkPath? = paths.getOrPut(decision.key) {
         val (a, b) = decision.key.hop
         when {
             decision.isDirect -> finder.direct(a, b)
-            decision.fromId == a -> finder.wayVia(a, b, decision.viaIds)
-            else -> finder.wayVia(a, b, decision.viaIds.reversed())
+            decision.fromId == a -> finder.pathVia(a, b, decision.viaIds)
+            else -> finder.pathVia(a, b, decision.viaIds.reversed())
         }
     }
 
@@ -99,7 +99,9 @@ internal class PathingChoices(val decisions: Map<HopOfRoute, PathingDecision>, p
 
     /** The decision that holds for [hop] in the trips of [route]: the first of these two that is possible. */
     fun choice(hop: Hop, route: String): PathingDecision? =
-        listOfNotNull(decisions[HopOfRoute(hop, route)], decisions[HopOfRoute(hop, "")]).firstOrNull { way(it) != null }
+        listOfNotNull(decisions[HopOfRoute(hop, route)], decisions[HopOfRoute(hop, "")]).firstOrNull {
+            path(it) != null
+        }
 
     fun without(decision: PathingDecision) = PathingChoices(decisions - decision.key, finder)
 }

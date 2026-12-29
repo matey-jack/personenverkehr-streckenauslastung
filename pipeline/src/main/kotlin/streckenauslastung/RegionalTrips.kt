@@ -22,7 +22,7 @@ internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, v
 
 /**
  * A trip of a regional route as loaded: its [stations], [times], whether its service has a weekly
- * pattern, and the [dates] on which it runs.
+ * group, and the [dates] on which it runs.
  */
 internal class LoadedTrip(
     val routeId: String,
@@ -131,11 +131,11 @@ private fun km(a: StationInfo?, b: StationInfo?): Double {
     return 2 * 6371 * asin(sqrt(haversine(latB - latA) + cosines * haversine(lonB - lonA)))
 }
 
-/** The length of a trip or way along [stations]: the sum of the distances between its stops as the crow flies. */
+/** The length of a trip or path along [stations]: the sum of the distances between its stops as the crow flies. */
 internal fun tripKm(stations: List<String>, infos: Map<String, StationInfo>): Double =
     stations.map { infos[it] }.filter { it?.lat != null && it.lon != null }.zipWithNext(::km).sum()
 
-/** An error message for each stop pattern of [input] whose trips are longer than [maxKm], the longest first. */
+/** An error message for each trip group of [input] whose trips are longer than [maxKm], the longest first. */
 internal fun overlongTrips(input: RegionalInput, maxKm: Int): List<String> =
     input.trips.groupBy { it.routeId to it.stations }
         .map { (key, trips) -> Triple(key, trips.size, tripKm(key.second, input.stations)) }

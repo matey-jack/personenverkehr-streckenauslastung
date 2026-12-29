@@ -19,11 +19,16 @@ particular to its output. What several steps share is in files of its own:
 - `Hubs.kt`: rank and choice of the hub stations, also used for the regional ones.
 - `ReportFormats.kt`: helpers for writing HTML and CSV reports, and for reading CSV files.
 
-The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a way, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `TripPaths.kt` those of whole trips with the doubts about them, `Services.kt` has the routes. `LineSectionDecisions.kt` and `PathingDecisions.kt` read the manual input files, and `LineSectionDoubts.kt` and `PathingDoubts.kt` write the reports that belong to them.
+The `network` step is spread over several files: `SavingLimits.kt` compares the travel time of a hop with that of a
+path, `Network.kt` has the 10-date rule, line sections and lines, `Paths.kt` finds the path of a hop, `TripPaths.kt`
+those of whole trips with the doubts about them, `NetworkRoutes.kt` has the routes on the network.
+`LineSectionDecisions.kt` and `PathingDecisions.kt` read the manual input files, and `LineSectionDoubts.kt` and
+`PathingDoubts.kt` write the reports that belong to them.
 
 Things to watch out for:
 
-- "Regional" means the route types and agencies of the regional network in `RouteTypes.kt`, but every route that is not a long-distance one in `LongDistanceStations.kt`.
+- Whether a route is regional is decided by `RouteType.isRegional` everywhere. The regional network also leaves out the
+  regional routes of the `excludedAgencies`, see `RouteTypes.kt`.
 - The files in `data/` are committed. After changing a rule, run the steps that depend on it again and commit their output with the change.
 
 ## Data exploration

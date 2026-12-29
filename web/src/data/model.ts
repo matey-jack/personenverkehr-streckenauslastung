@@ -1,7 +1,7 @@
 import type { Point } from '../geo/project.ts'
 
 /**
- * The network and the services on it, decoded from the data files. Nodes, lines, routes and route spans refer to each
+ * The network and the routes on it, decoded from the data files. Nodes, lines, routes and route spans refer to each
  * other by their index in the arrays of `RegionalNetwork`, because names are not unique.
  */
 export interface RegionalNetwork {

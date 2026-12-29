@@ -26,8 +26,8 @@ import java.nio.file.Path
 
 /**
  * A station as in [createRailTables]. [longDistanceRoutes] and [regionalRoutes] are the routes with a trip
- * stopping here; every route that is not a long-distance one counts as regional. [longDistanceTripDays] counts
- * the long-distance trips stopping here, each once per day it runs.
+ * stopping here, by [RouteType]; routes that are neither are left out. [longDistanceTripDays] counts the long-distance
+ * trips stopping here, each once per day it runs.
  */
 internal class RailStation(
     val id: String,
@@ -68,7 +68,8 @@ internal fun loadRailStations(railDir: Path): List<RailStation> {
         }
     }
     return calls.groupBy { it.stationId }.map { (id, here) ->
-        val (longDistance, regional) = here.partition { it.route.type.isLongDistance }
+        val longDistance = here.filter { it.route.type.isLongDistance }
+        val regional = here.filter { it.route.type.isRegional }
         val tripDays = longDistance.sumOf { it.tripDays }
         RailStation(id, here.first().stationName, tripDays, longDistance.map { it.route }, regional.map { it.route })
     }

@@ -1,7 +1,7 @@
 # Pipeline spec
 
-How the pipeline derives the data of this project. The aim, the architecture and the terms used here are in
-[../spec.md](../spec.md).
+How the pipeline derives the data of this project. The aim and the architecture are in [../spec.md](../spec.md), the
+terms used here in [../Domain.md](../Domain.md).
 
 # Basic data filtering
 
@@ -30,14 +30,14 @@ reports and the data files of the frontend) agrees on stations, names and days. 
 - **Stops:** several stops of a trip in a row at the same station are one stop, from the first arrival to the last
   departure.
 - **Route names:** a few short names are replaced (`routeNameFixes`). Then the variants of a route get their suffixes (see
-  [../spec.md](../spec.md), "Timetable terms"). These are computed from all rail routes in every step, so that a regional
-  route has the same suffix whether or not the step loads the other routes. The reports of `tripGroups`, `specialRoutes` and
-  `longDistanceStations` show the short names without suffixes.
+  [../spec.md](../spec.md), "Details of routes and route spans"). These are computed from all rail routes in every step,
+  so that a regional route has the same suffix whether or not the step loads the other routes. The reports of
+  `tripGroups`, `specialRoutes` and `longDistanceStations` show the short names without suffixes.
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
-- **Route types:** the long-distance routes known only by their agency (see [../spec.md](../spec.md), "Timetable terms")
-  get a type of their own, "Other Long Distance", but keep their `route_type` code. This and the types and agencies of
-  the regional network are defined in `RouteTypes.kt`.
+- **Route types:** the long-distance routes known only by their agency (see [../spec.md](../spec.md), "Details of routes
+  and route spans") get a type of their own, "Other Long Distance", but keep their `route_type` code. This and the types
+  and agencies of the regional network are defined in `RouteTypes.kt`.
 
 Which main route spans are shown is also decided in one place, for the hub stations page and the frontend alike 
 (`listedSpans` in `Routes.kt`): of those with the same route short name, route type and ends, only the one with the 
@@ -49,18 +49,13 @@ The regional network leaves out some more trips, see "Derivation from regional t
 
 # Heuristics to derive infrastructure data from timetable information
 
-- A **hop** is a trip segment with exactly two stops, usually referred to as A and B.
-- A **hop chain** is a trip segment with more than two stops. It **fills** a hop if it has the same two ends.
-- A **trip group** is the set of all trips of a route that stop at the same stations in the same order.
-
 A single trip doesn't tell whether its hop from A to B is a line section or passes other stations without stopping. We can
-only compare its travel time with that of the trains that do stop in between. This answers two separate questions, in
-two steps:
+only compare its travel time with that of the trains that do stop in between. This answers two separate questions:
 
-1. **Which line sections exist?** A hop becomes a line section if some trips need it, because they can't have run along
-   the stations in between.
-2. **Which path does each trip group take?** Trips take the line section made from their hop if there is one. The travel
-   times only decide about the other hops.
+1. **Network derivation: which line sections exist?** A hop becomes a line section if some trips need it, because they
+   can't have run along the stations in between.
+2. **Trip pathing: which path does each trip group take?** Trips take the line section made from their hop if there is
+   one. The travel times only decide about the other hops.
 
 All the derivations that follow start from the pre-processed data, see "Data pre-processing".
 
@@ -68,12 +63,13 @@ All the derivations that follow start from the pre-processed data, see "Data pre
 
 One of the basic tasks of the data derivation is to determine whether a hop corresponds to a line section or not.
 Sometimes only a train in the very early or late hours stops at all stations and thus testifies to their order, which 
-is why (unlike for the long-distance part) we include trips that have a unique stopping pattern, as long as they run on 
-sufficiently many days. 
+is why (unlike for the long-distance part) we include trips that have a unique sequence of stops, as long as they run on
+ sufficiently many days.
 
 Pragmatic definitions: 
- - Regional routes are route_type 106 and 109, except the S-Bahn Berlin and Hamburg, because those have so many stops 
-   they crowd out the graph. (Also they mostly have their own tracks, thus don't interfere with other rail services.) 
+ - The regional network has all regional routes, which are those of route_type 106 and 109, except the S-Bahn Berlin and
+   Hamburg, because those have so many stops  they crowd out the graph. (Also they mostly have their own tracks, thus
+   don't interfere with other trains.)
  - Some long-distance trains and one museum railway's specials also have a regional route type. They are left out by a
    list of agencies, `agenciesNotRegional` in `RouteTypes.kt`, which includes all `longDistanceAgencies`. As a safeguard for a new timetable, the `network` step fails
    without writing anything if any other regional trip is longer than `MAX_REGIONAL_TRIP_KM`, summing up the distances
@@ -86,51 +82,52 @@ Pragmatic definitions:
    the trips of all routes together, because Delfi publishes many regular trips as lists of a few dates each.
  - The trips themselves stay complete. Only a hop chain that contains a hop left out by this rule is ignored: it would
    replace a hop with line sections that don't exist in the network.
- - The 10-date rule is deliberately weaker than the rule for regular coverage (see [../spec.md](../spec.md), "Timetable
-   terms"): a line that is closed for construction in most weeks of our data still exists. Requiring 5 of the 7 weeks
-   would remove about 180 line sections, most of them real.
+ - The 10-date rule is deliberately weaker than the rule for regular coverage (see [../spec.md](../spec.md), "Details of
+   routes and route spans"): a line that is closed for construction in most weeks of our data still exists. Requiring 5
+   of the 7 weeks would remove about 180 line sections, most of them real.
  - The 10-date rule does not apply to route spans: they are computed from all trips of their route, as everywhere.
  - Trips without an arrival or departure time at some stop are left out, so every hop and hop chain has a travel time.
 
-### Comparing a hop with a way
+### Comparing a hop with a path
 
-Both steps compare a hop with a **way**: a sequence of stations from A to B with at least one station in between. In
-step 1, the ways are the hop chains filling the hop, in step 2 they are ways through the network.
+We compare a hop with sequences of stations from A to B that have at least one station in between. In the network
+derivation, these are the hop chains filling the hop. In the trip pathing, they are paths through the network. The rules
+are the same for both, so in this section, "path" also stands for a hop chain.
 
 - *t* is the median travel time of the hop in one trip group (for the path of a route span: in all trips of its route).
-- *w* is the travel time of the way: in step 1 the median of the hop chain, in step 2 the sum of the medians of its line
-  sections.
+- *p* is the travel time of the path: in the network derivation the median of the hop chain, in the trip pathing the sum
+  of the medians of its line sections.
 - *n* is the number of stations in between.
-- The **saving** is *w − t*: what the hop is faster than the way. It is negative if the hop is slower.
+- The **saving** is *p − t*: what the hop is faster than the path. It is negative if the hop is slower.
 
-A train that runs along the way without stopping should save some time at each station, but not too much. So the saving
+A train that runs along the path without stopping should save some time at each station, but not too much. So the saving
 has limits on both sides, and an ambiguous range between clearly right and clearly wrong:
 
 | Result | Condition | Meaning |
 |---|---|---|
-| **too fast** | saving > `maxSaving` | The train can't have run along this way. |
-| **rather fast** | `clearSaving` < saving ≤ `maxSaving` | Either a fast train on this way, or a shorter way. |
+| **too fast** | saving > `maxSaving` | The train can't have run along this path. |
+| **rather fast** | `clearSaving` < saving ≤ `maxSaving` | Either a fast train on this path, or a shorter path. |
 | **fits** | `minSaving` ≤ saving ≤ `clearSaving` | What we expect of a train that doesn't stop. |
-| **rather slow** | −`maxLoss` ≤ saving < `minSaving` | Either a slow train on this way, or a longer or slower way: it skips stops, but gains little or nothing. |
-| **too slow** | saving < −`maxLoss` | This way doesn't explain the travel time, and neither does a shorter one. |
+| **rather slow** | −`maxLoss` ≤ saving < `minSaving` | Either a slow train on this path, or a longer or slower path: it skips stops, but gains little or nothing. |
+| **too slow** | saving < −`maxLoss` | This path doesn't explain the travel time, and neither does a shorter one. |
 
-The limits depend on the hop and the way:
+The limits depend on the hop and the path:
 
 - `maxSaving` and `clearSaving` are each a share of *t*, plus a time per station in between, plus a fixed time. All values
   of `clearSaving` are smaller.
 - `minSaving` is a time per station in between, minus a fixed time. So it is negative for few stations: the timetable
   has full minutes only, and a single skipped stop often doesn't show.
-- In these three, the part without the fixed time is at most half of *w*, because a train can't save more than that by not
-  stopping. Without this cap, a long detour with many stations would explain any travel time.
-- `maxLoss` is a share of *w* plus a fixed time.
+- In these three, the part without the fixed time is at most half of *p*, because a train can't save more than that by
+  not stopping. Without this cap, a long detour with many stations would explain any travel time.
+- `maxLoss` is a share of *p* plus a fixed time.
 
 The values are the defaults of `SavingLimits` in `SavingLimits.kt`. Those of `clearSaving` and `minSaving` are a first try and
 may be tuned by looking at examples.
 
-The two sides are not symmetric. A train that is too fast proves that there is another way. A train that is too slow
-proves nothing: it may wait somewhere on this way, or take another one.
+The two sides are not symmetric. A train that is too fast proves that there is another path. A train that is too slow
+proves nothing: it may wait somewhere on this path, or take another one.
 
-### Step 1: deriving the line sections
+### Deriving the line sections
 
 Each trip group with the hop gets a verdict, by comparing it with all the hop chains filling the hop:
 
@@ -155,7 +152,7 @@ decide about the hop. The first row that applies is taken:
 - An entry in the manual input file for line sections overrides the decision, and `section` also overrides the 10-date
   rule, see [../feature-ambiguous-line-section.md](../feature-ambiguous-line-section.md).
 - The travel time of a line section is the median over all trips with the hop. It is needed only to add up the travel times
-  of longer ways in step 2. No hop is compared with its own line section, and the verdicts are not kept.
+  of longer paths in the trip pathing. No hop is compared with its own line section, and the verdicts are not kept.
 - "Clear" only means that the travel times give no reason for doubt. If two lines run side by side and are about equally
   fast, the hop fits the hop chain although it has a line of its own. For example, most regional trains between Frankfurt
   Süd and Frankfurt Hbf take 5 to 7 minutes, and the S-Bahn in the tunnel 10 minutes with 5 stops in between. Only a manual
@@ -172,62 +169,62 @@ stations.
 
 TODO(Robert): maybe I should check that algorithm and write my own explanation of it.
 
-This is step 2. The path of a trip group or route span is the paths of its hops in order.
+This is the trip pathing. The path of a trip group or route span is the paths of its hops in order.
 
 An entry in the manual input file for pathing overrides everything that follows, see
 [../feature-manual-pathing.md](../feature-manual-pathing.md).
 
-**A hop that is a line section takes it**, however slow the trip is. A regional train on a longer way would usually stop at one
-of the stations in between, and then it wouldn't have this hop. The reasoning and its limits are in
+**A hop that is a line section takes it**, however slow the trip is. A regional train on a longer path would usually
+stop at one of the stations in between, and then it wouldn't have this hop. The reasoning and its limits are in
 [../feature-manual-pathing.md](../feature-manual-pathing.md), "Why trips take the line section of their hop". The hop is
-reported as ambiguous pathing only for trip groups that also fit another way and are clearly slower than the other trips
-with the hop. For example, RB58 takes 12 to 15 minutes
-between Frankfurt Süd and Frankfurt Hbf, which also fits the way via Offenbach.
+reported as ambiguous pathing only for trip groups that also fit another path and are clearly slower than the other
+trips with the hop. For example, RB58 takes 12 to 15 minutes
+between Frankfurt Süd and Frankfurt Hbf, which also fits the path via Offenbach.
 
-**For any other hop**, the candidates are the few shortest ways through the network, by the sum of the median travel times
-of their line sections. Each is compared with the hop as described above. A candidate is **possible** if the hop is rather
-fast or rather slow for it. Each trip group is decided on its own, so that a fast and a slow route with the same hop can
-take different ways.
+**For any other hop**, the candidates are the few shortest paths through the network, by the sum of the median travel
+times of their line sections. Each is compared with the hop as described above. A candidate is **possible** if the hop
+is rather fast or rather slow for it. Each trip group is decided on its own, so that a fast and a slow route with the
+same hop can take different paths.
 
 The candidates that fit are ranked by how well their estimated time matches *t*, and so are the possible ones. The
-estimate is *w* minus a time for each station passed, but at least half of *w*. (Otherwise, ways of many one-minute
-sections come out as very fast.) The time per station is measured in step 1: the median saving per station in between, over
-the hop chains that a trip group fits. Two candidates match **about equally well** if they differ by no more than
-`AMBIGUITY_SECS` or the fraction of *t* given by `AMBIGUITY_DIVISOR` (in `Paths.kt`). Those that use the same lines count
-as one.
+estimate is *p* minus a time for each station passed, but at least half of *p*. (Otherwise, paths of many one-minute
+sections come out as very fast.) The time per station is measured in the network derivation: the median saving per
+station in between, over the hop chains that a trip group fits. Two candidates match **about equally well** if they
+differ by no more than `AMBIGUITY_SECS` or the fraction of *t* given by `AMBIGUITY_DIVISOR` (in `Paths.kt`). Those that
+use the same lines count as one.
 
 The first row that applies is taken:
 
 | Decision | Condition | Path taken | Reported |
 |---|---|---|---|
-| **ambiguous pathing** | The hop is a line section, but fits at least one other way and is clearly slower than the others. | the line section | yes |
+| **ambiguous pathing** | The hop is a line section, but fits at least one other path and is clearly slower than the others. | the line section | yes |
 | **clear** | The hop is a line section. | the line section | no |
 | **ambiguous pathing** | Several candidates fit about equally well. | the best match | yes |
 | **clear** | At least one candidate fits. | the best match | no |
 | **clear** | Only one candidate is possible. | this one | no |
 | **ambiguous pathing** | Several candidates are possible. | the best match | yes |
-| **inconsistent** | There are candidates, but the hop is too fast or too slow for each. | the shortest way | yes |
+| **inconsistent** | There are candidates, but the hop is too fast or too slow for each. | the shortest path | yes |
 | **inconsistent** | There is no candidate. | none | yes |
 
-The regular coverage of a route (see [../spec.md](../spec.md), "Timetable terms") is found from the paths of its
+The regular coverage of a route (see [../Domain.md](../Domain.md), "Timetable terms") is found from the paths of its
 trip groups and the dates on which their trips run.
 
 ### Warnings
 
-Everything reported by the two steps is listed in [../network-warnings.md](../network-warnings.md), with the likely causes
-and the file it goes to. For each reported hop, the report shows the median travel time and the trip days of everything
-involved.
+Everything reported by the network derivation and the trip pathing is listed in
+[../network-warnings.md](../network-warnings.md), with the likely causes and the file it goes to. For each reported hop,
+the report shows the median travel time and the trip days of everything involved.
 
 ### Output files
 
-The network and the services on it are separate files, because they change for different reasons and the timetable will
-later extend only the services. Their formats are described in the KDoc of `NetworkFile` and `ServicesFile`. They say
+The network and the routes on it are separate files, because they change for different reasons and the timetable will
+later extend only the routes. Their formats are described in the KDoc of `NetworkFile` and `RoutesFile`. They say
 "node" rather than "station", because junctions that are not stations will be added.
 
 ## Derivation of the long-distance network
 
 Most parts of the rail network observe the rule "all direct trains between two stops A and B take the same path, only
-with different stopping patterns". And for many of the remaining cases, the two alternative paths can be disambiguated by
+with different stops". And for many of the remaining cases, the two alternative paths can be disambiguated by
 mentioning an intermediate station on one of the possible alternative paths. (If the trip doesn't stop there, mention
 the station in parentheses or explicitly "non-stop via X".) There are only very few direct high-speed lines with no
 intermediate stop, and we can refer to those by saying "via NBS".
@@ -237,7 +234,7 @@ Filtering of edge cases:
    days in the timetable period. (My suggestion: at least 3 days per number of months in the timetable period that have 
    at least 6 trips each.)  
 
-### Step 1: derive the super-network of long-distance stations only.
+### Derive the abstract network of long-distance stations only
 
 TODO: before implementing this, check if it actually makes sense given the code that we already have and the experience 
 of using it.
@@ -256,12 +253,12 @@ As in the regional network, whether a hop gets a line section and which path a t
 long hops usually need no line section of their own, but have several possible paths. (So we need to save which one is
 taken.)
 
-### Step 2: map the super-network to the regional one
+### Map the abstract network to the regional one
 
-We take line sections from the super-network and map them to lines (or paths of lines) of the regional network.
+We take abstract line sections and map them to lines (or paths of lines) of the regional network.
 
 Again, this is driven by the travel-time heuristic, this time with an added bonus for long-distance trains which have a
-higher top speed in addition to having fewer stops. A line section of the super-network that fits no path of the regional
+higher top speed in addition to having fewer stops. An abstract line section that fits no path through the regional
 network becomes a new line section there.
 
 # Extracting meaningful "typical" routes and trips

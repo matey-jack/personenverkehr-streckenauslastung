@@ -16,9 +16,10 @@ import kotlin.system.exitProcess
 
 /**
  * The trips of the route [routeId] that stop at the same [stations] in the same order (a "trip group" in
- * pipeline/spec.md), with their number on each date and whether one of them has a [weekly] pattern.
+ * Domain.md, like [TripGroup], but with the times of each trip), with their number on each date and whether one of them
+ * has a [weekly] pattern.
  */
-internal class StopPattern(
+internal class TimedTripGroup(
     val routeId: String,
     val stations: List<String>,
     val trips: List<TimedTrip>,
@@ -36,10 +37,10 @@ internal class StopPattern(
     }
 }
 
-/** The stop patterns of all [trips]. */
-internal fun stopPatterns(trips: List<LoadedTrip>): List<StopPattern> =
+/** The trip groups of all [trips]. */
+internal fun timedTripGroups(trips: List<LoadedTrip>): List<TimedTripGroup> =
     trips.groupBy { it.routeId to it.stations }.map { (key, same) ->
-        StopPattern(key.first, key.second, same.map { it.times }, tripsOn(same), same.any { it.weekly })
+        TimedTripGroup(key.first, key.second, same.map { it.times }, tripsOn(same), same.any { it.weekly })
     }
 
 /** The number of [trips] on each date. */
@@ -47,22 +48,22 @@ internal fun tripsOn(trips: List<LoadedTrip>): Map<LocalDate, Int> =
     trips.flatMap { it.dates }.groupingBy { it }.eachCount()
 
 /**
- * Whether the trips of all [patterns] together meet the 10-date rule (see pipeline/spec.md, "Derivation from regional
+ * Whether the trips of all [groups] together meet the 10-date rule (see pipeline/spec.md, "Derivation from regional
  * train data only"): one of them has a weekly pattern, or they run on at least [minDates] dates.
  */
-private fun meetDateRule(patterns: List<StopPattern>, minDates: Int) =
-    patterns.any { it.weekly } || patterns.flatMapTo(HashSet()) { it.tripsOn.keys }.size >= minDates
+private fun meetDateRule(groups: List<TimedTripGroup>, minDates: Int) =
+    groups.any { it.weekly } || groups.flatMapTo(HashSet()) { it.tripsOn.keys }.size >= minDates
 
-/** For each hop, the stop patterns that have it. */
-internal fun patternsByHop(patterns: List<StopPattern>): Map<Hop, List<StopPattern>> {
-    val byHop = LinkedHashMap<Hop, MutableList<StopPattern>>()
-    for (pattern in patterns) for (hop in pattern.hopTimes.keys) byHop.getOrPut(hop) { ArrayList() } += pattern
+/** For each hop, the trip groups that have it. */
+internal fun groupsByHop(groups: List<TimedTripGroup>): Map<Hop, List<TimedTripGroup>> {
+    val byHop = LinkedHashMap<Hop, MutableList<TimedTripGroup>>()
+    for (group in groups) for (hop in group.hopTimes.keys) byHop.getOrPut(hop) { ArrayList() } += group
     return byHop
 }
 
-/** The hops of [patterns] that the 10-date rule leaves out. */
-internal fun hopsLeftOut(patterns: List<StopPattern>, minDates: Int): Set<Hop> =
-    patternsByHop(patterns).filterValues { !meetDateRule(it, minDates) }.keys
+/** The hops of [groups] that the 10-date rule leaves out. */
+internal fun hopsLeftOut(groups: List<TimedTripGroup>, minDates: Int): Set<Hop> =
+    groupsByHop(groups).filterValues { !meetDateRule(it, minDates) }.keys
 
 /** The two stations of a hop or line section, without a direction: [a] is the one with the smaller ID. */
 internal data class Hop(val a: String, val b: String)
@@ -128,9 +129,9 @@ internal class RouteTimes {
     fun of(routeId: String) = byRoute.getValue(routeId)
 }
 
-/** The travel times of [hop] in all [patterns]. */
-internal fun routeTimes(hop: Hop, patterns: Iterable<StopPattern>) = RouteTimes().also { times ->
-    for (pattern in patterns) times.add(pattern.routeId, pattern.hopTimes.getValue(hop))
+/** The travel times of [hop] in all [groups]. */
+internal fun routeTimes(hop: Hop, groups: Iterable<TimedTripGroup>) = RouteTimes().also { times ->
+    for (group in groups) times.add(group.routeId, group.hopTimes.getValue(hop))
 }
 
 /** A sequence of [stations] that some warning is about, with the travel times of each of its [parts]. */
@@ -150,46 +151,46 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
     SLOW_HOP("slow-hop", Topic.LINE_SECTION, "a hop is much slower than hop chains with stops in between"),
     RATHER_FAST("rather-fast", Topic.LINE_SECTION, "a hop is rather fast for a train on the existing line"),
     RATHER_SLOW("rather-slow", Topic.LINE_SECTION, "a hop is rather slow for a train that skips stops"),
-    UNCONNECTABLE("unconnectable", Topic.LINE_SECTION, "no way through the network connects the two ends of a hop"),
-    NO_FAST_WAY(
-        "no-fast-way",
+    UNCONNECTABLE("unconnectable", Topic.LINE_SECTION, "no path through the network connects the two ends of a hop"),
+    NO_FAST_PATH(
+        "no-fast-path",
         Topic.LINE_SECTION,
-        "a hop is too fast for all ways through the network; the shortest is taken",
+        "a hop is too fast for all paths through the network; the shortest is taken",
         move = true,
     ),
-    NO_MATCHING_WAY(
-        "no-matching-way",
+    NO_MATCHING_PATH(
+        "no-matching-path",
         Topic.LINE_SECTION,
-        "a hop is too fast for some ways through the network and too slow for all others; the shortest is taken",
+        "a hop is too fast for some paths through the network and too slow for all others; the shortest is taken",
         move = true,
     ),
     FORCED_REVERSAL(
         "forced-reversal",
         Topic.LINE_SECTION,
-        "a path uses a line section twice, and no other way avoids it",
+        "the path of a trip uses a line section twice, and no other path of a hop avoids it",
         move = true,
     ),
-    DETOUR("detour", Topic.LINE_SECTION, "the way taken is much longer than the crow flies", move = true),
+    DETOUR("detour", Topic.LINE_SECTION, "the path taken is much longer than the crow flies", move = true),
     UNPROVEN_SECTION(
         "unproven-section",
         Topic.LINE_SECTION,
-        "no hop chain fills a line section, and no trip is at least rather fast for all other ways",
+        "no hop chain fills a line section, and no trip is at least rather fast for all other paths",
     ),
     UNUSED_SECTION(
         "unused-section",
         Topic.LINE_SECTION,
-        "no trip takes a line section, because manual decisions send all of them another way",
+        "no trip takes a line section, because manual decisions send all of them along another path",
     ),
-    MANUAL_IMPOSSIBLE("manual-impossible", Topic.PATHING, "there is no way as given by a manual decision"),
-    MANUAL_TOO_FAST("manual-too-fast", Topic.PATHING, "some trips are too fast for the way of a manual decision"),
-    AMBIGUOUS_PATHING("ambiguous-pathing", Topic.PATHING, "several ways can be the path of a hop"),
-    NO_SLOW_WAY("no-slow-way", Topic.PATHING, "a hop is too slow for all ways; the shortest is taken"),
+    MANUAL_IMPOSSIBLE("manual-impossible", Topic.PATHING, "there is no path as given by a manual decision"),
+    MANUAL_TOO_FAST("manual-too-fast", Topic.PATHING, "some trips are too fast for the path of a manual decision"),
+    AMBIGUOUS_PATHING("ambiguous-pathing", Topic.PATHING, "several paths are possible for a hop"),
+    NO_SLOW_PATH("no-slow-path", Topic.PATHING, "a hop is too slow for all paths; the shortest is taken"),
     AVOIDABLE_REVERSAL(
         "avoidable-reversal",
         Topic.PATHING,
-        "a path uses a line section twice, but another way avoids it",
+        "the path of a trip uses a line section twice, but another path of a hop avoids it",
     ),
-    MIXED_WAYS("mixed-ways", Topic.PATHING, "trips of the same route take different ways over the same hop"),
+    MIXED_PATHS("mixed-paths", Topic.PATHING, "trips of the same route take different paths over the same hop"),
     PARALLEL_LINES("parallel-lines", Topic.ODDITY, "several lines, none a single section, connect two stations"),
     LOOP("loop", Topic.ODDITY, "a line starts and ends at the same junction"),
     RING("ring", Topic.ODDITY, "a line forms a ring without any junction"),
@@ -201,16 +202,18 @@ internal enum class WarningKind(val label: String, val topic: Topic, val text: S
     ISOLATED_PART("isolated-part", Topic.ODDITY, "a part of the network is not connected to the rest"),
 }
 
-/** Doubts about the hops, or the hops of single routes, given by [keys]: the stop patterns concerned by kind of warning. */
+/**
+ * Doubts about the hops, or the hops of single routes, given by [keys]: the trip groups concerned by kind of warning.
+ */
 internal class Doubts<K> {
-    private val byKey = LinkedHashMap<K, EnumMap<WarningKind, MutableSet<StopPattern>>>()
+    private val byKey = LinkedHashMap<K, EnumMap<WarningKind, MutableSet<TimedTripGroup>>>()
     val keys: Set<K> get() = byKey.keys
 
-    fun add(key: K, kind: WarningKind, patterns: Iterable<StopPattern>) {
-        byKey.getOrPut(key) { EnumMap(WarningKind::class.java) }.getOrPut(kind) { LinkedHashSet() } += patterns
+    fun add(key: K, kind: WarningKind, groups: Iterable<TimedTripGroup>) {
+        byKey.getOrPut(key) { EnumMap(WarningKind::class.java) }.getOrPut(kind) { LinkedHashSet() } += groups
     }
 
-    operator fun get(key: K): Map<WarningKind, Set<StopPattern>> = byKey[key].orEmpty()
+    operator fun get(key: K): Map<WarningKind, Set<TimedTripGroup>> = byKey[key].orEmpty()
 }
 
 /** A warning of the kind [kind] about the [stations] (the ends of the hop or lines), with what is [involved]. */
@@ -226,13 +229,14 @@ internal class NetLine(val stations: List<String>, val sections: List<TravelTime
 
 /**
  * The derived network: all [hops] and its line [sections] with their travel times, the hops [leftOut] by the
- * 10-date rule (unless decided to be line sections), its lines, the warnings about them and the [doubts] of step 1.
+ * 10-date rule (unless decided to be line sections), its lines, the warnings about them and the [doubts] from its
+ * derivation.
  *
  * [decisions] are the manual ones. [heuristicSections] are the hops that would be line sections without the decision
  * about them, but with all others, and [unfilled] are those of them that no hop chain fills. [chains] finds the hop
  * chains. [passSavingSecs] is the time a train saves for each station it
- * passes without stopping: the median of (hop chain − hop) / stations in between over the hop chains that a stop
- * pattern fits, counted in the trip days of the stop pattern.
+ * passes without stopping: the median of (hop chain − hop) / stations in between over the hop chains that a trip
+ * group fits, counted in the trip days of the trip group.
  */
 internal class Network(
     val hops: Map<Hop, TravelTimes>,
@@ -252,11 +256,14 @@ internal class Network(
     }
 }
 
-/** What the travel time of the trips of a stop pattern over a hop says about it (see pipeline/spec.md, "Step 1"). */
+/**
+ * What the travel time of the trips of a trip group over a hop says about it (see pipeline/spec.md, "Deriving the line
+ * sections").
+ */
 private enum class Verdict { DIRECT_LINE, INCONSISTENT, AMBIGUOUS, EXISTING_LINE }
 
-/** A stop pattern with a hop: the [times] of the hop, and how they compare with each hop chain filling the hop. */
-private class JudgedPattern(val pattern: StopPattern, val times: TravelTimes, val fits: Map<List<String>, Fit>) {
+/** A trip group with a hop: the [times] of the hop, and how they compare with each hop chain filling the hop. */
+private class JudgedGroup(val group: TimedTripGroup, val times: TravelTimes, val fits: Map<List<String>, Fit>) {
     val verdict = when {
         fits.values.all { it == Fit.TOO_FAST } -> Verdict.DIRECT_LINE
         Fit.FITS in fits.values -> Verdict.EXISTING_LINE
@@ -266,39 +273,39 @@ private class JudgedPattern(val pattern: StopPattern, val times: TravelTimes, va
 }
 
 /**
- * The stop patterns of [judged] by verdict, only with the verdicts that count: those whose trips together meet the
+ * The trip groups of [judged] by verdict, only with the verdicts that count: those whose trips together meet the
  * 10-date rule, or if there are none, the verdict with the most trip days.
  */
-private fun countingVerdicts(judged: List<JudgedPattern>, minDates: Int): Map<Verdict, List<JudgedPattern>> {
+private fun countingVerdicts(judged: List<JudgedGroup>, minDates: Int): Map<Verdict, List<JudgedGroup>> {
     val byVerdict = judged.groupBy { it.verdict }.toSortedMap()
-    return byVerdict.filterValues { same -> meetDateRule(same.map { it.pattern }, minDates) }.ifEmpty {
+    return byVerdict.filterValues { same -> meetDateRule(same.map { it.group }, minDates) }.ifEmpty {
         val (verdict, same) = byVerdict.maxBy { (_, same) -> same.sumOf { it.times.tripDays } }
         mapOf(verdict to same)
     }
 }
 
 /**
- * Derives the line sections and lines from the stop [patterns] (see pipeline/spec.md, "Step 1: deriving the line
+ * Derives the line sections and lines from the trip [groups] (see pipeline/spec.md, "Deriving the line
  * sections"). The hops that the 10-date rule with [minDates] leaves out become no line sections, and the hop chains
  * containing one of them are ignored. [name] gives the name of a station, which orders lines and stations.
  *
- * The [decisions] override this for their hops. The trips left out by [Decision.IGNORE] must not be in [patterns].
+ * The [decisions] override this for their hops. The trips left out by [Decision.IGNORE] must not be in [groups].
  */
 internal fun deriveNetwork(
-    patterns: List<StopPattern>,
+    groups: List<TimedTripGroup>,
     minDates: Int,
     name: (String) -> String,
     limits: SavingLimits,
     decisions: Map<Hop, Decision> = emptyMap(),
 ): Network {
     val hops = LinkedHashMap<Hop, TravelTimes>()
-    for (pattern in patterns) {
-        for ((hop, times) in pattern.hopTimes) hops.getOrPut(hop) { TravelTimes() }.add(times)
+    for (group in groups) {
+        for ((hop, times) in group.hopTimes) hops.getOrPut(hop) { TravelTimes() }.add(times)
     }
-    val leftOutByRule = hopsLeftOut(patterns, minDates)
+    val leftOutByRule = hopsLeftOut(groups, minDates)
     val leftOut = leftOutByRule.filterTo(HashSet()) { decisions[it] != Decision.SECTION }
-    val hopChains = HopChains(patterns, leftOut)
-    val withHop = patternsByHop(patterns)
+    val hopChains = HopChains(groups, leftOut)
+    val withHop = groupsByHop(groups)
     val doubts = Doubts<Hop>()
     val heuristicSections = HashSet<Hop>()
     val unfilled = HashSet<Hop>()
@@ -308,19 +315,18 @@ internal fun deriveNetwork(
         if (decisions[hop] == Decision.SECTION) sections[hop] = hopTimes
         if (hop in leftOutByRule) continue
         val chainSecs = hopChains.filling(hop).mapValues { it.value.all.median() }
-        val judged = withHop.getValue(hop).map { pattern ->
-            val times = pattern.hopTimes.getValue(hop)
+        val judged = withHop.getValue(hop).map { group ->
+            val times = group.hopTimes.getValue(hop)
             val secs = times.median()
             val fits = chainSecs.mapValues { (stations, chain) -> limits.compare(secs, chain, stations.size - 2) }
             for ((stations, fit) in fits) {
                 if (fit != Fit.FITS) continue
                 savings.add((chainSecs.getValue(stations) - secs) / (stations.size - 2), times.tripDays)
             }
-            JudgedPattern(pattern, times, fits)
+            JudgedGroup(group, times, fits)
         }
 
-        fun doubt(kind: WarningKind, concerned: List<JudgedPattern>) =
-            doubts.add(hop, kind, concerned.map { it.pattern })
+        fun doubt(kind: WarningKind, concerned: List<JudgedGroup>) = doubts.add(hop, kind, concerned.map { it.group })
         val verdicts = countingVerdicts(judged, minDates)
         if (Verdict.DIRECT_LINE in verdicts) {
             heuristicSections += hop
@@ -357,11 +363,11 @@ internal fun deriveNetwork(
     )
 }
 
-/** Finds the hop chains of [patterns], without those containing a hop that is [leftOut] by the 10-date rule. */
-internal class HopChains(patterns: List<StopPattern>, private val leftOut: Set<Hop>) {
-    private val at = HashMap<String, MutableList<Pair<StopPattern, Int>>>().also { at ->
-        for (pattern in patterns) {
-            pattern.stations.forEachIndexed { i, station -> at.getOrPut(station) { ArrayList() } += pattern to i }
+/** Finds the hop chains of [groups], without those containing a hop that is [leftOut] by the 10-date rule. */
+internal class HopChains(groups: List<TimedTripGroup>, private val leftOut: Set<Hop>) {
+    private val at = HashMap<String, MutableList<Pair<TimedTripGroup, Int>>>().also { at ->
+        for (group in groups) {
+            group.stations.forEachIndexed { i, station -> at.getOrPut(station) { ArrayList() } += group to i }
         }
     }
 
@@ -371,8 +377,8 @@ internal class HopChains(patterns: List<StopPattern>, private val leftOut: Set<H
      */
     fun filling(hop: Hop): Map<List<String>, RouteTimes> {
         val chains = LinkedHashMap<List<String>, RouteTimes>()
-        for ((pattern, i) in at[hop.a].orEmpty()) {
-            val stations = pattern.stations
+        for ((group, i) in at[hop.a].orEmpty()) {
+            val stations = group.stations
             for (step in listOf(1, -1)) {
                 var k = i + step
                 while (k in stations.indices && stations[k] != hop.a && stations[k] != hop.b) k += step
@@ -380,8 +386,8 @@ internal class HopChains(patterns: List<StopPattern>, private val leftOut: Set<H
                 val chain = if (step > 0) stations.subList(i, k + 1) else stations.subList(k, i + 1).reversed()
                 if (chain.toSet().size < chain.size) continue
                 val times = TravelTimes()
-                for (trip in pattern.trips) times.add(trip.secs(i, k), trip.days)
-                chains.getOrPut(chain) { RouteTimes() }.add(pattern.routeId, times)
+                for (trip in group.trips) times.add(trip.secs(i, k), trip.days)
+                chains.getOrPut(chain) { RouteTimes() }.add(group.routeId, times)
             }
         }
         return chains.filterKeys { stations -> hops(stations).none { it in leftOut } }
@@ -597,10 +603,10 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
 
 /**
  * Derives the regional network from the rail data in [railDir] and writes it to [outFile] (see
- * [NetworkFile]), the routes on it to [servicesFile] (see [ServicesFile]) and the warnings about both to three files in
+ * [NetworkFile]), the routes on it to [routesFile] (see [RoutesFile]) and the warnings about both to three files in
  * [reportsDir]: [SECTION_DOUBTS_FILE] (see [sectionDoubtsCsv]), [PATHING_DOUBTS_FILE] (see [pathingDoubtsCsv]) and
  * [ODDITIES_FILE] (see [warningsCsv]). [sectionsFile] and [pathingFile] are the manual input files for line sections and
- * for pathing, which don't have to exist. [pathCandidates] is the number of ways searched per hop.
+ * for pathing, which don't have to exist. [pathCandidates] is the number of paths searched per hop.
  *
  * If there are trips longer than [maxTripKm] or mistakes in the input files, it prints them as errors and returns false
  * without writing anything.
@@ -608,7 +614,7 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
 fun network(
     railDir: Path,
     outFile: Path,
-    servicesFile: Path,
+    routesFile: Path,
     reportsDir: Path,
     sectionsFile: Path? = null,
     pathingFile: Path? = null,
@@ -631,15 +637,15 @@ fun network(
         System.err.println("Nothing written.")
         return false
     }
-    for (f in listOf(outFile, servicesFile)) f.toAbsolutePath().parent?.let { Files.createDirectories(it) }
+    for (f in listOf(outFile, routesFile)) f.toAbsolutePath().parent?.let { Files.createDirectories(it) }
     Files.createDirectories(reportsDir)
     val decisions = manual.decisions.mapValues { it.value.decision }
-    val allPatterns = stopPatterns(input.trips)
+    val allGroups = timedTripGroups(input.trips)
     val used = withoutIgnored(input, decisions)
-    val patterns = stopPatterns(used.trips)
+    val groups = timedTripGroups(used.trips)
 
     fun name(id: String) = input.stations[id]?.name ?: id
-    val network = deriveNetwork(patterns, minDates, ::name, limits, decisions)
+    val network = deriveNetwork(groups, minDates, ::name, limits, decisions)
     val finder = PathFinder(network, limits, pathCandidates)
     val source = NetworkSource(
         gtfsMetadata(railDir),
@@ -648,16 +654,16 @@ fun network(
         minDates,
         limits,
     )
-    val services = deriveServices(used, patterns, network, finder, manualPathing.decisions)
-    val sectionRows = sectionRows(input, allPatterns, manual.decisions, network, services, finder, limits)
-    val warnings = (network.warnings + services.warnings)
+    val networkRoutes = deriveRoutes(used, groups, network, finder, manualPathing.decisions)
+    val sectionRows = sectionRows(input, allGroups, manual.decisions, network, networkRoutes, finder, limits)
+    val warnings = (network.warnings + networkRoutes.warnings)
         .sortedWith(compareBy<NetworkWarning> { it.kind }.thenBy(stationOrder(::name)) { it.stations })
-    val pathingRows = pathingRows(used, patterns, services.paths, finder)
+    val pathingRows = pathingRows(used, groups, networkRoutes.paths, finder)
     val json = Json { encodeDefaults = true }
     Files.writeString(outFile, json.encodeToString(networkFile(network, input.stations, source)) + "\n")
-    val servicesSource = ServicesSource(pathCandidates, network.passSavingSecs)
+    val routesSource = RoutesSource(pathCandidates, network.passSavingSecs)
     val ids = nodeIds(network, input.stations)
-    Files.writeString(servicesFile, Json.encodeToString(servicesFile(services, ids, servicesSource)) + "\n")
+    Files.writeString(routesFile, Json.encodeToString(routesFile(networkRoutes, ids, routesSource)) + "\n")
     Files.writeString(reportsDir.resolve(SECTION_DOUBTS_FILE), sectionDoubtsCsv(sectionRows))
     Files.writeString(reportsDir.resolve(PATHING_DOUBTS_FILE), pathingDoubtsCsv(pathingRows, ::name))
     Files.writeString(reportsDir.resolve(ODDITIES_FILE), warningsCsv(warnings, ::name))
@@ -666,8 +672,8 @@ fun network(
     println("%,d regional trips left out for missing times".format(input.untimed))
     println("%,d regional trips left out by manual decisions".format(input.trips.size - used.trips.size))
     println(
-        "%,d regional trips in %,d stop patterns of %,d routes; the 10-date rule leaves out %,d of %,d hops"
-            .format(used.trips.size, patterns.size, routes.size, network.leftOut.size, network.hops.size),
+        "%,d regional trips in %,d trip groups of %,d routes; the 10-date rule leaves out %,d of %,d hops"
+            .format(used.trips.size, groups.size, routes.size, network.leftOut.size, network.hops.size),
     )
     val degrees = network.degree.values
     println(
@@ -681,21 +687,21 @@ fun network(
     )
     println("%,d lines -> %s".format(network.lines.size, outFile))
     println("%d s saved per station passed without stopping".format(network.passSavingSecs))
-    println("hops of stop patterns and main route spans by how their path was found:")
+    println("hops of trip groups and main route spans by how their path was found:")
     for (outcome in PathOutcome.entries) {
-        println("  %,6d %s".format(services.outcomes[outcome] ?: 0, outcome.text))
+        println("  %,6d %s".format(networkRoutes.outcomes[outcome] ?: 0, outcome.text))
     }
     val nodes = ids.toSet()
     val summary = "%,d routes, %,d main route spans (%,d without a path), " +
         "%,d regional hub stations (%,d of them no node)"
     println(
         "$summary -> %s".format(
-            services.routes.size,
-            services.spans.size,
-            services.spans.count { it.path == null },
-            services.hubs.size,
-            services.hubs.count { it.stationId !in nodes },
-            servicesFile,
+            networkRoutes.routes.size,
+            networkRoutes.spans.size,
+            networkRoutes.spans.count { it.path == null },
+            networkRoutes.hubs.size,
+            networkRoutes.hubs.count { it.stationId !in nodes },
+            routesFile,
         ),
     )
 
@@ -708,7 +714,7 @@ fun network(
     printKinds(sectionRows.flatMap { it.reasons })
     val cases = pathingRows.distinctBy { it.case }
     println(
-        "%,d pairs of hop and route, %,d ways -> %s"
+        "%,d pairs of hop and route, %,d paths -> %s"
             .format(cases.size, pathingRows.size, reportsDir.resolve(PATHING_DOUBTS_FILE)),
     )
     printKinds(cases.flatMap { it.case.reasons })
@@ -719,7 +725,7 @@ fun network(
 
 fun main(args: Array<String>) {
     require(args.size == 9) {
-        "usage: Network <rail-parquet-dir> <out-json> <services-json> <reports-dir> <line-section-decisions-csv> " +
+        "usage: Network <rail-parquet-dir> <out-json> <routes-json> <reports-dir> <line-section-decisions-csv> " +
             "<pathing-decisions-csv> <limits> <min-dates> <path-candidates>"
     }
     val written = network(

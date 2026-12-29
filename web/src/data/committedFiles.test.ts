@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import networkText from '../../../pipeline/data/network/network.json?raw'
-import servicesText from '../../../pipeline/data/network/services.json?raw'
+import routesText from '../../../pipeline/data/network/routes.json?raw'
 import { decode } from './decode.ts'
-import { checkNetworkFile, checkServicesFile } from './files.ts'
+import { checkNetworkFile, checkRoutesFile } from './files.ts'
 import type { Run } from './model.ts'
 
 // Checks on the committed data files, to notice when the pipeline changes the format without the frontend. They must
@@ -10,7 +10,7 @@ import type { Run } from './model.ts'
 
 const { nodes, lines, routes, routeSpans, hubs } = decode(
   checkNetworkFile(JSON.parse(networkText)),
-  checkServicesFile(JSON.parse(servicesText)),
+  checkRoutesFile(JSON.parse(routesText)),
 )
 
 const startOf = (run: Run) => lines[run.line].nodes[run.from]

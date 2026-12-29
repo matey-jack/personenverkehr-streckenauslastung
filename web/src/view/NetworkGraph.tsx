@@ -4,7 +4,7 @@ import type { RegionalNetwork } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import type { Highlight } from '../network/highlight.ts'
-import { type Lane, layOutLanes, layOutSegments, type Piece } from '../network/layout.ts'
+import { type Lane, layOutLanes, layOutPieces, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import { addHub, selectedHubs, zoom } from '../state.ts'
 import { type Hovered, showTooltip, Tooltip } from './Tooltip.tsx'
@@ -19,14 +19,14 @@ const LANE_DISTANCE = 4
 /** Of the buttons. */
 const ZOOM_FACTOR = 1.5
 
-const RADIUS: Record<StationKind, number> = { hub: 7, junction: 4, terminal: 4, stop: 2 }
+const RADIUS: Record<StationKind, number> = { hub: 7, junction: 4, terminal: 4, 'stopping-station': 2 }
 /**
  * Of the invisible circles around junctions and terminals, which are hard to hit between the wide targets of the lines.
- * The stops have none: they are so close to each other that they would hide the targets of the lines.
+ * The stopping stations have none: they are so close to each other that they would hide the targets of the lines.
  */
 const TARGET_RADIUS = 9
 /** The later ones are drawn over the earlier ones. */
-const DRAWING_ORDER: StationKind[] = ['stop', 'terminal', 'junction', 'hub']
+const DRAWING_ORDER: StationKind[] = ['stopping-station', 'terminal', 'junction', 'hub']
 
 interface GraphProps {
   network: RegionalNetwork
@@ -71,7 +71,7 @@ interface DrawingProps extends GraphProps {
 
 function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const { nodes } = network
-  // Not only the nodes and path ends: on a curved line, the stops between them can be far outside of their area.
+  // Not only the nodes and path ends: on a curved line, the stopping stations between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
   const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), points, size)
   const stations = shown.stations
@@ -85,8 +85,8 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
   const lines = useMemo(
     () => (
       <>
-        <Pieces pieces={layOutSegments(network, shown.ranges)} hovered={hovered} />
-        {highlight && <Coverage pieces={layOutSegments(network, highlight.coverage)} />}
+        <Pieces pieces={layOutPieces(network, shown.ranges)} hovered={hovered} />
+        {highlight && <Coverage pieces={layOutPieces(network, highlight.coverage)} />}
       </>
     ),
     [network, shown, highlight, hovered],

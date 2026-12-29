@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { decode } from '../data/decode.ts'
-import { networkFile, servicesFile } from '../testing/smallNetwork.ts'
+import { networkFile, routesFile } from '../testing/smallNetwork.ts'
 import { listRoutes } from './routeList.ts'
 
-const network = decode(networkFile, servicesFile)
+const network = decode(networkFile, routesFile)
 
 /** The network with other names for its routes. */
 const named = (names: string[]) => ({

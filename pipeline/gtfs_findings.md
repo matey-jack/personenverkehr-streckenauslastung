@@ -50,7 +50,8 @@ But the long-distance routes mostly don't. Only some have ICE, IC, or EN or a di
 
 ## Long-distance routes barely have a typical trip
 
-Routes of type 101 and 102 have up to about 200 different station patterns each, and the most frequent one often covers only 5 to 15% of the trip days. A primary route span says much less about such a route than about a regional one.
+Routes of type 101 and 102 have up to about 200 trip groups each, and the most frequent one often covers only 5 to 15%
+of the trip days. A primary route span says much less about such a route than about a regional one.
 
 ## Route type 100 contains bus-like routes
 
@@ -66,7 +67,7 @@ rail services, 3,505 have no weekly pattern at all and run only on the dates add
 one-offs and construction timetables, but also regular trips that Delfi publishes as a list of dates.
 
 So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
-"trip day" under "Timetable terms" in [../spec.md](../spec.md)).
+"trip day" under "Timetable terms" in [../Domain.md](../Domain.md)).
 
 ## Diversions that became line sections
 
@@ -81,7 +82,9 @@ because of construction, over tracks that exist, so they stay in the network:
 
 ## Trips along a line
 
-- Trips that take another way between two stations of a line are common around junctions: between Pirschheide and Charlottenhof on the RB33 line, some trips run via Werder (Havel) and Potsdam Golm.
-- Trains stand before a terminus: RB33 takes much longer over its last hop into Potsdam Hbf than the trains passing through.
+- Trips that take another path between two stations of a line are common around junctions: between Pirschheide and
+  Charlottenhof on the RB33 line, some trips run via Werder (Havel) and Potsdam Golm.
+- Trains stand before their last station: RB33 takes much longer over its last hop into Potsdam Hbf than the trains
+  passing through.
 - The S-Bahn of Berlin has 18 more stations between Königs Wusterhausen and Jungfernheide than the RE2 line, among them those of the Ringbahn.
 - A station where no main route span stops is often served only at the edge of the day: the only train stopping at every station of the RE2 line leaves Cottbus at 03:42.

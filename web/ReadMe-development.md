@@ -36,11 +36,11 @@ described only in the KDoc of the classes that write them; the TypeScript types 
 | File | Format | What it has |
 |---|---|---|
 | [network.json](../pipeline/data/network/network.json) | KDoc of `NetworkFile` in [Network.kt](../pipeline/src/main/kotlin/streckenauslastung/Network.kt) | nodes with coordinates, lines with the travel times of their sections |
-| [services.json](../pipeline/data/network/services.json) | KDoc of `ServicesFile` in [Services.kt](../pipeline/src/main/kotlin/streckenauslastung/Services.kt) | routes with their regular coverage, main route spans with their paths, regional hub stations |
+| [routes.json](../pipeline/data/network/routes.json) | KDoc of `RoutesFile` in [NetworkRoutes.kt](../pipeline/src/main/kotlin/streckenauslastung/NetworkRoutes.kt) | routes with their regular coverage, main route spans with their paths, regional hub stations |
 
 Where the content comes from:
 
-- Terms (line, junction, main route span, regular coverage, …): [../spec.md](../spec.md), "Data Model and Term Definitions".
+- Terms (line, junction, main route span, regular coverage, …): [../Domain.md](../Domain.md).
 - Line sections, the 10-date rule and paths: [../pipeline/spec.md](../pipeline/spec.md), "Derivation from
   regional train data only" and "Finding the path of a trip".
 - Hub stations, their rank, and when a main route span is "connected" to a station:
@@ -62,7 +62,8 @@ To write the files again, run `./gradlew network` in `pipeline/`.
 - A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
   [../pipeline/spec.md](../pipeline/spec.md), "Data pre-processing"). It is never listed, only its regular coverage counts.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
-- A path can use the same section twice (see "reversal" in the warnings).
+- A path can use the same section twice (see the reversals and `repeated-section` in
+  [network-warnings.md](../network-warnings.md)).
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
@@ -77,7 +78,7 @@ Measured on the files of 2026-12-28, to judge what needs optimizing:
 
 | | |
 |---|---|
-| Size of `network.json` / `services.json` | 481 / 234 kB, gzipped 151 / 59 kB |
+| Size of `network.json` / `routes.json` | 481 / 234 kB, gzipped 151 / 59 kB |
 | Nodes | 6458: 751 junctions, 279 terminals, 5428 stopping stations; all have coordinates |
 | Lines / line sections | 1413 / 6841 |
 | Routes / main route spans | 886 / 1313; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither; 18 routes have no main route span |

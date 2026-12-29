@@ -60,8 +60,9 @@ internal class RouteInfo(val shortName: String, val type: RouteType, val agency:
 internal class RouteStops(val id: String, val shortName: String, val tripDays: Long, val stationIds: Set<String>)
 
 /**
- * The suffix of each route that has variants, by route ID (see spec.md, "Timetable terms"): routes with the same short
- * name are variants if they share a station, directly or through other variants. A route without a short name gets none.
+ * The suffix of each route that has variants, by route ID (see spec.md, "Details of routes and route spans"): routes
+ * with the same short name are variants if they share a station, directly or through other variants. A route without a
+ * short name gets none.
  */
 internal fun routeSuffixes(routes: List<RouteStops>): Map<String, String> {
     val suffixes = HashMap<String, String>()

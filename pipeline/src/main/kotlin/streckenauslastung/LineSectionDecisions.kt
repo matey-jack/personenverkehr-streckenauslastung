@@ -10,7 +10,7 @@ internal enum class Decision(val label: String) {
     SECTION("section"),
 
     /** The hop is no line section; its trips run along those of other hops. */
-    PATH("path"),
+    NO_SECTION("no-section"),
 
     /** The trips with the hop are left out. */
     IGNORE("ignore"),
@@ -59,7 +59,7 @@ internal fun parseLineSectionDecisions(text: String, stations: Map<String, Stati
             field("from_name"),
             toId,
             field("to_name"),
-            decision ?: Decision.PATH,
+            decision ?: Decision.NO_SECTION,
             field("comment"),
         )
         if (decisions.putIfAbsent(entry.hop, entry) != null) error("second row for the hop $fromId – $toId")

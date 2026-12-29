@@ -1,4 +1,4 @@
-import type { NetworkFile, ServicesFile } from '../data/files.ts'
+import type { NetworkFile, RoutesFile } from '../data/files.ts'
 import type { RegionalNetwork } from '../data/model.ts'
 
 /**
@@ -45,9 +45,9 @@ export const networkFile: NetworkFile = {
   },
 }
 
-export const servicesFile: ServicesFile = {
-  format: 'streckenauslastung-services',
-  version: 4,
+export const routesFile: RoutesFile = {
+  format: 'streckenauslastung-routes',
+  version: 5,
   network: { version: 1 },
   routes: {
     // The two routes RB2 are variants of each other.

@@ -56,34 +56,34 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
         if (anchor != null && id != hubId) a("#$anchor") { +name } else +name
     }
 
-    /** One table row per route. */
-    fun FlowContent.routeTable(routes: List<ListedRoute>, hubId: String? = null) = table {
-        for (route in routes) {
+    /** One table row per main route span. */
+    fun FlowContent.routeTable(spans: List<ListedSpan>, hubId: String? = null) = table {
+        for (span in spans) {
             tr {
                 td("name") {
-                    +route.name
-                    if (!route.isRegular) {
+                    +span.name
+                    if (!span.isRegular) {
                         +" "
                         small { +"irregular" }
                     }
                 }
                 td("type") {
-                    route.type.name?.let { +"$it " }
-                    small { +route.type.code.toString() }
+                    span.type.name?.let { +"$it " }
+                    small { +span.type.code.toString() }
                 }
-                td { station(route.stationIds.first(), hubId) }
+                td { station(span.stationIds.first(), hubId) }
                 td { +"–" }
-                td { station(route.stationIds.last(), hubId) }
+                td { station(span.stationIds.last(), hubId) }
                 td("stops") {
-                    tooltip = route.stationIds.joinToString("\n") { stationNames.getValue(it) }
-                    val stops = minMedianMax(route.intermediateStops, Long::toString) ?: "?"
+                    tooltip = span.stationIds.joinToString("\n") { stationNames.getValue(it) }
+                    val stops = minMedianMax(span.intermediateStops, Long::toString) ?: "?"
                     small { +(if (stops == "1") "1 stop between" else "$stops stops between") }
                 }
                 td("time") {
-                    minMedianMax(route.travelSecs, ::duration)?.let { small { +it } }
+                    minMedianMax(span.travelSecs, ::duration)?.let { small { +it } }
                 }
                 td("agency") {
-                    route.agency?.let { small { +it } }
+                    span.agency?.let { small { +it } }
                 }
             }
         }
@@ -167,13 +167,13 @@ internal fun hubStationsPage(overview: HubOverview, stationNames: Map<String, St
 fun hubStations(railDir: Path, outFile: Path) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }
     val loaded = loadRoutes(railDir)
-    val routes = listedRoutes(loaded.routes)
+    val spans = toListedSpans(loaded.routes)
     val stationNames = loaded.stationNames
-    val overview = hubOverview(routes, stationNames)
+    val overview = hubOverview(spans, stationNames)
     Files.writeString(outFile, hubStationsPage(overview, stationNames))
     println(
         "%,d main route spans, %,d hub stations, %,d isolated main route spans -> %s"
-            .format(routes.size, overview.hubs.size, overview.isolated.size, outFile),
+            .format(spans.size, overview.hubs.size, overview.isolated.size, outFile),
     )
     for ((rank, hubs) in overview.hubs.groupBy { minOf(it.rank, 2) }.toSortedMap()) {
         println("  %,5d  hub stations of rank %s".format(hubs.size, if (rank == 2) "2 or higher" else "$rank"))

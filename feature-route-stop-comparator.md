@@ -2,12 +2,12 @@
 
 Feature for some later date, not yet prioritized.
 
-This is to compare stopping patterns along a span of a route.
+This is to compare the stops of the trips along a span of a route.
 
 It should list all the stops that the route span passes through on the vertical axis (or left column if we see this as 
 a table).
 
-Then it should group all the trips of the route span by stopping pattern, and sort the trip group by trip days.
+Then it should list the trip groups of the route span, sorted by trip days.
 
 For each trip group make a column and show on which station it stops.
 
