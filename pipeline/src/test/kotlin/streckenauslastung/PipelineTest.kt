@@ -700,6 +700,44 @@ class PipelineTest {
     }
 
     @Test
+    fun `longDistanceSections derives a network from the long-distance trips only`(@TempDir tmp: Path) {
+        val source = Files.createDirectories(tmp.resolve("gtfs"))
+        for (file in gtfs.listDirectoryEntries()) Files.copy(file, source.resolve(file.name))
+        // R1 becomes a long-distance route.
+        source.resolve("routes.txt").let { it.writeText(it.readText().replace(",RE1,,106", ",10,,101")) }
+        // Only German stations are reported.
+        for (table in listOf("stops.txt", "stop_times.txt")) {
+            source.resolve(table).let { it.writeText(it.readText().replace(Regex("\\b([ABC])\\b"), "de:1:$1")) }
+        }
+        val rail = tmp.resolve("rail")
+        filterRail(source, rail)
+        assertEquals(3, loadLongDistanceTrips(rail).trips.size)
+        assertEquals(0, loadRegionalTrips(rail).trips.size)
+
+        val firstWeek = LocalDate.of(2026, 11, 2)..LocalDate.of(2026, 11, 8)
+        assertEquals(listOf(5L, 5L, 5L), during(loadLongDistanceTrips(rail), firstWeek).trips.map { it.times.days })
+
+        longDistanceSections(rail, tmp)
+        fun rows(file: String) = tmp.resolve(file).readLines().drop(1).map { it.split(",") }
+        // The non-stop trip from Cstadt fits the line via Bdorf. There is no regional network to compare with.
+        assertEquals(
+            setOf("Aheim Hbf" to "Bdorf", "Bdorf" to "Cstadt"),
+            rows(LONG_DISTANCE_SECTIONS_FILE).map { it[1] to it[3] }.toSet(),
+        )
+        assertTrue(rows(LONG_DISTANCE_SECTIONS_FILE).all { "NO_STATION" in it })
+        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt"), rows(LONG_DISTANCE_HOPS_FILE).map { it.last() })
+        assertEquals(0, rows(FILLED_SECTIONS_FILE).size)
+
+        // A much faster non-stop trip needs a line of its own.
+        source.resolve("stop_times.txt").let { it.writeText(it.readText().replace("09:20:00", "09:05:00")) }
+        filterRail(source, rail)
+        longDistanceSections(rail, tmp)
+        val filled = rows(FILLED_SECTIONS_FILE).single()
+        assertEquals(listOf("Aheim Hbf > Bdorf > Cstadt", "20"), filled.subList(12, 14))
+        assertEquals("TOO_FAST", filled.last())
+    }
+
+    @Test
     fun `gtfsMetadata reads the JSON5 file describing the GTFS data set`(@TempDir tmp: Path) {
         assertEquals(null, gtfsMetadata(tmp))
         tmp.resolve("metadata.json5").writeText("{\n  // the date\n  \"download_date\": \"2026-11-09\",\n}\n")

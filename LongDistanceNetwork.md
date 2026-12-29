@@ -27,8 +27,8 @@ and line sections of the long-distance graph **abstract lines** and **abstract l
 
 ### Deriving it
 
-TODO: before implementing this, check if it actually makes sense given the code that we already have and the experience
-of using it.
+A trial has shown that the existing code can derive the abstract network, see "Findings of the trial". The main problem
+is that closures distort the travel times, see "Closures".
 
 - The input are the trips of all long-distance routes, as determined by the `RouteType` class.
 - As in the regional network, whether a hop gets a line section and which path a trip takes are separate decisions.
@@ -36,18 +36,38 @@ of using it.
   path A-B-C-D and additionally a direct line section A-D with no stations in between. (There might be junctions, but we
   can't derive them from the data.) Very long hops usually need no line section of their own, but have several possible
   paths, so we need to save which one is taken.
-- Manual decisions come from the same input files as those of the regional network (see
-  [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions"). The reason for this is that some routes can change
-  from regional to InterCity between timetable years, and we want to keep the pathing decisions for both.
-  - TODO: check if this can lead to ambiguities.
-  - we probably need some way for the regional and long-distance network-derivators to coordinate themselves, so that 
-    they don't emit warnings for manual decision input that is processed by the other.
+- Trips take the line section of their hop, as in the regional network, although this is less certain for long-distance
+  trains. Clearly slower trips are reported as `ambiguous-pathing`. Stuttgart – Ulm is correctly reported: it has two
+  lines, both without a stop. This waits for the mapping to the full network, whose regional stops tell the two apart.
+- Manual decisions have the same format as those of the regional network (see
+  [NetworkDerivation.md](NetworkDerivation.md), "Manual decisions"), but are in input files of their own. Shared files
+  would be ambiguous:
+  - A line section means something else in each network. Of the 213 hops that both have, 106 are line sections only in the
+    abstract one, so a regional `no-section` could remove a correct abstract line section.
+  - The via stations of a regional decision are often not in the abstract network.
+  - A route that changes from regional to InterCity also gets another name, so the rows for this route would no longer
+    match anyway.
+  - With separate files, neither network has to know which decisions belong to the other to warn about unused ones.
 - The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
   Probably the same file names in a different folder.
 - We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
   that have no regional stops in between. (Maybe we can also extend it to "import" or map some selected regional-only
   stations into the long-distance network when those stations are junctions for long-distance trains. That would be
   great!)
+
+### Closures
+
+The seven weeks of our data have long closures, which affect the network derivation in two ways:
+
+- **Travel times:** Ingolstadt – Nürnberg takes about 30 minutes until 1 November and 65 afterwards, so its median is 66.
+  Non-stop trips München – Nürnberg then seem to run via Augsburg: 550 of 553 trip days. With only the dates until
+  1 November, 424 of 471 run via Ingolstadt. A lower quantile instead of the median is no solution: it corrects some of
+  these trips, but sends others on wrong paths, for example München – Augsburg via München Ostbahnhof.
+- **Frequency:** main lines look rare. Aschaffenburg – Würzburg has trains only until 8 November (then they run via Fulda),
+  and Duisburg – Essen has few before that day.
+
+Suggestion: compare the trips of a hop only with trips on the same dates, or derive the network for each period between
+such changes. To be decided.
 
 ### Showing it
 
@@ -79,6 +99,20 @@ Optional feature that could be one after the merging of the networks:
   several criteria on regularity or minimal trip days. To be designed: the pipeline decides what becomes a line section,
   so it has to write what the frontend needs for this.
 
+  Finding: stricter rules leave out main lines that were closed for some weeks, and then no path explains the travel time
+  of many trips. Within Germany:
+
+  | Rule for a line section | Line sections | Trip days on hops without a matching path |
+  |---|---|---|
+  | 10-date rule | 330 | 0.3 % |
+  | regular | 309 | 1.6 % |
+  | 1 trip on 3 dates of each month | 281 | 3.3 % |
+  | 2 trips on 3 dates of each month | 261 | 11 % |
+  | 6 trips on 3 dates of each month | 174 | 25 % |
+
+  Decision: keep the 10-date rule in the pipeline, and let the frontend show only the line sections that the routes
+  shown use. Then the filter in the sidebar is enough, and the pipeline needs no second rule.
+
 - **What to do with the network abroad?** Two options:
   - show all of it.
   - clip it at the border, with only a select few foreign stations included: Basel Bad, Basel SBB, Salzburg. The trips
@@ -86,6 +120,57 @@ Optional feature that could be one after the merging of the networks:
     legible and reduces the manual work.
 
   In any case, there will later be no graphical timetables for the foreign lines.
+
+  Finding: 348 of the 700 abstract line sections are entirely abroad, and so are 16,572 of the 67,103 trip days. No trip
+  leaves Germany and comes back, so clipping never cuts one into two parts. Suggestion: clip, with the first foreign stop
+  as the last station. Basel Bad has a Swiss station ID, and border points like "Kehl(Gr)" have no German one either, so
+  the station ID alone doesn't tell what is in scope.
+
+Decision: prepare the full network in the pipeline and filter in the frontend. Since the entire international network 
+might easily be overwhelming, we could have filters to allow individual countries. Routes that pass in more than other 
+country (besides Germany) should then be shown, once any of their other countries is selected.
+
+### Findings of the trial
+
+`./gradlew longDistanceSections` applies the network derivation of the regional network to the long-distance trips,
+unchanged and without manual decisions. The numbers here and in the sections above are of 2026-12-29.
+
+**From hops to line sections.** "Germany" means that both ends have a German station ID, "border" that one has:
+
+| | All | Germany | Border | Abroad |
+|---|---|---|---|---|
+| Hops, unfiltered | 1,242 | 760 | 48 | 434 |
+| − left out by the 10-date rule | 296 | 237 | 16 | 43 |
+| = hops that can become a line section | 946 | 523 | 32 | 391 |
+| Line section, because no hop chain fills the hop | 683 | 315 | 22 | 346 |
+| Line section, because some trips are too fast for all hop chains | 17 | 15 | 0 | 2 |
+| **= abstract line sections** | **700** | **330** | **22** | **348** |
+| No line section | 246 | 193 | 10 | 43 |
+| – of them clear: trips fit a hop chain | 149 | 114 | 3 | 32 |
+| – of them doubtful (`rather-fast`, `rather-slow` or `slow-hop`) | 97 | 79 | 7 | 11 |
+
+- So the travel time is compared for 263 hops, those that some hop chain fills: 246 turn out to need no line section, and
+  17 do. The other 683 are line sections without any comparison, just because no single trip stops in between. If such a
+  line section is wrong, only a warning of the trip pathing or a manual decision can tell.
+- **The 17** are in [long-distance_filled_sections.csv](pipeline/data/reports/long-distance_filled_sections.csv), with one
+  row for each hop chain: the routes, trip days and median times of the direct trips and of those that stop in between,
+  and the time saved. `direct_line_trip_days` counts the trips that prove the line section. The columns are described in
+  `LongDistanceSections.kt`.
+- All abstract line sections with an end in Germany are in
+  [long-distance_sections.csv](pipeline/data/reports/long-distance_sections.csv), and the paths of the other hops in
+  [long-distance_hops.csv](pipeline/data/reports/long-distance_hops.csv).
+
+**Paths of the trips,** within Germany, in trip days on hops (363,480 in total, before the 10-date rule):
+
+- 66 % run on the line section of their hop and fit no other path, and 26 % have one clear path.
+- 2.6 % run on the line section of their hop, but fit another path as well. A third of these (3,255) are also clearly
+  slower than the line section, half of them on Stuttgart – Ulm.
+- 5 % are ambiguous, and for 0.3 % no path explains the travel time.
+- A wrong path can also look possible. Frankfurt Flughafen – Wiesbaden is sent via Limburg Süd: this takes a manual
+  decision.
+
+**Duplicates:** about 5 % of the runs over a hop are in the data more than once, mostly night trains with through coaches,
+published as a trip of each railway company. A filter by the number of trips counts them twice.
 
 ## Mapping it to the full network
 
@@ -99,6 +184,19 @@ Most parts of the rail network observe the rule "all direct trains between two s
 with different stops". And for many of the remaining cases, the possible paths can be told apart by naming a station on
 one of them. (If the trip doesn't stop there, name the station in parentheses or explicitly "non-stop via X".) There are
 only very few direct high-speed lines with no station in between, and we can refer to those by saying "via NBS".
+
+Finding: the trial also searched paths through the regional network, with its unchanged rules. 4 of the 330 abstract line
+sections within Germany are left out here, because one end is not in the regional network (such as Limburg Süd), and so
+are 6 of the 523 hops:
+
+| | Total | Line section there as well | One clear path | Ambiguous | Too fast for all paths |
+|---|---|---|---|---|---|
+| Abstract line sections | 326 | 33 | 214 | 66 | 13 |
+| All hops, including those 326 | 517 | 33 | 292 | 168 | 24 |
+
+- This supports the two steps: mapping abstract line sections leaves far fewer doubtful cases than mapping all hops.
+- The 13 are nearly all on high-speed lines, so they are a good start for the manually added junctions. The exception is
+  Hamburg Dammtor – Altona, because the regional network leaves out the S-Bahn Hamburg.
 
 Open questions:
 

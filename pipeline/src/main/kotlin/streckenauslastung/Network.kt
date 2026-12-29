@@ -98,11 +98,14 @@ internal class TravelTimes {
     }
 
     /** The median of the travel times, counted in trip days. */
-    fun median(): Long {
+    fun median(): Long = quantile(0.5)
+
+    /** The travel time that the given [share] of the trip days doesn't exceed. */
+    fun quantile(share: Double): Long {
         var sum = 0L
         for ((secs, days) in times.sortedBy { it.first }) {
             sum += days
-            if (2 * sum >= tripDays) return secs
+            if (sum >= share * tripDays) return secs
         }
         error("no travel times")
     }
@@ -113,6 +116,9 @@ internal class RouteTimes {
     private val byRoute = LinkedHashMap<String, TravelTimes>()
 
     val numRoutes get() = byRoute.size
+
+    /** The trip days of each route. */
+    val tripDaysOfRoutes: Map<String, Long> get() = byRoute.mapValues { it.value.tripDays }
 
     /** The travel times of all routes together. */
     val all = TravelTimes()

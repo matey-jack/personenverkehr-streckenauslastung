@@ -151,3 +151,18 @@ registerStep(
         (findProperty("pathCandidates") ?: "").toString(),
     )
 }
+
+registerStep(
+    "longDistanceSections",
+    "streckenauslastung.LongDistanceSectionsKt",
+    "Exploration: try out the network derivation on the long-distance trips.",
+) {
+    listOf(
+        (findProperty("rail") ?: "data/rail").toString(),
+        (findProperty("reports") ?: "data/reports").toString(),
+        // Empty values stand for the default and for all dates.
+        (findProperty("minDates") ?: "").toString(),
+        (findProperty("from") ?: "").toString(),
+        (findProperty("to") ?: "").toString(),
+    )
+}

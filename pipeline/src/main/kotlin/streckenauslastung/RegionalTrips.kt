@@ -53,6 +53,24 @@ internal class RegionalInput(
  * some stop are left out, and so are those of the agencies [without].
  */
 internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAgencies): RegionalInput {
+    val railwayAgencies = sqlStrings(regionalRailwayAgencies)
+    return loadTrips(railDir, """
+        (r.route_type IN (${regionalRouteTypes.joinToString()})
+         OR (r.route_type = $RAILWAY_ROUTE_TYPE AND r.agency_name IN ($railwayAgencies)))
+        AND (coalesce(r.agency_name, '') IN (${sqlStrings(without)})) IS NOT TRUE
+    """)
+}
+
+/** Loads the trips of the long-distance routes in the same way (see [RouteType.isLongDistance]). */
+internal fun loadLongDistanceTrips(railDir: Path): RegionalInput = loadTrips(railDir, """
+    r.route_type IN (${longDistanceRouteTypes.joinToString()})
+    OR r.agency_name IN (${sqlStrings(longDistanceAgencies)})
+""")
+
+private fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
+
+/** Loads the trips of the routes for which the SQL condition [routeCondition] on `rail_routes r` holds. */
+private fun loadTrips(railDir: Path, routeCondition: String): RegionalInput {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
 
     fun secsList(array: java.sql.Array): List<Long>? =
@@ -64,8 +82,6 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
     val routes = HashMap<String, RouteInfo>()
     val unknownAgencies = sortedSetOf<String>()
 
-    fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
-    val railwayAgencies = sqlStrings(regionalRailwayAgencies)
     openDuckDb().use { db ->
         createRailTables(db, railDir)
         db.forEachRow("""
@@ -87,9 +103,7 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
             JOIN service_days sd USING (service_id)
             JOIN rail_routes r USING (route_id)
             LEFT JOIN weekly w USING (service_id)
-            WHERE (r.route_type IN (${regionalRouteTypes.joinToString()})
-                   OR (r.route_type = $RAILWAY_ROUTE_TYPE AND r.agency_name IN ($railwayAgencies)))
-              AND (coalesce(r.agency_name, '') IN (${sqlStrings(without)})) IS NOT TRUE
+            WHERE $routeCondition
             ORDER BY t.route_id, t.trip_id
         """) { rs ->
             val arrivals = secsList(rs.getArray(3))
@@ -117,8 +131,8 @@ internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAge
             stations[rs.getString(1)] = StationInfo(rs.getString(2), double(3), double(4))
         }
     }
-    val regional = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, routes.filterKeys { it in regional }, stations, untimed, unknownAgencies)
+    val used = trips.map { it.routeId }.toSet()
+    return RegionalInput(trips, routes.filterKeys { it in used }, stations, untimed, unknownAgencies)
 }
 
 /** The [input] without the trips that have a hop with the decision [Decision.IGNORE], and without routes left empty. */

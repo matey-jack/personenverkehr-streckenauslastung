@@ -15,7 +15,7 @@ particular to its output. What several steps share is in files of its own:
 - `Preprocessing.kt`: the data pre-processing (see [../GtfsData.md](../GtfsData.md), "Pre-processing"): stations, names (with the suffixes of route variants), the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
 - `RouteTypes.kt`: the type of a route (`RouteType`), which routes are long-distance ones, and which types and agencies the regional network has.
 - `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, the typical stop sequence, and which main route spans are shown (`listedSpans`).
-- `RegionalTrips.kt`: loads the trips of the regional network.
+- `RegionalTrips.kt`: loads the trips of the regional network, and in the same form those of the long-distance routes.
 - `Hubs.kt`: rank and choice of the hub stations, also used for the regional ones.
 - `ReportFormats.kt`: helpers for writing HTML and CSV reports, and for reading CSV files.
 
