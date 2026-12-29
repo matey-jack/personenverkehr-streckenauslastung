@@ -1,4 +1,6 @@
 
+TODO: this file overlaps with the "regional route grouping" from pipeline/spec.md. Both should be merged.
+
 We made this part to validate that we can correctly group all the stop IDs that belong to a single station, at least 
 for the stations that are hubs in our network. As a side benefit, it also allows us to see the route names in a 
 regional context. Names like RE1 apply by regional transport authority (sometimes the Bundesland, ) and we don't have 

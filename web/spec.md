@@ -112,6 +112,8 @@ by starting the display with the last junction (station) of the route span's fir
 Standard German timetable pattern: stations on the horizontal axis; time on the vertical passing from top down.
 On double-tracked lines we only show trains in one direction (buttons to select the direction), whereas for
 single-tracked lines we show trains in both directions, because the train meets of both directions are crucial here.
+Since the data doesn't say what lines are single-tracked, we'll have to let the user switch between 
+"uni-directional" and "bi-directional" views and show a hint explaining that the latter is for single-track lines.
 
 In the visualizations critical points are marked: places where the train interval (Zugfolgezeit) is smallest. A summary
 beneath the visualization lists all the critical points below a given threshold and thus gives an impression of the line
