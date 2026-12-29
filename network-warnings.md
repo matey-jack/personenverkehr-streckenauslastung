@@ -1,0 +1,128 @@
+# Warnings of the network derivation
+
+The `network` step of the pipeline reports everything about the regional network that looks doubtful. This document lists
+all these warnings, what causes them and which file they go to. The algorithms that find them are described in
+[pipeline/spec.md](pipeline/spec.md), "Derivation from regional train data only".
+
+**Status:** the three files are planned. So far, all warnings marked "existing" are in one file,
+`pipeline/data/reports/network_warnings.csv`, which the three files will replace.
+
+## The three files
+
+A warning goes to the file that belongs to the input file which can resolve it:
+
+| Output file in `pipeline/data/reports/` | Resolved by, in `pipeline/data/manual/` | One row per | Format |
+|---|---|---|---|
+| `line-section-doubts.csv` | `line-section-decisions.csv` | hop | [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md) |
+| `pathing-doubts.csv` | `pathing-decisions.csv` | hop, route and way | [feature-manual-pathing.md](feature-manual-pathing.md) |
+| `network-oddities.csv` | no input file | warning | see below |
+
+**Order of work:** first the line sections, then the pathing. A missing line section often causes doubts about pathing as
+well. The oddities can be read at any time.
+
+**From one file to the other:** some warnings say that a hop has no good way through the network. The first question is
+then whether its line section is missing. Once the input file has the decision `path` for the hop, that is settled, and the
+remaining question is which way to take. So these warnings move from `line-section-doubts.csv` to `pathing-doubts.csv`. They are
+marked with "→ pathing" below.
+
+A hop can be in both files if it has reasons of both kinds. Trips with a manual decision about their way cause no more
+warnings of step 2, except those about the decision itself.
+
+## Line section doubts
+
+| Reason | Step | Status | Condition | Likely causes |
+|---|---|---|---|---|
+| `rather-fast` | 1 | existing | Ambiguous line section: some trips are rather fast for a hop chain, and fit none. | A fast train on the existing line, or a shorter line of its own. |
+| `rather-slow` | 1 | existing | Ambiguous line section: some trips are rather slow for a hop chain, and fit none. | A slow train on the existing line, or a longer or slower line of its own. |
+| `slow-hop` | 1 | existing | The verdict "inconsistent" counts: trains with fewer stops are much slower than those with more. | The train waits on the way, for example for a crossing train or before a terminus. Or it takes a longer line where no train stops. |
+| `parallel-section` | 1 | new, now part of `parallel-lines` | Two or more lines connect the same two stations, and one of them is a single line section. | Often real. Otherwise duplicate station IDs, or a line section made from an unusually fast trip. |
+| `unconnectable` | 2 | existing | A hop has no candidate. Hops left out by the 10-date rule are reported only for main route spans. | The 10-date rule left out the hop, or a manual decision `path` forbids its line section. |
+| `no-fast-way` → pathing | 2 | existing | The hop is too fast for all candidates. | The line section is missing, because these trips don't meet the 10-date rule or a manual decision forbids it. |
+| `no-matching-way` → pathing | 2 | existing | The hop is too fast for some candidates and too slow for all others. | The right way is missing in the network or not among the candidates searched. |
+| `forced-reversal` → pathing | 2 | new, now part of `reversal` | The path of a trip uses a line section twice, and no other candidate of the hops concerned avoids it. | A line section is missing, or one made from a non-stop hop sends the path back over a stop (Urbach – Schorndorf). |
+| `detour` → pathing | 2 | planned | The way taken is much longer than the distance between the two ends as the crow flies. | A line section is missing, but the travel time fits a detour by chance. Can be real in the mountains or at a bay. |
+| `unused-section` | 2 | planned | No trip takes a line section, because manual pathing sends all trips with its hop another way. | The line section should not exist: decide `path`. |
+
+- `unconnectable` doesn't move to the other file, because there is no way to choose from.
+- `forced-reversal` is reported for each hop concerned that is no line section.
+
+## Pathing doubts
+
+| Reason | Status | Condition | Likely causes |
+|---|---|---|---|
+| `ambiguous-pathing` | existing, to be narrowed | Several ways could be the path of some trips. If the hop is a line section, it is reported only for trips that fit another way and are clearly slower than the others, see [feature-manual-pathing.md](feature-manual-pathing.md), "Why trips take the line section of their hop". | Lines that are about equally fast. On a line section: the train waits, or takes the other way after all. |
+| `no-slow-way` | existing | The hop is too slow for all candidates. | The train waits on the way, or the longer way it takes is not among the few candidates searched. The input file can give that way. |
+| `avoidable-reversal` | new, now part of `reversal` | The path of a trip uses a line section twice, but another candidate of a hop concerned avoids it. | The heuristic chose the wrong way, because it looks at each hop on its own. Or the train really turns around. |
+| `mixed-ways` | planned | Trips of the same route take different ways over the same hop. | Small differences in travel time send some trips another way. Or some trips really take a diversion. |
+| the reasons marked "→ pathing" above | | The hop has the decision `path` in `line-section-decisions.csv`. | See above. |
+
+All of them are from step 2, and are reported per hop and route.
+
+## Warnings about manual decisions
+
+These are in the output file that belongs to the input file with the decision. A decision that no trip needs anymore still gets
+a row, with the columns for numbers left empty.
+
+| Reason | Files | Status | Condition | What to do |
+|---|---|---|---|---|
+| `manual` | both | planned | There is a decision. This is no warning, but keeps the decision visible. | Nothing. |
+| `manual-unused` | both | planned | No trip has the hop (of this route), for example because a station ID is no longer in the data, or because `ignore` rows leave out all these trips. | Remove or correct the row. |
+| `manual-redundant` | both | planned | The heuristic would decide the same and have no doubt about it. | The row can be removed. |
+| `manual-impossible` | pathing | planned | There is no such way: a via station is not in the network or can't be reached without passing a station twice, or the way is `direct`, but the hop is no line section. The heuristic decides instead. | Correct the row, or add the line section. |
+| `manual-too-fast` | pathing | planned | Some trips are too fast for the way given. | Check the row: these trips can't have run along this way. |
+
+- A decision that agrees with a heuristic in doubt is not redundant: it confirms the result, for example `path` for a hop with
+  `rather-slow`.
+- `ignore` is never redundant.
+- There is no warning for trips that are too slow for the way given, because a slow train may just be waiting.
+
+## Oddities
+
+Neither input file can resolve these. They hint at errors in the data or are real.
+
+| Kind | Status | Condition | Likely causes |
+|---|---|---|---|
+| `parallel-lines` | existing | Two or more lines connect the same two stations, and none of them is a single line section. | Often duplicate station IDs, see [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md). Can be real. |
+| `loop` | existing | The two ends of a line are the same junction. | A missing line section, or a station split into two IDs. Can be real (a balloon loop). |
+| `ring` | existing | A closed chain of stopping stations has no junction, so it doesn't touch the rest of the network, and its start is arbitrary. | As for a loop. Can be real (an isolated circular line). Berlin's Ringbahn is no ring: several junctions split it into plain lines. |
+| `repeated-section` | new, now part of `reversal` | A trip uses a line section twice, and both hops are line sections: it stops at A, B and A again. | Usually real: the train serves a branch and comes back. |
+| `isolated-part` | planned | A part of the network is not connected to the rest. | A station split into two IDs, or a hop left out by the 10-date rule. Can be real (narrow-gauge railways, lines abroad). |
+
+Station errors found this way are fixed in `stationParts` in `Preprocessing.kt`.
+
+The format is that of `network_warnings.csv`:
+
+| Column | Content |
+|---|---|
+| `kind` | the kind of oddity |
+| `stations` | the names of the stations it is about |
+| `station_ids` | their IDs |
+| `involved` | each sequence of stations involved, with the median travel times and trip days of its parts |
+
+## Errors
+
+These stop the run before anything is written, with a message on the console:
+
+- a regional trip is suspiciously long (existing, see `MAX_REGIONAL_TRIP_KM` in `RegionalTrips.kt`),
+- an input file has mistakes (planned, see "Checks when reading the file" in the documents of the two features).
+
+The run also prints the number of warnings of each kind, and (planned) the number of trips left out by `ignore` rows.
+
+## Notes on the new checks
+
+Evidence from the data of 2026-12-29:
+
+- **`detour`:** a first try is a way more than twice as long as the crow flies, for hops of at least 3 km. This finds 48 hops,
+  and 18 of them have no other warning about the hop, although several look wrong, for example Dortmund-Mengede – Dortmund Hbf
+  and Flughafen München – Freising. It is the only check that finds wrong results that look clear by their travel time.
+- **`mixed-ways`:** 160 pairs of hop and route, 51 of them without another doubt about pathing. For example, RE55 takes three
+  different ways between Frankfurt Süd and Frankfurt Hbf: through the tunnel, via Stadion and via Langen.
+- **The kinds of reversals:** the paths use 70 line sections twice. For 53 of them, at least one of the trips has another
+  candidate that avoids it.
+- **`isolated-part`:** 7 parts, with 2 to 13 stations.
+- **`parallel-section`:** 7 of the 14 cases of `parallel-lines`.
+
+Considered, but left out for now:
+
+- implausibly fast line sections, which would hint at wrong times or coordinates: there are none above 140 km/h.
+- different station IDs close together: more than 100 pairs, mostly real neighbouring tram stops.

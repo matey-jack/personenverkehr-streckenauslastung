@@ -175,6 +175,11 @@ see [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md)
 
 see [feature-manual-pathing.md](feature-manual-pathing.md)
 
+### Warnings about doubtful results
+
+All warnings of the network derivation, and which of them the two input files above can resolve, are in
+[network-warnings.md](network-warnings.md).
+
 ### Data format for manually added junctions
 
 This section describes an optimization to make the network graph more accurate that is not mentioned above. 

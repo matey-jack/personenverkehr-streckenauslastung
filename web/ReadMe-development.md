@@ -46,7 +46,8 @@ Where the content comes from:
 - Hub stations, their rank, and when a main route span is "connected" to a station:
   [../pipeline/spec.md](../pipeline/spec.md), "Ideas on meaningfully grouping the Routes (via their main route spans)".
 - Known oddities: [../pipeline/gtfs_findings.md](../pipeline/gtfs_findings.md), and for the derived network
-  [network_warnings.csv](../pipeline/data/reports/network_warnings.csv).
+  [network_warnings.csv](../pipeline/data/reports/network_warnings.csv), explained in
+  [network-warnings.md](../network-warnings.md).
 
 To write the files again, run `./gradlew network` in `pipeline/`.
 

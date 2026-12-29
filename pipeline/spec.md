@@ -59,8 +59,8 @@ two steps:
 
 1. **Which line sections exist?** A hop becomes a line section if some trips need it, because they can't have run along
    the stations in between.
-2. **Which path does each trip group take?** For now, trips take the line section made from their hop if there is one. The
-   travel times only decide about the other hops.
+2. **Which path does each trip group take?** Trips take the line section made from their hop if there is one. The travel
+   times only decide about the other hops.
 
 All the derivations that follow start from the pre-processed data, see "Data pre-processing".
 
@@ -152,8 +152,8 @@ decide about the hop. The first row that applies is taken:
 | **ambiguous line section** | at least one verdict "ambiguous" | no | yes, with the side: rather fast or rather slow |
 | **clear** | only verdicts "existing line" | no | no |
 
-- An entry in the manual input file overrides the decision and the 10-date rule, see
-  [../feature-ambiguous-line-section.md](../feature-ambiguous-line-section.md).
+- An entry in the manual input file for line sections overrides the decision, and `section` also overrides the 10-date
+  rule, see [../feature-ambiguous-line-section.md](../feature-ambiguous-line-section.md).
 - The travel time of a line section is the median over all trips with the hop. It is needed only to add up the travel times
   of longer ways in step 2. No hop is compared with its own line section, and the verdicts are not kept.
 - "Clear" only means that the travel times give no reason for doubt. If two lines run side by side and are about equally
@@ -174,11 +174,15 @@ TODO(Robert): maybe I should check that algorithm and write my own explanation o
 
 This is step 2. The path of a trip group or route span is the paths of its hops in order.
 
-**A hop that is a line section takes it.** This is a simplification for now, because a correct network matters more than
-the last details of the pathing. We don't try to tell which trains are too slow for their direct line section: this would
-need a travel time for the section that doesn't depend on the slow trains themselves, and a slow train may just be waiting.
-Instead, the hop is reported as ambiguous pathing for each trip group that also fits another way. For example, RB58 takes
-12 to 15 minutes between Frankfurt Süd and Frankfurt Hbf, which also fits the way via Offenbach.
+An entry in the manual input file for pathing overrides everything that follows, see
+[../feature-manual-pathing.md](../feature-manual-pathing.md).
+
+**A hop that is a line section takes it**, however slow the trip is. A regional train on a longer way would usually stop at one
+of the stations in between, and then it wouldn't have this hop. The reasoning and its limits are in
+[../feature-manual-pathing.md](../feature-manual-pathing.md), "Why trips take the line section of their hop". The hop is
+reported as ambiguous pathing only for trip groups that also fit another way and are clearly slower than the other trips
+with the hop (planned: so far, it is reported for all that fit another way). For example, RB58 takes 12 to 15 minutes
+between Frankfurt Süd and Frankfurt Hbf, which also fits the way via Offenbach.
 
 **For any other hop**, the candidates are the few shortest ways through the network, by the sum of the median travel times
 of their line sections. Each is compared with the hop as described above. A candidate is **possible** if the hop is rather
@@ -196,7 +200,7 @@ The first row that applies is taken:
 
 | Decision | Condition | Path taken | Reported |
 |---|---|---|---|
-| **ambiguous pathing** | The hop is a line section, and fits at least one other way. | the line section | yes |
+| **ambiguous pathing** | The hop is a line section, but fits at least one other way and is clearly slower than the others. | the line section | yes |
 | **clear** | The hop is a line section. | the line section | no |
 | **ambiguous pathing** | Several candidates fit about equally well. | the best match | yes |
 | **clear** | At least one candidate fits. | the best match | no |
@@ -208,31 +212,11 @@ The first row that applies is taken:
 The regular coverage of a route (see [../spec.md](../spec.md), "Timetable terms") is found from the paths of its
 trip groups and the dates on which their trips run.
 
-### Inconsistencies
+### Warnings
 
-These are all the reasons for reporting an inconsistency. Those of step 2 about a single hop concern only hops
-that are no line section. They hint at an error in the data, a missing line section or an unusual train.
-
-Travel times:
-
-| Reason | Step | Condition | Likely causes |
-|---|---|---|---|
-| **slow-hop** | 1 | The verdict "inconsistent" counts: trains with fewer stops are much slower than those with more. | The train waits on the way, for example for a crossing train or before a terminus. Or it takes a longer line where no train stops. |
-| **no-slow-way** | 2 | The hop is too slow for all candidates. | As above, for a single trip group. Or the longer way is not among the few candidates searched. |
-| **no-fast-way** | 2 | The hop is too fast for all candidates. | The line section is missing, because these trips don't meet the 10-date rule or a manual entry forbids it. |
-| **no-matching-way** | 2 | The hop is too fast for some candidates and too slow for all others. | The right way is missing in the network or not among the candidates searched. |
-
-Topology:
-
-| Reason | Step | Condition | Likely causes |
-|---|---|---|---|
-| **parallel-lines** | 1 | Two or more lines connect the same two stations. | Often duplicate station IDs, see [gtfs_findings.md](gtfs_findings.md). Can be real. |
-| **loop** | 1 | The two ends of a line are the same junction. | A missing line section, or a station split into two IDs. Can be real (a balloon loop). |
-| **ring** | 1 | A closed chain of stopping stations has no junction, so it doesn't touch the rest of the network, and its start is arbitrary. | As for a loop. Can be real (an isolated circular line). Berlin's Ringbahn is no ring: several junctions split it into plain lines. |
-| **unconnectable** | 2 | A hop has no candidate. | The 10-date rule left out the hop, or a manual entry forbids its line section. Hops left out by the 10-date rule are reported only for main route spans. |
-| **reversal** | 2 | A path uses a line section twice. | Usually a line section made from a non-stop hop, which sends the path back over a stop (Urbach – Schorndorf). |
-
-For each reported hop, the report shows the median travel time and the trip days of everything involved.
+Everything reported by the two steps is listed in [../network-warnings.md](../network-warnings.md), with the likely causes
+and the file it goes to. For each reported hop, the report shows the median travel time and the trip days of everything
+involved.
 
 ### Output files
 

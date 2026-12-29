@@ -25,8 +25,9 @@ For the frontend: one for each group of packages that belong together, including
 
 - [spec.md](spec.md), [pipeline/spec.md](pipeline/spec.md), [web/spec.md](web/spec.md): aim, terms, rules and algorithms. A rule that both parts need is in the first one.
 - `todo.md`: open work only. Finished items are deleted; rules that outlive them go to a spec.
+- [network-warnings.md](network-warnings.md): all warnings of the network derivation, and which file each goes to.
 - [pipeline/gtfs_findings.md](pipeline/gtfs_findings.md): facts about the data set. [glossary-and-world-facts.md](glossary-and-world-facts.md): facts about the railway world.
-- [pipeline/hub_stations.md](pipeline/hub_stations.md): why we have the hub stations page, and ideas for a page of the long-distance network.
+- [pipeline/hub_stations.md](pipeline/hub_stations.md): why we have the hub stations page.
 - File formats are described in the KDoc of the code that writes them, and the values of tunable parameters are only in the code: documents name the variable instead of repeating them.
 - Code comments refer to sections of these documents by heading: search for a heading before renaming it.
 

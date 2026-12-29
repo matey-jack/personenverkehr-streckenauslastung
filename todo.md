@@ -13,6 +13,12 @@ Make sure to include all terms, even those defined outside the "definitions" sec
 
 see [feature-ambiguous-line-section.md](feature-ambiguous-line-section.md)
 
+## 2. feature manual pathing
+
+see [feature-manual-pathing.md](feature-manual-pathing.md)
+
+The warnings of both features are in [network-warnings.md](network-warnings.md).
+
 # Later iterations
 
 - [ ] Decide what to do about trains on separate tracks other than the S-Bahn of Berlin and Hamburg: the other S-Bahn
