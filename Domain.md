@@ -88,7 +88,7 @@ These are needed to find the line sections and paths:
 | **elementary line section** | The base case: a line section whose hop no hop chain fills. No trip shows a station in between, so there is no travel time to compare with. | `Network.elementary` |
 | **new parallel section** | A line section whose hop is filled by a hop chain, but some trips are too fast to have run along any of them. So it is a new line section, parallel to the stations in between. | `Network.newParallel` |
 | **candidate** | One of the few shortest paths from A to B that are compared with a hop. | `PathFinder.candidates` |
-| **path of a hop** | The path that a trip takes from A to B: the line section between them, or the one chosen among the candidates. The path of a trip is made of the paths of its hops. | `TakenPath` |
+| **path of a hop** | The path that a trip takes from A to B: the line section between them, or the one chosen among the candidates. The path of a trip is made of the paths of its hops. | `TakenPath`, web: `HopPath` |
 | **saving** | How much faster a hop is than a hop chain or path. A train that doesn't stop saves some time at each station it passes. | `SavingLimits` |
 | **fit** | What the saving says: the hop is too fast, rather fast, fits, rather slow or too slow. | `Fit` |
 | **10-date rule** | A hop is only taken into account if its trips run on enough dates. | `minDates` |

@@ -114,6 +114,23 @@ test('has the same direction where route spans overlap, even if their paths run 
   ])
 })
 
+test('with a selected route span, only this one is colored, and only the stations on its path are highlighted', () => {
+  const { ranges } = selectAround(compact, [HUBSTADT])
+  const { selected, ...rest } = highlightRoute(compact, RB2_NORTH, ranges, 2)
+  expect(rest).toEqual({
+    coloredSpans: [2],
+    paths: [{ line: VIA_DORF, i: 1, colors: [0], reversed: false }],
+    coverage: [
+      { line: VIA_DORF, from: 0, to: 1 },
+      { line: EASTERN, from: 0, to: 2 },
+      { line: WESTERN, from: 0, to: 1 },
+    ],
+    stations: new Set([DORF, KREUZ]),
+  })
+  expect(selected?.stops).toEqual(new Set([DORF, KREUZ]))
+  expect(selected?.hops).toHaveLength(1)
+})
+
 test('a route without regular coverage has only the paths of its route spans', () => {
   const lines = network.lines.map((line) => ({
     ...line,

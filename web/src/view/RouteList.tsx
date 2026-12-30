@@ -37,27 +37,49 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
       }}
     >
       <ul>
-        {routes.map(({ route, name, agency, routeSpans }) => (
-          <li key={route}>
-            <button
-              type="button"
-              class="route-button"
-              aria-pressed={viewer.highlightedRoute.value === route}
-              onClick={() => viewer.toggleHighlight(route)}
-              onMouseEnter={show(agency)}
-              onMouseLeave={hide}
-              onFocus={show(agency)}
-              onBlur={hide}
-            >
-              {name}
-              {routeSpans.map(({ routeSpan, ends }) => (
-                <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
-                  {ends}
-                </small>
-              ))}
-            </button>
-          </li>
-        ))}
+        {routes.map(({ route, name, agency, routeSpans }) => {
+          const agencyHandlers = {
+            onMouseEnter: show(agency),
+            onMouseLeave: hide,
+            onFocus: show(agency),
+            onBlur: hide,
+          }
+          const spans = routeSpans.map(({ routeSpan, ends }) => {
+            const text = (
+              <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
+                {ends}
+              </small>
+            )
+            if (viewer.kind === 'regional') return text
+            return (
+              <button
+                key={routeSpan}
+                type="button"
+                class="route-button"
+                aria-pressed={viewer.selectedSpan.value === routeSpan}
+                onClick={() => viewer.toggleRouteSpan(routeSpan)}
+                {...agencyHandlers}
+              >
+                {text}
+              </button>
+            )
+          })
+          return (
+            <li key={route}>
+              <button
+                type="button"
+                class="route-button"
+                aria-pressed={viewer.highlightedRoute.value === route && viewer.selectedSpan.value === null}
+                onClick={() => viewer.toggleHighlight(route)}
+                {...agencyHandlers}
+              >
+                {name}
+                {viewer.kind === 'regional' && spans}
+              </button>
+              {viewer.kind === 'long-distance' && spans}
+            </li>
+          )
+        })}
       </ul>
       {tooltip.value && (
         <div

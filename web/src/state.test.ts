@@ -66,6 +66,42 @@ test('the long-distance network starts with Germany, and changing the area keeps
   expect(viewer.highlightedRoute.value).toBeNull()
 })
 
+test('a route span can be selected in the long-distance network, and the only one of a route is selected with it', async () => {
+  const viewer = new Viewer('long-distance')
+  await viewer.load()
+  const state = () => [viewer.highlightedRoute.value, viewer.selectedSpan.value]
+  viewer.toggleRouteSpan(2)
+  expect(state()).toEqual([1, 2])
+  expect(viewer.highlight.value?.coloredSpans).toEqual([2])
+  viewer.toggleRouteSpan(1)
+  expect(state()).toEqual([1, 1])
+  // From one route span to all of them, then to nothing.
+  viewer.toggleHighlight(1)
+  expect(state()).toEqual([1, null])
+  viewer.toggleHighlight(1)
+  expect(state()).toEqual([null, null])
+
+  viewer.toggleHighlight(0)
+  expect(state()).toEqual([0, 0])
+  viewer.toggleHighlight(0)
+  expect(state()).toEqual([null, null])
+  viewer.toggleRouteSpan(0)
+  viewer.toggleRouteSpan(0)
+  expect(state()).toEqual([null, null])
+  viewer.toggleRouteSpan(2)
+  viewer.toggleHighlight(0)
+  expect(state()).toEqual([0, 0])
+})
+
+test('no route span is selected in the regional network', async () => {
+  const viewer = new Viewer('regional')
+  await viewer.load()
+  viewer.addHub(HUBSTADT)
+  viewer.toggleHighlight(0)
+  expect(viewer.selectedSpan.value).toBeNull()
+  expect(viewer.highlight.value?.selected).toBeUndefined()
+})
+
 test('tries again after loading has failed', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   load.mockRejectedValueOnce(new Error('offline'))

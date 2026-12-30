@@ -1,4 +1,5 @@
 import type { Network, Run } from '../data/model.ts'
+import { type HopPath, hopPaths } from './hops.ts'
 import { rangesWhere } from './select.ts'
 
 /** So many route spans of a route get a color of their own. The others are drawn like the rest of the regular coverage. */
@@ -12,8 +13,17 @@ export interface Highlight {
   paths: PathSection[]
   /** The rest of its regular coverage and of the paths of its route spans: disjoint, with `from < to`. */
   coverage: Run[]
-  /** All stations on these sections. */
+  /** All stations on these sections. With a selected route span, only those on its path. */
   stations: Set<number>
+  /** Only if a single route span is selected and has a path. */
+  selected?: SelectedSpan
+}
+
+/** Where the selected route span stops, and how it gets from one stop to the next. */
+export interface SelectedSpan {
+  /** The stations of its typical stop sequence. All others on its path are passed. */
+  stops: Set<number>
+  hops: HopPath[]
 }
 
 /** A line section on the path of at least one of the colored route spans. */
@@ -30,10 +40,18 @@ export interface PathSection {
   reversed: boolean
 }
 
-/** The shown ranges have everything of a shown route, except for what is too far from the selected hub stations. */
-export function highlightRoute(network: Network, route: number, shownRanges: Run[]): Highlight {
+/**
+ * The shown ranges have everything of a shown route, except for what is too far from the selected hub stations.
+ * @param selectedSpan the only route span of the route to be colored; its others are drawn like the rest of the coverage
+ */
+export function highlightRoute(
+  network: Network,
+  route: number,
+  shownRanges: Run[],
+  selectedSpan: number | null = null,
+): Highlight {
   const { lines, routes, routeSpans } = network
-  const coloredSpans = routes[route].routeSpans
+  const coloredSpans = (selectedSpan === null ? routes[route].routeSpans : [selectedSpan])
     .filter((span) => routeSpans[span].path !== null)
     .slice(0, MAX_COLORED_SPANS)
   const reversed = reversedSections(coloredSpans.map((span) => routeSpans[span].path ?? []))
@@ -57,9 +75,11 @@ export function highlightRoute(network: Network, route: number, shownRanges: Run
   )
   const stations = new Set([
     ...paths.flatMap(({ line, i }) => lines[line].nodes.slice(i, i + 2)),
-    ...coverage.flatMap(({ line, from, to }) => lines[line].nodes.slice(from, to + 1)),
+    ...(selectedSpan === null ? coverage : []).flatMap(({ line, from, to }) => lines[line].nodes.slice(from, to + 1)),
   ])
-  return { coloredSpans, paths, coverage, stations }
+  if (selectedSpan === null || coloredSpans.length === 0) return { coloredSpans, paths, coverage, stations }
+  const stops = new Set(routeSpans[selectedSpan].stops.filter((stop) => stop !== null))
+  return { coloredSpans, paths, coverage, stations, selected: { stops, hops: hopPaths(network, selectedSpan) } }
 }
 
 const keyOf = (line: number, i: number) => `${line}/${i}`

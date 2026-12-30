@@ -66,8 +66,8 @@ Behavior:
 
 It is shown like the regional one, except for this:
 
-- There is no selection of hub stations, so the header has neither the search box nor the pills. Hub stations are drawn
-  like any other station, and no station can be clicked.
+- There is no selection of hub stations, so the header has neither the search box nor the pills. All stations are drawn
+  as the same circle, whatever their kind, and no station can be clicked.
 - Two radio buttons above the list choose what is shown: "Germany", which is the default, or "Entire network". They stay
   visible while the list scrolls.
   - **Germany:** only the main route spans whose path has at least one line section with both ends in Germany are shown,
@@ -81,6 +81,16 @@ It is shown like the regional one, except for this:
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
 - For the entire network, the list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
   coverage, if it has any.
+- **Selecting a route span:** each pair of end stations in the list can be clicked to select this route span, until it is
+  clicked again. Clicking the name of a route highlights all of its route spans. If it has only one, that one is selected.
+  - Only the path of the selected route span is drawn bold, in the first color. The paths of the other route spans and
+    the rest of the regular coverage are drawn thin.
+  - Of the stations on its path, those where it stops are filled, those it passes are not. A stop is a station of the
+    typical stop sequence. All other stations are dimmed.
+  - Hovering over a line section or a passed station on its path highlights the whole hop, from the stop before to the
+    next one. The tooltip names both stops, the stations passed in between and the travel time of the path, which is the
+    sum of the median travel times of its line sections. It replaces the names of the routes. It is shown in a corner of
+    the graph, so that it doesn't cover the hop.
 - How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
   line section uses the same names.
 

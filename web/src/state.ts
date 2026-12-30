@@ -50,11 +50,27 @@ export class Viewer {
   /** Always one of the shown routes, or null. */
   readonly highlightedRoute = signal<number | null>(null)
 
-  readonly highlight = computed(() =>
-    this.selection.value && this.highlightedRoute.value !== null
-      ? highlightRoute(this.selection.value.network, this.highlightedRoute.value, this.selection.value.shown.ranges)
-      : null,
-  )
+  /** The route span clicked last, if the highlighted route wasn't clicked since. It may not be shown any more. */
+  readonly #clickedSpan = signal<number | null>(null)
+
+  /**
+   * The selected route span of the highlighted route: the one clicked, or the only one. Null if all of them are
+   * highlighted, as always in the regional network.
+   */
+  readonly selectedSpan = computed(() => {
+    const route = this.highlightedRoute.value
+    if (this.kind === 'regional' || !this.selection.value || route === null) return null
+    const { routeSpans } = this.selection.value.network.routes[route]
+    if (routeSpans.length === 1) return routeSpans[0]
+    return routeSpans.find((span) => span === this.#clickedSpan.value) ?? null
+  })
+
+  readonly highlight = computed(() => {
+    const route = this.highlightedRoute.value
+    if (!this.selection.value || route === null) return null
+    const { network, shown } = this.selection.value
+    return highlightRoute(network, route, shown.ranges, this.selectedSpan.value)
+  })
 
   /** Null as long as the drawing is fitted, which it is again whenever the selected hub stations or the area change. */
   readonly zoom = signal<Zoom | null>(null)
@@ -112,8 +128,20 @@ export class Viewer {
     }
   }
 
+  /** Highlights all route spans of the route, or nothing if they are already. */
   toggleHighlight(route: number) {
-    this.highlightedRoute.value = this.highlightedRoute.value === route ? null : route
+    const isWhole =
+      this.selectedSpan.value === null || this.selection.value?.network.routes[route].routeSpans.length === 1
+    this.highlightedRoute.value = this.highlightedRoute.value === route && isWhole ? null : route
+    this.#clickedSpan.value = null
+  }
+
+  /** Selects a route span of the long-distance network, or nothing if it is already selected. */
+  toggleRouteSpan(routeSpan: number) {
+    if (!this.selection.value) return
+    const isSelected = this.selectedSpan.value === routeSpan
+    this.highlightedRoute.value = isSelected ? null : this.selection.value.network.routeSpans[routeSpan].route
+    this.#clickedSpan.value = isSelected ? null : routeSpan
   }
 }
 

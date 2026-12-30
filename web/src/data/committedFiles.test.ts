@@ -3,6 +3,7 @@ import longDistanceNetworkText from '../../../pipeline/data/network/long-distanc
 import longDistanceRoutesText from '../../../pipeline/data/network/long-distance/routes.json?raw'
 import networkText from '../../../pipeline/data/network/network.json?raw'
 import routesText from '../../../pipeline/data/network/routes.json?raw'
+import { hopPaths } from '../network/hops.ts'
 import { decode } from './decode.ts'
 import { checkNetworkFile, checkRoutesFile } from './files.ts'
 import type { Run } from './model.ts'
@@ -14,10 +15,8 @@ describe.each([
   ['regional', networkText, routesText],
   ['long-distance', longDistanceNetworkText, longDistanceRoutesText],
 ])('the %s network', (_, networkText, routesText) => {
-  const { nodes, lines, routes, routeSpans, hubs } = decode(
-    checkNetworkFile(JSON.parse(networkText)),
-    checkRoutesFile(JSON.parse(routesText)),
-  )
+  const network = decode(checkNetworkFile(JSON.parse(networkText)), checkRoutesFile(JSON.parse(routesText)))
+  const { nodes, lines, routes, routeSpans, hubs } = network
 
   const startOf = (run: Run) => lines[run.line].nodes[run.from]
   const endOf = (run: Run) => lines[run.line].nodes[run.to]
@@ -46,6 +45,14 @@ describe.each([
     const wrong = paths.filter(
       ({ stops, path }) => startOf(path[0]) !== stops[0] || endOf(path[path.length - 1]) !== stops[stops.length - 1],
     )
+    expect(wrong).toEqual([])
+  })
+
+  test('each path reaches all stops in order', () => {
+    const wrong = routeSpans.filter(({ stops, path }, span) => {
+      const reached = hopPaths(network, span).map(({ to }) => to)
+      return path && reached.join() !== stops.slice(1).join()
+    })
     expect(wrong).toEqual([])
   })
 })

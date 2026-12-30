@@ -4,10 +4,11 @@ import type { Network, NetworkKind } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import type { Highlight } from '../network/highlight.ts'
+import type { HopPath } from '../network/hops.ts'
 import { type Lane, layOutLanes, layOutPieces, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import type { Viewer } from '../state.ts'
-import { type Hovered, showTooltip, Tooltip } from './Tooltip.tsx'
+import { type Hovered, type Subject, showTooltip, Tooltip } from './Tooltip.tsx'
 import { useZoom } from './useZoom.ts'
 
 /** Around the outermost stations, in pixels. */
@@ -81,8 +82,15 @@ function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingPr
   // Not only the nodes and path ends: on a curved line, the stopping stations between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
   const { transform, zoomBy, handlers } = useZoom(zoom, fitInto(points, size, MARGIN), points, size)
+  const selected = highlight?.selected
+  // In the long-distance network, all stations look the same, so only those of the highlighted route are drawn over others.
+  const drawingOrder =
+    kind === 'regional'
+      ? (station: ShownStation) => DRAWING_ORDER.indexOf(station.kind)
+      : ({ node }: ShownStation) =>
+          Number(highlight?.stations.has(node) ?? false) + Number(selected?.stops.has(node) ?? false)
   const stations = shown.stations
-    .toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
+    .toSorted((a, b) => drawingOrder(a) - drawingOrder(b))
     .map((station) => {
       const { name, position } = nodes[station.node]
       return { station, name, position: apply(transform, position) }
@@ -92,7 +100,7 @@ function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingPr
   const lines = useMemo(
     () => (
       <>
-        <Pieces pieces={layOutPieces(network, shown.ranges)} hovered={hovered} />
+        <Pieces pieces={layOutPieces(network, shown.ranges)} hops={highlight?.selected?.hops ?? []} hovered={hovered} />
         {highlight && <Coverage pieces={layOutPieces(network, highlight.coverage)} />}
       </>
     ),
@@ -119,10 +127,11 @@ function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingPr
         <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
           {lines}
           <Lanes lanes={lanes} />
+          {selected && <HoveredHops lanes={lanes} hovered={hovered} />}
         </g>
         {/* Below all visible circles, so that they don't cover those of other stations. */}
         {stations
-          .filter(({ station: { kind } }) => kind === 'junction' || kind === 'terminal')
+          .filter(({ station }) => kind === 'regional' && (station.kind === 'junction' || station.kind === 'terminal'))
           .map(({ station, name, position }) => (
             // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
             <circle
@@ -134,17 +143,20 @@ function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingPr
               onMouseMove={showTooltip(hovered, { station: name })}
             />
           ))}
-        {stations.map(({ station, name, position }) => (
-          <Station
-            key={station.node}
-            viewer={viewer}
-            station={station}
-            name={name}
-            highlighted={highlight?.stations.has(station.node) ?? false}
-            position={position}
-            hovered={hovered}
-          />
-        ))}
+        {stations.map(({ station, name, position }) => {
+          const props = {
+            station,
+            name,
+            highlighted: highlight?.stations.has(station.node) ?? false,
+            position,
+            hovered,
+          }
+          return kind === 'regional' ? (
+            <Station key={station.node} viewer={viewer} {...props} />
+          ) : (
+            <LongDistanceStation key={station.node} selected={selected} {...props} />
+          )
+        })}
       </svg>
       <div class="zoom-buttons">
         <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_FACTOR)}>
@@ -169,10 +181,16 @@ function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingPr
 
 interface PiecesProps {
   pieces: Piece[]
+  /** Those of the selected route span. */
+  hops: HopPath[]
   hovered: Signal<Hovered | null>
 }
 
-function Pieces({ pieces, hovered }: PiecesProps) {
+function Pieces({ pieces, hops, hovered }: PiecesProps) {
+  const subjectOf = (sections: Piece['sections']): Subject => {
+    const here = hops.filter((hop) => hop.sections.some(({ line, i }) => line === sections.line && i === sections.from))
+    return here.length > 0 ? { hops: here } : { sections }
+  }
   return (
     <g>
       {pieces.map(({ sections, start, end }) => {
@@ -181,7 +199,7 @@ function Pieces({ pieces, hovered }: PiecesProps) {
           <g key={`${sections.line}-${sections.from}`}>
             <line class="line" {...ends} />
             {/* biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information. */}
-            <line class="hover-target" {...ends} onMouseMove={showTooltip(hovered, { sections })} />
+            <line class="hover-target" {...ends} onMouseMove={showTooltip(hovered, subjectOf(sections))} />
           </g>
         )
       })}
@@ -225,8 +243,23 @@ function Lanes({ lanes }: { lanes: Lane[] }) {
   )
 }
 
+/** The hops that the tooltip is about, as far as they are shown. It takes the signal for the same reason as the tooltip. */
+function HoveredHops({ lanes, hovered }: { lanes: Lane[]; hovered: Signal<Hovered | null> }) {
+  const subject = hovered.value?.subject
+  if (!subject || !('hops' in subject)) return null
+  const sections = subject.hops.flatMap((hop) => hop.sections)
+  return (
+    <g>
+      {lanes
+        .filter(({ section }) => sections.some(({ line, i }) => line === section.line && i === section.i))
+        .map(({ section: { line, i }, start, end }) => (
+          <line key={`${line}-${i}`} class="hovered-hop" x1={start.x} y1={start.y} x2={end.x} y2={end.y} />
+        ))}
+    </g>
+  )
+}
+
 interface StationProps {
-  viewer: Viewer
   station: ShownStation
   name: string
   highlighted: boolean
@@ -234,7 +267,39 @@ interface StationProps {
   hovered: Signal<Hovered | null>
 }
 
-function Station({ viewer, station: { node, kind, addsRoute }, name, highlighted, position, hovered }: StationProps) {
+/** Drawn the same for all kinds of station. It is filled if the selected route span stops there. */
+function LongDistanceStation({
+  selected,
+  station: { node },
+  name,
+  highlighted,
+  position,
+  hovered,
+}: StationProps & { selected: Highlight['selected'] }) {
+  const isStop = selected?.stops.has(node) ?? false
+  const hops = isStop ? [] : (selected?.hops.filter(({ passed }) => passed.includes(node)) ?? [])
+  return (
+    // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: it only shows more information, and nothing happens on a click.
+    <circle
+      class={`station${highlighted ? ' on-route' : ''}${isStop ? ' stop' : ''}`}
+      cx={position.x}
+      cy={position.y}
+      r={RADIUS.hub}
+      role="img"
+      aria-label={name}
+      onMouseMove={showTooltip(hovered, hops.length > 0 ? { hops, passed: node } : { station: name })}
+    />
+  )
+}
+
+function Station({
+  viewer,
+  station: { node, kind, addsRoute },
+  name,
+  highlighted,
+  position,
+  hovered,
+}: StationProps & { viewer: Viewer }) {
   const circle = (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
     <circle

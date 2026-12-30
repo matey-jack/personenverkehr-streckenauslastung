@@ -2,26 +2,6 @@
 
 Increments to implement, test and review one at a time. The rules for todo files are in [../Todo.md](../Todo.md).
 
-# Long-distance network viewer
-
-## Increments
-
-### 2a. Select a route span and show its stops and hops
-
-Only for the long-distance network. The parts that follow, 2b and 2c, also need the pipeline and are in
-[../Todo.md](../Todo.md).
-
-- Each pair of end stations in the list can be clicked to select this route span. Clicking the name of a route highlights
-  all of its route spans, as now. If it has only one, that one is selected.
-- All stations are drawn as the same circle, that of the hub stations now, whatever their kind.
-- When a route span is selected, the stations on its path where it stops are filled circles, the passed ones are not.
-  For now, a stop is a station of the typical stop sequence.
-- Hovering over a line section or a passed station of the selected route span highlights the whole hop, from the stop
-  before to the next one. The tooltip names both stops, the stations passed in between, and the travel time of the path.
-
-Done when: for ICE 4, it is easy to see at which stations in Frankfurt it stops and which it only passes, and hovering
-between Frankfurt and Hannover highlights the whole hop.
-
 # Regional network viewer
 
 What it does is in [Spec.md](Spec.md), "Network viewer". The design, the data and its

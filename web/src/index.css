@@ -316,7 +316,8 @@ button {
   stroke-width: 2;
 }
 
-.hub {
+.hub,
+.station {
   fill: #fff;
   stroke: var(--accent);
   stroke-width: 3;
@@ -362,6 +363,14 @@ button {
   fill: #ccd8ea;
 }
 
+.dimmed .station:not(.on-route) {
+  stroke: #ccd8ea;
+}
+
+.station.stop {
+  fill: var(--accent);
+}
+
 .path,
 .coverage {
   stroke: var(--span-color);
@@ -379,6 +388,13 @@ button {
 
 .coverage {
   stroke-width: 2;
+}
+
+/* From one stop to the next, over the path. */
+.hovered-hop {
+  stroke: #1a1a1a;
+  stroke-width: 9;
+  pointer-events: none;
 }
 
 .hub-button:focus-visible .hub {
@@ -427,6 +443,16 @@ button {
   gap: 0 0.75rem;
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.hop + .hop {
+  margin-top: 0.5rem;
+}
+
+.hop ol {
+  margin: 0;
+  padding-left: 1rem;
   list-style: none;
 }
 
