@@ -101,14 +101,19 @@ differ in how we know in which directions trains can run, for example that none 
 The steps are those in [Domain.md](Domain.md), "Merging the networks". They run once, in this order, and no step uses the
 result of a later one. In particular, the long-distance view is only the last step, and nothing is pathed in it.
 
-**Mapping (step 2).** The candidates are paths in the regional network, compared by travel time.
+**Starting the full network (step 1).** It starts as a copy of the regional network. Then the manually defined subnetworks
+are put in, with their pure junctions and line sections, see [LongDistanceNetwork.md](LongDistanceNetwork.md), "Manually
+added junctions". This comes before the mapping, so that abstract line sections can be mapped to paths over the junctions.
+Until there are such subnetworks, the full network simply starts as the regional one.
+
+**Mapping (step 2).** The candidates are paths in the full network as it is after step 1, compared by travel time.
 
 - For a new parallel section, candidates that pass all stations of its hop chain are left out first. The section only exists
   because its trips are too fast for this way. It can still be mapped to another candidate: Stuttgart – Ulm isn't
   mapped to the line via Göppingen, but to the one via Merklingen. München Pasing – München Ostbahnhof has no other one:
   the trips take 11 minutes, and all candidates that avoid München Hbf take at least 30. So it becomes long-distance-only.
-- If no candidate is left, because the fast trips are too fast for all of them or a station is missing in the regional
-  network, a long-distance-only line section is added to the full network. The median isn't enough for this: because of a
+- If no candidate is left, because the fast trips are too fast for all of them or a station is missing there,
+  a long-distance-only line section is added to the full network. The median isn't enough for this: because of a
   closure, that of Ingolstadt – Nürnberg fits the path via Treuchtlingen. (The right path via Allersberg and Kinding is
   missing in the regional network, also because of the closure.)
 - In all other cases, the best path is taken, and reported if it is doubtful.
@@ -131,6 +136,8 @@ Without limits, the search does more harm than good, so:
   well.
 - All hops are searched in the same state of the network. So the result doesn't depend on their order, and a line found for
   one hop doesn't attract the trips of others. The report lists the hops for which a line was added.
+
+**Deriving the long-distance view (step 4).** This is described in the next section.
 
 Manual decisions override the mappings and the paths. If possible, those about mappings have the same format as those about
 pathing.
