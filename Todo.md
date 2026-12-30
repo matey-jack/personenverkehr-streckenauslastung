@@ -8,12 +8,16 @@ two parts.
 
 # Next steps
 
-- Validate the regional network graph by looking at many examples. Fine-tune it, and decide the doubtful hops in the
-  manual input files, see [NetworkDerivation.md](NetworkDerivation.md), "How to decide". So far, only Frankfurt Süd –
-  Frankfurt Hbf is decided.
-- Go through the doubts about the long-distance network in `pipeline/data/reports/long-distance/`, and fill in more manual
-  decisions, only for Germany.
-- Bring the long-distance trains into the network, see "Long-distance network" below.
+We are currently in a data validation phase where we have several kinds of tasks:
+ - improving the visualizations to allow for better debugging, which means finding wrong pathings and guessing what 
+   would fix them.
+ - improving the automatic network derivation using better heuristics. In particular adding the merging of regional and 
+   long-distance network.
+ - starting to add manual decisions to override or confirm heuristics; up to entire subnetworks with junction nodes 
+   that are impossible to derive from the GTFS data.
+
+We are not doing this work area by area, but always pick an item from any area which seems to help most. 
+In a way, it's alternating between diagnosing network bugs and fixing them.
 
 # Long-distance network
 
@@ -28,6 +32,8 @@ Routes that are taking weird paths and need fixing:
 ## Increments
 
 ### 1. basic network merging
+
+See [NetworkMerging.md](NetworkMerging.md)
 
 Task: adding some line segments to the long-distance network whose existence is derived from a path in the regional 
 network that connects two stations that are also in the long-distance network.
