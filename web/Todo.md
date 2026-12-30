@@ -50,3 +50,18 @@ and Buxtehude can be told apart in both modes.
 
 Done when: Frankfurt (Main) Hbf, the hub station with the most labels, is readable, and adding a second hub station
 moves smoothly.
+
+### POSTPONE: Merging same-city stations depending on zoom level
+
+When stations in the same city are very close together because of the zoom level, they should be replaced with a single 
+hub that is just the city name and has all the lines going into it.
+When zooming in enough, the separate stations should become visible again. 
+This applies to all stations of a city at once, no subgroups.
+
+### POSTPONE: Slightly move stations apart in the graph
+
+Depending on zoom level: 
+IF two or more stations are too close for their connecting lines to be easily distinguished 
+(and their labels would overlap) 
+AND there is enough empty space around this station group 
+THEN position the station markers slightly apart from each other, shifted away from their geographical position.
