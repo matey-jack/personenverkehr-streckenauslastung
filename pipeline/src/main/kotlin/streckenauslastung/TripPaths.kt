@@ -43,7 +43,7 @@ private class PathedHop(val hop: Hop, val path: NetworkPath?, val manual: Boolea
  * that the 10-date rule leaves out, as they often have no path, but only for main route spans with them.
  */
 internal class TripPaths(
-    private val input: RegionalInput,
+    private val input: NetworkInput,
     private val groups: List<TimedTripGroup>,
     val network: Network,
     private val finder: PathFinder,

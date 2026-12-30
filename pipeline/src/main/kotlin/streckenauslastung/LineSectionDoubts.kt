@@ -44,7 +44,7 @@ internal class SectionRow(
  * [input] and [allGroups] include the trips left out by ignored hops.
  */
 internal fun sectionRows(
-    input: RegionalInput,
+    input: NetworkInput,
     allGroups: List<TimedTripGroup>,
     manual: Map<Hop, LineSectionDecision>,
     network: Network,

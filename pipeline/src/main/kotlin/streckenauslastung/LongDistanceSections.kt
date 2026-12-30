@@ -28,20 +28,20 @@ private fun isGerman(id: String) = id.startsWith("de:")
 private fun isGerman(hop: Hop) = isGerman(hop.a) && isGerman(hop.b)
 
 /** The [input] with only the dates in [period], and without the trips that don't run then. */
-internal fun during(input: RegionalInput, period: ClosedRange<LocalDate>): RegionalInput {
+internal fun during(input: NetworkInput, period: ClosedRange<LocalDate>): NetworkInput {
     val trips = input.trips.mapNotNull { trip ->
         val dates = trip.dates.filter { it in period }
         trip.on(dates).takeIf { dates.isNotEmpty() }
     }
     val used = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, input.routes.filterKeys { it in used }, input.stations, input.untimed)
+    return NetworkInput(trips, input.routes.filterKeys { it in used }, input.stations, input.untimed)
 }
 
 /**
  * The network derived from the trips of [input] by the rules of the regional network, without manual decisions, and with
  * the trips compared week by week if [byWeek] is set.
  */
-private class Trial(val input: RegionalInput, private val minDates: Int, byWeek: Boolean) {
+private class Trial(val input: NetworkInput, private val minDates: Int, byWeek: Boolean) {
     val limits = SavingLimits()
     private val groups = if (byWeek) weeklyTripGroups(input.trips) else timedTripGroups(input.trips)
     val byHop = groupsByHop(groups)
@@ -54,7 +54,7 @@ private class Trial(val input: RegionalInput, private val minDates: Int, byWeek:
     fun derive(without: Set<Hop>) =
         deriveNetwork(groups, minDates, ::name, limits, without.associateWith { Decision.NO_SECTION })
 
-    fun finder(network: Network) = PathFinder(network, limits, maxCandidates = 5)
+    fun finder(network: Network) = PathFinder(network, limits, DEFAULT_PATH_CANDIDATES)
 
     /** The number of trips with [hop] on each date. */
     fun tripsOn(hop: Hop): Map<LocalDate, Int> {
@@ -308,7 +308,7 @@ private fun printCommonHops(trial: Trial, regional: Trial) {
 fun longDistanceSections(
     railDir: Path,
     reportsDir: Path,
-    minDates: Int = 10,
+    minDates: Int = DEFAULT_MIN_DATES,
     period: ClosedRange<LocalDate> = LocalDate.MIN..LocalDate.MAX,
     byWeek: Boolean = true,
 ) {
@@ -358,7 +358,7 @@ fun main(args: Array<String>) {
     longDistanceSections(
         Path.of(args[0]),
         Path.of(args[1]),
-        args[2].ifEmpty { "10" }.toInt(),
+        if (args[2].isEmpty()) DEFAULT_MIN_DATES else args[2].toInt(),
         date(args[3], LocalDate.MIN)..date(args[4], LocalDate.MAX),
         args[5].toBooleanStrict(),
     )

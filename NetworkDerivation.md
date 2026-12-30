@@ -1,8 +1,10 @@
 # Network derivation
 
-How the `network` step of the pipeline finds the line sections and the paths of the trips: the rules, the manual
-decisions and the warnings. The terms are defined in [Domain.md](Domain.md), "Derivation terms". All of this starts from
-the pre-processed data, see [GtfsData.md](GtfsData.md), "Pre-processing".
+How the pipeline finds the line sections and the paths of the trips: the rules, the manual decisions and the warnings.
+The `network` step does this for the regional network, and the `longDistanceNetwork` step for the abstract network of the
+long-distance trains. Both work in the same way, except where noted here. What only concerns the latter is in
+[LongDistanceNetwork.md](LongDistanceNetwork.md). The terms are defined in [Domain.md](Domain.md), "Derivation terms". 
+All of this starts from the pre-processed data, see [GtfsData.md](GtfsData.md), "Pre-processing".
 
 A single trip doesn't tell whether its hop from A to B is a line section or passes other stations without stopping. We
 can only compare its travel time with that of the trains that do stop in between. This answers two separate questions,
@@ -17,8 +19,8 @@ which are decided independently:
    the network fit the travel time. This is rare for regional trains, but long-distance trains can have huge hops with
    many eligible paths.
 
-The values of all parameters named here are only in the code. `minDates` and `pathCandidates` are parameters of the
-`network` step.
+The values of all parameters named here are only in the code. `minDates` and `pathCandidates` are parameters of both
+steps.
 
 ## The regional network
 
@@ -200,8 +202,11 @@ Two limits of this rule:
 
 We want to regenerate the network from new GTFS data, or after changing the algorithms or their parameters. Then we want
 to reuse all manual decisions made so far, and also see any new doubts. Therefore, we separate the output files with the
-doubtful cases, written by the `network` step, from the input files with the decisions, written by the user. There is
-such a pair for each of the two questions, see "The three files". For now, they cover only the regional network.
+doubtful cases, written by the pipeline, from the input files with the decisions, written by the user. There is
+such a pair for each of the two questions, see "The three files".
+
+Each network has its own files. The paths in this document are those of the regional network. The files of the
+long-distance network have the same names, in the subfolder `long-distance/` of the same folders.
 
 ### How to decide
 
@@ -210,7 +215,7 @@ such a pair for each of the two questions, see "The three files". For now, they 
    wait. The hops can be decided in any order, without runs in between: a trip that runs A … B … Z shows that B is on a
    path from A to Z, however the hop from A to B is decided.
 2. To decide a case, copy its row to the input file and fill in the `decision`. The columns after `comment` can stay.
-3. **Run `./gradlew network` again:** a missing line section often causes doubts about pathing as well, and adding it
+3. **Run `./gradlew network` (or `longDistanceNetwork`) again:** a missing line section often causes doubts about pathing as well, and adding it
    settles them.
 4. **Then the pathing:** `pathing-doubts.csv` has a row for each path that comes into question, the one that most trips
    take now first. Copy the row of the right path to the input file. Copying the first one confirms the heuristic. If all
@@ -318,7 +323,7 @@ Göttingen – Arenshausen. Then `via_ids` is empty in the output file, and copy
 
 ## Warnings
 
-The `network` step reports everything about the regional network that looks doubtful, and prints the number of warnings
+Both steps report everything about their network that looks doubtful, and print the number of warnings
 of each kind.
 
 ### The three files

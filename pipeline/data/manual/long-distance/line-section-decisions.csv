@@ -1,0 +1,5 @@
+from_id,from_name,to_id,to_name,decision,comment
+de:08118:5879,Vaihingen (E),de:08222:2417,Mannheim Hbf,section,"a real line, different from the detours via Wiesloch-Walldorf or Heidelberg"
+de:08111:6115,Stuttgart Hbf,de:08222:2417,Mannheim Hbf,no-section,always on the line via Vaihingen (E); the one train that stops there and is much slower is simply a very slow one
+de:06412:11511,Frankfurt (Main) Flughafen Fernbahnhof,de:06435:4503,Hanau Hbf,no-section,via Frankfurt Süd; there is no other direct line
+de:05711:5500,Bielefeld Hbf,de:05915:7756,Hamm (Westf) Hbf,no-section,on the line via Gütersloh; only a closure slows down the trains stopping there

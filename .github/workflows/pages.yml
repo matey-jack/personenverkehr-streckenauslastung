@@ -35,9 +35,9 @@ jobs:
 
       - name: Write the HTML reports and the data files of the frontend
         working-directory: pipeline
-        run: ./gradlew hubStations longDistanceStations network
+        run: ./gradlew hubStations longDistanceStations network longDistanceNetwork
 
-      # After the network step, because Vite copies the data files into the build.
+      # After the network steps, because Vite copies the data files into the build.
       - name: Build the frontend
         working-directory: web
         run: |

@@ -1,7 +1,8 @@
 # Long-distance network
 
-The plan for bringing the long-distance trains into the network. So far, there is only a report on their stations, see
-[GtfsData.md](GtfsData.md), "Long-distance stations".
+The plan for bringing the long-distance trains into the network. So far, the pipeline derives the abstract network
+(`./gradlew longDistanceNetwork`), but the frontend doesn't show it yet, see [Todo.md](Todo.md). There is also a report on
+the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
 
 It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
 Manually added junctions make both more accurate.
@@ -48,7 +49,7 @@ the travel times, so we compare them week by week, see "Closures".
     match anyway.
   - With separate files, neither network has to know which decisions belong to the other to warn about unused ones.
 - The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
-  Probably the same file names in a different folder.
+  The files have the same names, in the subfolder `long-distance/`.
 - We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
   that have no regional stops in between. (Maybe we can also extend it to "import" or map some selected regional-only
   stations into the long-distance network when those stations are junctions for long-distance trains. That would be
@@ -143,7 +144,8 @@ Optional feature that could be one after the merging of the networks:
 ### Findings of the trial
 
 `./gradlew longDistanceSections` applies the network derivation of the regional network to the long-distance trips,
-week by week and without manual decisions. The numbers here and in the sections above are of 2026-12-30.
+week by week and without manual decisions, and compares the result with the regional network. The numbers here and in the
+sections above are of 2026-12-30. With the manual decisions below, the abstract network has 698 line sections.
 
 **From hops to line sections.** "Germany" means that both ends have a German station ID, "border" that one has. The last
 column says which rows are in which of the three reports, see below. The terms are defined in [Domain.md](Domain.md),
@@ -194,8 +196,8 @@ published as a trip of each railway company. A filter by the number of trips cou
 
 ### Manual decisions
 
-These can already be taken by looking at the "new parallel sections" CSV and at the travel times. The initial
-implementation creates the input files for the long-distance folder with them.
+These were taken by looking at the "new parallel sections" CSV and at the travel times. They are the first rows of the
+input files in `pipeline/data/manual/long-distance/`.
 
 In `line-section-decisions.csv`:
 
@@ -217,14 +219,16 @@ In `pathing-decisions.csv`:
 | Frankfurt Flughafen – Hanau | all | Frankfurt Süd | Otherwise, most trips run via Frankfurt Hbf, only about 95 of the 310 trip days via Frankfurt Süd. |
 | Stuttgart – Ulm | 42 and 62 | Göppingen | See below. |
 
-The faster trips Stuttgart – Mannheim may still be reported as `manual-too-fast`, until the junctions give this line
-better travel times.
-
 **Stuttgart – Ulm** has trips with this hop going via the direct line and others going via Göppingen without stopping
 there. The travel times tell them apart: about half of the trip days take 40 to 46 minutes, nearly all others 50 or more,
 with a peak at 56. Most routes are clearly on one side: 11, 47 and 60a are fast, 42 and 62a slow. But the hop is a line
-section, so without a decision, all trips take it. A decision for each slow route is enough, so this needs no refined
-heuristic. (Merging with the regional network might not by itself resolve this case.)
+section, so without a decision, all trips take it. 
+TODO: some trips on route 42 seem to be taking the faster direct line. Try if the heuristic actually routes them better! 
+If not, we'll wait for the manual junctions or the regional network merger before trying to fix this.
+
+The faster trips Stuttgart – Mannheim are still reported as `manual-too-fast`, until the junctions give this line better
+travel times. Vaihingen (E) – Mannheim is `manual-redundant` for now.
+
 
 ### First examples for junctions
 

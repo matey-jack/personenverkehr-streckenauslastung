@@ -7,12 +7,8 @@ import java.time.LocalDate
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-/** A regional trip longer than this is taken for a long-distance train that is missing in [agenciesNotRegional]. */
-internal const val MAX_REGIONAL_TRIP_KM = 450
 
 /** The seconds at which one trip arrives at and departs from each of its stops, and its days. */
 internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, val days: Long) {
@@ -21,7 +17,7 @@ internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, v
 }
 
 /**
- * A trip of a regional route as loaded: its [stations], [times], whether its service has a weekly
+ * A trip as loaded: its [stations], [times], whether its service has a weekly
  * group, and the [dates] on which it runs.
  */
 internal class LoadedTrip(
@@ -40,10 +36,10 @@ internal class LoadedTrip(
 internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
 
 /**
- * The regional trips, routes and the stations of the rail data, the number of [untimed] trips left out, and the
- * [unknownRailwayAgencies]: those of the routes with [RouteType.isUnknownRailway].
+ * The trips that a network is derived from, with their routes, all stations of the rail data, the number of [untimed] trips
+ * left out, and the [unknownRailwayAgencies]: those of the routes with [RouteType.isUnknownRailway].
  */
-internal class RegionalInput(
+internal class NetworkInput(
     val trips: List<LoadedTrip>,
     val routes: Map<String, RouteInfo>,
     val stations: Map<String, StationInfo>,
@@ -51,30 +47,15 @@ internal class RegionalInput(
     val unknownRailwayAgencies: Set<String> = emptySet(),
 )
 
+/** The [strings] as a list for the SQL operator IN. */
+internal fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
+
 /**
- * Loads the trips of the regional routes that run on at least one day (see NetworkDerivation.md, "The regional
- * network"), with their stops mapped to stations as for the hub stations. Trips without an arrival or departure time at
- * some stop are left out, and so are those of the agencies [without].
+ * Loads the trips of the routes for which the SQL condition [routeCondition] on `rail_routes r` holds, if they run on at
+ * least one day, with their stops mapped to stations as for the hub stations. Trips without an arrival or departure time
+ * at some stop are left out.
  */
-internal fun loadRegionalTrips(railDir: Path, without: Set<String> = excludedAgencies): RegionalInput {
-    val railwayAgencies = sqlStrings(regionalRailwayAgencies)
-    return loadTrips(railDir, """
-        (r.route_type IN (${regionalRouteTypes.joinToString()})
-         OR (r.route_type = $RAILWAY_ROUTE_TYPE AND r.agency_name IN ($railwayAgencies)))
-        AND (coalesce(r.agency_name, '') IN (${sqlStrings(without)})) IS NOT TRUE
-    """)
-}
-
-/** Loads the trips of the long-distance routes in the same way (see [RouteType.isLongDistance]). */
-internal fun loadLongDistanceTrips(railDir: Path): RegionalInput = loadTrips(railDir, """
-    r.route_type IN (${longDistanceRouteTypes.joinToString()})
-    OR r.agency_name IN (${sqlStrings(longDistanceAgencies)})
-""")
-
-private fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.replace("'", "''")}'" }.ifEmpty { "NULL" }
-
-/** Loads the trips of the routes for which the SQL condition [routeCondition] on `rail_routes r` holds. */
-private fun loadTrips(railDir: Path, routeCondition: String): RegionalInput {
+internal fun loadTrips(railDir: Path, routeCondition: String): NetworkInput {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
 
     fun secsList(array: java.sql.Array): List<Long>? =
@@ -136,16 +117,16 @@ private fun loadTrips(railDir: Path, routeCondition: String): RegionalInput {
         }
     }
     val used = trips.map { it.routeId }.toSet()
-    return RegionalInput(trips, routes.filterKeys { it in used }, stations, untimed, unknownAgencies)
+    return NetworkInput(trips, routes.filterKeys { it in used }, stations, untimed, unknownAgencies)
 }
 
 /** The [input] without the trips that have a hop with the decision [Decision.IGNORE], and without routes left empty. */
-internal fun withoutIgnored(input: RegionalInput, decisions: Map<Hop, Decision>): RegionalInput {
+internal fun withoutIgnored(input: NetworkInput, decisions: Map<Hop, Decision>): NetworkInput {
     val ignored = decisions.filterValues { it == Decision.IGNORE }.keys
     if (ignored.isEmpty()) return input
     val trips = input.trips.filter { trip -> hops(trip.stations).none { it in ignored } }
     val routes = trips.map { it.routeId }.toSet()
-    return RegionalInput(
+    return NetworkInput(
         trips,
         input.routes.filterKeys { it in routes },
         input.stations,
@@ -167,16 +148,3 @@ private fun km(a: StationInfo?, b: StationInfo?): Double {
 /** The length of a trip or path along [stations]: the sum of the distances between its stops as the crow flies. */
 internal fun tripKm(stations: List<String>, infos: Map<String, StationInfo>): Double =
     stations.map { infos[it] }.filter { it?.lat != null && it.lon != null }.zipWithNext(::km).sum()
-
-/** An error message for each trip group of [input] whose trips are longer than [maxKm], the longest first. */
-internal fun overlongTrips(input: RegionalInput, maxKm: Int): List<String> =
-    input.trips.groupBy { it.routeId to it.stations }
-        .map { (key, trips) -> Triple(key, trips.size, tripKm(key.second, input.stations)) }
-        .filter { (_, _, km) -> km > maxKm }
-        .sortedByDescending { (_, _, km) -> km }
-        .map { (key, trips, km) ->
-            val (routeId, stations) = key
-            val route = input.routes.getValue(routeId)
-            val ends = listOf(stations.first(), stations.last()).joinToString(" – ") { input.stations[it]?.name ?: it }
-            "${route.shortName} of ${route.agency} (route $routeId), $ends: ${km.roundToInt()} km, $trips trips"
-        }

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
 /**
- * A route of the regional network with its regular [coverage]: the parts of lines, sorted, disjoint and with from < to.
+ * A route of a network with its regular [coverage]: the parts of lines, sorted, disjoint and with from < to.
  */
 internal class NetworkRoute(val id: String, val info: RouteInfo, val coverage: List<LineRun>)
 
@@ -20,7 +20,7 @@ internal class NetworkRouteSpan(
 )
 
 /**
- * The routes on the regional network: the [routes] themselves, their main route [spans], the regional [hubs] and all
+ * The routes on a network: the [routes] themselves, their main route [spans], the [hubs] among only these routes and all
  * [paths].
  */
 internal class NetworkRoutes(
@@ -47,11 +47,11 @@ internal fun gtfsRoute(id: String, info: RouteInfo, trips: List<LoadedTrip>, sta
 
 /**
  * Finds the paths of the trip [groups] and of the main route spans on the [network] (see NetworkDerivation.md, "Finding
- * the path of a trip"), the regular coverage of the routes and the regional hub stations. [decisions] are the manual
+ * the path of a trip"), the regular coverage of the routes and their hub stations. [decisions] are the manual
  * ones about paths.
  */
 internal fun deriveRoutes(
-    input: RegionalInput,
+    input: NetworkInput,
     groups: List<TimedTripGroup>,
     network: Network,
     finder: PathFinder,
@@ -137,12 +137,12 @@ internal class RouteSpanColumns(
     val path: List<List<Int>?>,
 )
 
-/** The regional hub stations, as columns: one entry per hub station. */
+/** The hub stations, as columns: one entry per hub station. */
 @Serializable
 internal class HubColumns(val node: List<Int>, val rank: List<Int>)
 
 /**
- * The file `routes.json`: the routes on the regional network (see [NetworkFile] for the
+ * The file `routes.json`: the routes on the network of `network.json` (see [NetworkFile] for the
  * conventions of both files).
  *
  * - [format] is always "streckenauslastung-routes"; [version] is raised with every change that
@@ -152,7 +152,7 @@ internal class HubColumns(val node: List<Int>, val rank: List<Int>)
  *   `from` and `to` the positions of nodes on the line; `from > to` runs against the direction in which
  *   the line is listed.
  * - [routes]: the GTFS route ID, name (the short name after the fixes of `Preprocessing.kt`, with the suffix that tells
- *   the route apart from its variants), route type and agency name of each regional route, sorted by route type, short
+ *   the route apart from its variants), route type and agency name of each route, sorted by route type, short
  *   name, suffix, then ID. Its `coverage` is its regular coverage (see Domain.md, "Timetable terms"): the
  *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
  *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
@@ -161,7 +161,7 @@ internal class HubColumns(val node: List<Int>, val rank: List<Int>)
  *   `listedSpans` in `Routes.kt` leaves out as duplicates, so a route can have none: the index of its
  *   route, its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).
- * - [hubs]: the regional hub stations (see RoutesAndHubs.md, "Hub stations") that are nodes, in hub order, with their
+ * - [hubs]: the hub stations among only these routes (see RoutesAndHubs.md, "Hub stations") that are nodes, in hub order, with their
  *   rank.
  */
 @Serializable

@@ -1,7 +1,6 @@
-@file:Suppress("ktlint:standard:wrapping") // keeps inline SQL strings compact, see .editorconfig
-
 package streckenauslastung
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,13 +13,6 @@ import java.time.temporal.TemporalAdjusters
 import java.util.EnumMap
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.system.exitProcess
-
-/** The default number of dates on which the trips with a hop must run for the 10-date rule. */
-private const val DEFAULT_MIN_DATES = 10
-
-/** The default number of paths searched per hop. */
-private const val DEFAULT_PATH_CANDIDATES = 5
 
 /**
  * The trips of the route [routeId] that stop at the same [stations] in the same order (a "trip group" in
@@ -574,7 +566,12 @@ private fun isolatedParts(lines: List<NetLine>, name: (String) -> String): List<
     }
 }
 
-/** The parameters the network is derived with. */
+/**
+ * The parameters the network is derived with. Its routes are those with [routeTypes], those of the type "Railway" of the
+ * [regionalRailwayAgencies] and all of the [longDistanceAgencies], but none of the [excludedAgencies]. The file has
+ * [longDistanceAgencies] only if there are any.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal class NetworkSource(
     val gtfs: JsonObject?,
@@ -583,6 +580,7 @@ internal class NetworkSource(
     val excludedAgencies: List<String>,
     val minDates: Int,
     val limits: SavingLimits,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val longDistanceAgencies: List<String> = emptyList(),
 )
 
 /** The nodes of the network, as columns: one entry per node. */
@@ -604,12 +602,12 @@ internal class NetworkLines(
 )
 
 /**
- * The file `network.json`: the regional rail network.
+ * The file `network.json`: the regional network or the abstract one of the long-distance trains.
  *
  * - [format] is always "streckenauslastung-network"; [version] is raised with every change that
  *   readers have to adapt to.
  * - [source]: the GTFS data set as described by `data/rail/metadata.json5` (null without that file) and
- *   the parameters the network is derived with (see the `network` step in pipeline/ReadMe.md).
+ *   the parameters the network is derived with (see [NetworkSource]).
  * - Tables are objects of columns of equal length; other tables refer to a row by its index.
  * - [nodes]: the GTFS station ID (after the joins of `stationParts` in `Preprocessing.kt`), name,
  *   latitude and longitude in units of 10⁻⁵ degrees (null where the data has none) and whether the
@@ -696,154 +694,4 @@ internal fun gtfsMetadata(railDir: Path): JsonObject? {
         allowTrailingComma = true
     }
     return json5.decodeFromString<JsonObject>(Files.readString(file))
-}
-
-/**
- * Derives the regional network from the rail data in [railDir] and writes it to [outFile] (see
- * [NetworkFile]), the routes on it to [routesFile] (see [RoutesFile]) and the warnings about both to three files in
- * [reportsDir]: [SECTION_DOUBTS_FILE] (see [sectionDoubtsCsv]), [PATHING_DOUBTS_FILE] (see [pathingDoubtsCsv]) and
- * [ODDITIES_FILE] (see [warningsCsv]). [sectionsFile] and [pathingFile] are the manual input files for line sections and
- * for pathing, which don't have to exist. [pathCandidates] is the number of paths searched per hop.
- *
- * If there are trips longer than [maxTripKm], unknown agencies with routes of the type "Railway" or mistakes in the input
- * files, it prints them as errors and returns false without writing anything.
- */
-fun network(
-    railDir: Path,
-    outFile: Path,
-    routesFile: Path,
-    reportsDir: Path,
-    sectionsFile: Path? = null,
-    pathingFile: Path? = null,
-    limits: SavingLimits = SavingLimits(),
-    minDates: Int = DEFAULT_MIN_DATES,
-    pathCandidates: Int = DEFAULT_PATH_CANDIDATES,
-    maxTripKm: Int = MAX_REGIONAL_TRIP_KM,
-): Boolean {
-    val input = loadRegionalTrips(railDir)
-    val overlong = overlongTrips(input, maxTripKm)
-    val manual = readLineSectionDecisions(sectionsFile, input.stations)
-    val manualPathing = readPathingDecisions(pathingFile, input.stations)
-    val inputErrors = manual.errors.map { "$sectionsFile, $it" } + manualPathing.errors.map { "$pathingFile, $it" }
-    val unknownAgencies = input.unknownRailwayAgencies
-    if (overlong.isNotEmpty() || unknownAgencies.isNotEmpty() || inputErrors.isNotEmpty()) {
-        for (trips in overlong) System.err.println("ERROR: regional trips longer than $maxTripKm km: $trips")
-        if (overlong.isNotEmpty()) {
-            System.err.println("Add long-distance trains to agenciesNotRegional in RouteTypes.kt.")
-        }
-        for (agency in unknownAgencies) {
-            System.err.println("ERROR: unknown agency with routes of the type \"Railway\": $agency")
-        }
-        if (unknownAgencies.isNotEmpty()) {
-            System.err.println("Add them to regionalRailwayAgencies or otherRailwayAgencies in RouteTypes.kt.")
-        }
-        for (error in inputErrors) System.err.println("ERROR: $error")
-        System.err.println("Nothing written.")
-        return false
-    }
-    for (f in listOf(outFile, routesFile)) f.toAbsolutePath().parent?.let { Files.createDirectories(it) }
-    Files.createDirectories(reportsDir)
-    val decisions = manual.decisions.mapValues { it.value.decision }
-    val allGroups = timedTripGroups(input.trips)
-    val used = withoutIgnored(input, decisions)
-    val groups = timedTripGroups(used.trips)
-
-    fun name(id: String) = input.stations[id]?.name ?: id
-    val network = deriveNetwork(groups, minDates, ::name, limits, decisions)
-    val finder = PathFinder(network, limits, pathCandidates)
-    val source = NetworkSource(
-        gtfsMetadata(railDir),
-        regionalRouteTypes,
-        regionalRailwayAgencies.toList(),
-        excludedAgencies.toList(),
-        minDates,
-        limits,
-    )
-    val networkRoutes = deriveRoutes(used, groups, network, finder, manualPathing.decisions)
-    val sectionRows = sectionRows(input, allGroups, manual.decisions, network, networkRoutes, finder, limits)
-    val warnings = (network.warnings + networkRoutes.warnings)
-        .sortedWith(compareBy<NetworkWarning> { it.kind }.thenBy(stationOrder(::name)) { it.stations })
-    val pathingRows = pathingRows(used, groups, networkRoutes.paths, finder)
-    val json = Json { encodeDefaults = true }
-    Files.writeString(outFile, json.encodeToString(networkFile(network, input.stations, source)) + "\n")
-    val routesSource = RoutesSource(pathCandidates, network.passSavingSecs)
-    val ids = nodeIds(network, input.stations)
-    Files.writeString(routesFile, Json.encodeToString(routesFile(networkRoutes, ids, routesSource)) + "\n")
-    Files.writeString(reportsDir.resolve(SECTION_DOUBTS_FILE), sectionDoubtsCsv(sectionRows))
-    Files.writeString(reportsDir.resolve(PATHING_DOUBTS_FILE), pathingDoubtsCsv(pathingRows, ::name))
-    Files.writeString(reportsDir.resolve(ODDITIES_FILE), warningsCsv(warnings, ::name))
-
-    val routes = used.trips.map { it.routeId }.toSet()
-    println("%,d regional trips left out for missing times".format(input.untimed))
-    println("%,d regional trips left out by manual decisions".format(input.trips.size - used.trips.size))
-    println(
-        "%,d regional trips in %,d trip groups of %,d routes; the 10-date rule leaves out %,d of %,d hops"
-            .format(used.trips.size, groups.size, routes.size, network.leftOut.size, network.hops.size),
-    )
-    val degrees = network.degree.values
-    println(
-        "%,d line sections between %,d stations: %,d junctions, %,d terminals, %,d stopping stations".format(
-            network.sections.size,
-            degrees.size,
-            degrees.count { it >= 3 },
-            degrees.count { it == 1 },
-            degrees.count { it == 2 },
-        ),
-    )
-    println("%,d lines -> %s".format(network.lines.size, outFile))
-    println("%d s saved per station passed without stopping".format(network.passSavingSecs))
-    println("hops of trip groups and main route spans by how their path was found:")
-    for (outcome in PathOutcome.entries) {
-        println("  %,6d %s".format(networkRoutes.outcomes[outcome] ?: 0, outcome.text))
-    }
-    val nodes = ids.toSet()
-    val summary = "%,d routes, %,d main route spans (%,d without a path), " +
-        "%,d regional hub stations (%,d of them no node)"
-    println(
-        "$summary -> %s".format(
-            networkRoutes.routes.size,
-            networkRoutes.spans.size,
-            networkRoutes.spans.count { it.path == null },
-            networkRoutes.hubs.size,
-            networkRoutes.hubs.count { it.stationId !in nodes },
-            routesFile,
-        ),
-    )
-
-    fun printKinds(kinds: List<WarningKind>) {
-        for ((kind, number) in kinds.groupingBy { it }.eachCount().toSortedMap()) {
-            println("  %,6d %s: %s".format(number, kind.label, kind.text))
-        }
-    }
-    println("%,d hops -> %s".format(sectionRows.size, reportsDir.resolve(SECTION_DOUBTS_FILE)))
-    printKinds(sectionRows.flatMap { it.reasons })
-    val cases = pathingRows.distinctBy { it.case }
-    println(
-        "%,d pairs of hop and route, %,d paths -> %s"
-            .format(cases.size, pathingRows.size, reportsDir.resolve(PATHING_DOUBTS_FILE)),
-    )
-    printKinds(cases.flatMap { it.case.reasons })
-    println("%,d warnings -> %s".format(warnings.size, reportsDir.resolve(ODDITIES_FILE)))
-    printKinds(warnings.map { it.kind })
-    return true
-}
-
-fun main(args: Array<String>) {
-    require(args.size == 9) {
-        "usage: Network <rail-parquet-dir> <out-json> <routes-json> <reports-dir> <line-section-decisions-csv> " +
-            "<pathing-decisions-csv> <limits> <min-dates> <path-candidates>"
-    }
-    val written = network(
-        Path.of(args[0]),
-        Path.of(args[1]),
-        Path.of(args[2]),
-        Path.of(args[3]),
-        Path.of(args[4]),
-        Path.of(args[5]),
-        SavingLimits.parse(args[6]),
-        // Empty if not given.
-        if (args[7].isEmpty()) DEFAULT_MIN_DATES else args[7].toInt(),
-        if (args[8].isEmpty()) DEFAULT_PATH_CANDIDATES else args[8].toInt(),
-    )
-    if (!written) exitProcess(1)
 }

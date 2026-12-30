@@ -11,6 +11,8 @@ two parts.
 - Validate the regional network graph by looking at many examples. Fine-tune it, and decide the doubtful hops in the
   manual input files, see [NetworkDerivation.md](NetworkDerivation.md), "How to decide". So far, only Frankfurt Süd –
   Frankfurt Hbf is decided.
+- Go through the doubts about the long-distance network in `pipeline/data/reports/long-distance/`, and fill in more manual
+  decisions, only for Germany.
 - Bring the long-distance trains into the network, see "Long-distance network" below.
 
 # Long-distance network
@@ -45,28 +47,6 @@ To be decided before merging long-distance and regional networks:
  - should the regional network be compared week by week as well?
 
 ## Increments
-
-### 1. The pipeline writes the abstract network
-
-- A new step `longDistanceNetwork`, which shares its code with the `network` step: split `network()` in `Network.kt`
-  into loading with the checks that only concern the regional network (`MAX_REGIONAL_TRIP_KM`, unknown agencies), and
-  the rest, which is the same for both.
-- `RegionalInput` is used for both by now: rename it to `NetworkInput`, and `RegionalTrips.kt` to match.
-- The same file names in folders of their own: `data/network/long-distance/`, `data/reports/long-distance/` and
-  `data/manual/long-distance/`. The formats don't change; `source` names the route types and agencies used.
-- The input files start with the decisions of the spec, "Manual decisions".
-- The trips are compared week by week (`weeklyTripGroups`), unlike those of the regional network.
-- The trial step `longDistanceSections` stays, because it compares with the regional network.
-- Add the step to `pages.yml`, its data files to `web-check.sh`, and a row to the table in
-  [pipeline/ReadMe.md](pipeline/ReadMe.md). Run the checks of `committedFiles.test.ts` on both networks.
-- Tests: `mini_gtfs` with R1 as a long-distance route, as in the test of the trial step; a decision for one network
-  doesn't affect the other.
-
-Done when: the files of the regional network are unchanged byte for byte, the non-stop trips Stuttgart – Mannheim run
-via Vaihingen (E), and no decision is reported as `manual-unused` or `manual-impossible`. Expect about 130 hops with
-doubts about line sections, and 140 with doubts about pathing. (Measured before the comparison week by week.)
-
-After this, go through the doubts and fill in more manual decisions, only for Germany.
 
 ### 2. The frontend shows it
 

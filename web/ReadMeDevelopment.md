@@ -25,12 +25,14 @@ other state is a `computed`.
 The tests don't use the `mini_gtfs` of the pipeline, because it has only one line and no hub station. Instead there are:
 
 - a small network written by hand (`src/testing/smallNetwork.ts`), which has the special cases;
-- checks on the two committed data files (`src/data/committedFiles.test.ts`). They also notice when the pipeline changes
+- checks on the committed data files of both networks (`src/data/committedFiles.test.ts`). They also notice when the pipeline changes
   the format without the frontend.
 
 ## Where the data formats are documented
 
-The frontend reads two files, both written by the `network` step of the pipeline and committed. Their formats are
+The frontend reads two files, both written by the `network` step of the pipeline and committed. The
+`longDistanceNetwork` step writes the same two files for the long-distance trains to the subfolder `long-distance/`, which
+the frontend doesn't show yet. Their formats are
 described only in the KDoc of the classes that write them; the TypeScript types mirror these classes.
 
 | File | Format | What it has |
@@ -49,7 +51,7 @@ Where the content comes from:
   the reports in [../pipeline/data/reports/](../pipeline/data/reports/) that are explained in
   [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings".
 
-To write the files again, run `./gradlew network` in `pipeline/`.
+To write the files again, run `./gradlew network longDistanceNetwork` in `pipeline/`.
 
 ## Things to watch out for in the data
 
@@ -114,11 +116,11 @@ Before committing, run `npm run check` (types, formatting, lint) and `npm test`.
 Biome.
 
 GitHub Actions runs both, and the build, on every pull request and every push to `main` (`../.github/workflows/tests.yml`). When Claude
-Code finishes a turn in which files of `web/` or the two data files changed, a Stop hook
+Code finishes a turn in which files of `web/` or the data files changed, a Stop hook
 (`../.claude/hooks/web-check.sh`) runs them too, without the build, and has Claude fix any failure.
 
 ## Deployment
 
-On every push to `main`, GitHub Actions runs the `network` step of the pipeline, builds the frontend with the data files
+On every push to `main`, GitHub Actions runs the two network steps of the pipeline, builds the frontend with the data files
 just written, and deploys it to GitHub Pages under `app/`, beside the HTML reports of the pipeline
 (`../.github/workflows/pages.yml`).

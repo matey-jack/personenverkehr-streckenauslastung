@@ -15,7 +15,7 @@ enum class Fit { TOO_FAST, RATHER_FAST, FITS, RATHER_SLOW, TOO_SLOW }
  * In all three, the part without the fixed seconds is at most half of the travel time of the path. `maxLoss` is a share
  * of the travel time of the path plus fixed seconds.
  *
- * The defaults here are the only place that sets these values; the `network` step can override them with -Plimits.
+ * The defaults here are the only place that sets these values; the steps deriving a network can override them with -Plimits.
  */
 @Serializable
 class SavingLimits(

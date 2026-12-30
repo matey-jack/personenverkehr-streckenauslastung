@@ -464,7 +464,7 @@ class PipelineTest {
         val out = tmp.resolve("network.json")
         val reports = tmp.resolve("reports")
         val routesOut = tmp.resolve("routes.json")
-        assertTrue(network(tmp.resolve("rail"), out, routesOut, reports))
+        assertTrue(regionalNetwork(tmp.resolve("rail"), NetworkStepFiles(out, routesOut, reports)))
         val networkRoutes = Json.decodeFromString<RoutesFile>(routesOut.readText())
         assertEquals(listOf("RE1"), networkRoutes.routes.name)
         assertEquals(listOf(listOf(0, 0, 2)), networkRoutes.routes.coverage)
@@ -493,7 +493,7 @@ class PipelineTest {
         val reports = tmp.resolve("reports")
         val decisions = tmp.resolve("decisions.csv")
 
-        fun run() = network(rail, out, tmp.resolve("s.json"), reports, decisions)
+        fun run() = regionalNetwork(rail, NetworkStepFiles(out, tmp.resolve("s.json"), reports, decisions))
 
         fun lines() = Json.decodeFromString<NetworkFile>(out.readText()).lines.nodes
 
@@ -605,8 +605,8 @@ class PipelineTest {
         val out = tmp.resolve("network.json")
 
         // The trips of RE1 are 26 km long.
-        fun run(maxTripKm: Int) =
-            network(tmp.resolve("rail"), out, tmp.resolve("s.json"), tmp.resolve("reports"), maxTripKm = maxTripKm)
+        val files = NetworkStepFiles(out, tmp.resolve("s.json"), tmp.resolve("reports"))
+        fun run(maxTripKm: Int) = regionalNetwork(tmp.resolve("rail"), files, maxTripKm = maxTripKm)
         assertFalse(run(25))
         assertFalse(out.exists())
         val errors = overlongTrips(loadRegionalTrips(tmp.resolve("rail")), 25)
@@ -648,7 +648,8 @@ class PipelineTest {
             val rail = dir.resolve("rail").also { filterRail(gtfsDir, it) }
             val input = loadRegionalTrips(rail)
             val out = dir.resolve("network.json")
-            val written = network(rail, out, dir.resolve("routes.json"), dir.resolve("reports"))
+            val written =
+                regionalNetwork(rail, NetworkStepFiles(out, dir.resolve("routes.json"), dir.resolve("reports")))
             assertEquals(written, out.exists())
             return Triple(input.trips.size, input.unknownRailwayAgencies, written)
         }
@@ -699,16 +700,79 @@ class PipelineTest {
         assertEquals(2, input.trips.size)
     }
 
-    @Test
-    fun `longDistanceSections derives a network from the long-distance trips only`(@TempDir tmp: Path) {
+    /** A copy of the GTFS data in [tmp] with R1 as a long-distance route and with German station IDs. */
+    private fun longDistanceGtfs(tmp: Path): Path {
         val source = Files.createDirectories(tmp.resolve("gtfs"))
         for (file in gtfs.listDirectoryEntries()) Files.copy(file, source.resolve(file.name))
-        // R1 becomes a long-distance route.
         source.resolve("routes.txt").let { it.writeText(it.readText().replace(",RE1,,106", ",10,,101")) }
-        // Only German stations are reported.
         for (table in listOf("stops.txt", "stop_times.txt")) {
             source.resolve(table).let { it.writeText(it.readText().replace(Regex("\\b([ABC])\\b"), "de:1:$1")) }
         }
+        return source
+    }
+
+    @Test
+    fun `longDistanceNetwork has only the long-distance trips and decisions of its own`(@TempDir tmp: Path) {
+        // Beside the regional route R1, there is a long-distance route R2 with the same trips.
+        val source = Files.createDirectories(tmp.resolve("gtfs"))
+        for (file in gtfs.listDirectoryEntries()) Files.copy(file, source.resolve(file.name))
+
+        fun append(table: String, rows: (List<String>) -> List<String>) = source.resolve(table).let {
+            it.writeText((it.readLines() + rows(it.readLines())).joinToString("\n") + "\n")
+        }
+        append("routes.txt") { listOf("R2,1,10,,101") }
+        append("trips.txt") { lines ->
+            lines.filter { it.startsWith("R1,") }.map { it.replace("R1,", "R2,").replace(",T", ",L") }
+        }
+        append("stop_times.txt") { lines ->
+            lines.filter { it.startsWith("T") && !it.startsWith("T4") }.map { it.replaceFirst("T", "L") }
+        }
+        val rail = tmp.resolve("rail").also { filterRail(source, it) }
+
+        fun files(name: String): NetworkStepFiles {
+            val dir = Files.createDirectories(tmp.resolve(name))
+            return NetworkStepFiles(
+                dir.resolve("network.json"),
+                dir.resolve("routes.json"),
+                dir,
+                dir.resolve("sections.csv"),
+                dir.resolve("pathing.csv"),
+            )
+        }
+        val (abstract, regional) = files("long-distance") to files("regional")
+
+        fun network(files: NetworkStepFiles) = Json.decodeFromString<NetworkFile>(files.network.readText())
+        assertTrue(longDistanceNetwork(rail, abstract))
+        assertTrue(regionalNetwork(rail, regional))
+        assertEquals(listOf(listOf(0, 1, 2)), network(abstract).lines.nodes)
+        val routeNames = listOf(abstract, regional)
+            .map { Json.decodeFromString<RoutesFile>(it.routes.readText()).routes.name }
+        assertEquals(listOf(listOf("10"), listOf("RE1")), routeNames)
+        assertEquals(listOf(101, 102, 103), network(abstract).source.routeTypes)
+        assertEquals(longDistanceAgencies.toList(), network(abstract).source.longDistanceAgencies)
+        assertFalse("longDistanceAgencies" in regional.network.readText())
+
+        // A decision for one network leaves the other as it is.
+        val before = regional.network.readText()
+        abstract.sectionDecisions!!.writeText(
+            "from_id,from_name,to_id,to_name,decision,comment\nA,Aheim Hbf,C,Cstadt,section,\n",
+        )
+        assertTrue(longDistanceNetwork(rail, abstract))
+        assertTrue(regionalNetwork(rail, regional))
+        assertEquals(listOf(listOf(0, 1, 2, 0)), network(abstract).lines.nodes)
+        assertEquals(before, regional.network.readText())
+
+        // Mistakes in the input file stop the step.
+        abstract.network.writeText("old")
+        abstract.pathingDecisions!!.writeText("from_id\n")
+        assertFalse(longDistanceNetwork(rail, abstract))
+        assertEquals("old", abstract.network.readText())
+    }
+
+    @Test
+    fun `longDistanceSections derives a network from the long-distance trips only`(@TempDir tmp: Path) {
+        // Only German stations are reported.
+        val source = longDistanceGtfs(tmp)
         val rail = tmp.resolve("rail")
         filterRail(source, rail)
         assertEquals(3, loadLongDistanceTrips(rail).trips.size)
@@ -844,7 +908,7 @@ class PipelineTest {
             Hop("A", "C") to LineSectionDecision("C", "C", "A", "A", it, "")
         }
         val decisions = manual.mapValues { it.value.decision }
-        val input = RegionalInput(trips, routes, stations, 0)
+        val input = NetworkInput(trips, routes, stations, 0)
         val used = withoutIgnored(input, decisions)
         val groups = timedTripGroups(used.trips)
         val limits = SavingLimits()
@@ -932,7 +996,7 @@ class PipelineTest {
             val groups = timedTripGroups(trips)
             val network = deriveNetwork(groups, 10, { it }, SavingLimits(), decisions)
             val finder = PathFinder(network, SavingLimits(), 5)
-            return deriveRoutes(RegionalInput(trips, routes, stations, 0), groups, network, finder)
+            return deriveRoutes(NetworkInput(trips, routes, stations, 0), groups, network, finder)
         }
 
         // From A to C, the only path is via B, so the trip A – C – B passes the section from B to C twice.
@@ -1203,6 +1267,7 @@ class PipelineTest {
         trips: List<LoadedTrip>,
         ends: String,
         vararg decisions: Pair<String, String>,
+        group: (List<LoadedTrip>) -> List<TimedTripGroup> = ::timedTripGroups,
     ): Pair<TripPaths, List<PathingRow>> {
         val stations = trips.flatMap { it.stations }.distinct().associateWith { StationInfo(it, null, null) }
         val routes = trips.map { it.routeId }.distinct().associateWith { RouteInfo(it, RouteType(106), null) }
@@ -1210,8 +1275,8 @@ class PipelineTest {
         val entries = decisions.map { (route, via) ->
             PathingDecision(from, from, to, to, route, via.map { it.toString() }, via, "why")
         }
-        val groups = timedTripGroups(trips)
-        val input = RegionalInput(trips, routes, stations, 0)
+        val groups = group(trips)
+        val input = NetworkInput(trips, routes, stations, 0)
         val network = deriveNetwork(groups, 10, { it }, SavingLimits())
         val finder = PathFinder(network, SavingLimits(), 5)
         val networkRoutes = deriveRoutes(input, groups, network, finder, entries.associateBy { it.key })
@@ -1241,6 +1306,19 @@ class PipelineTest {
         assertEquals(listOf("m, mixed-paths, B, 7, ABD", "m, mixed-paths, C, 2, ACD"), summary(rows))
         assertEquals(2, rows.first().case.doubtful?.tripDays)
         assertEquals(1100, rows.first().case.doubtful?.median())
+    }
+
+    @Test
+    fun `week by week, the report has the travel time of a path in all weeks`() {
+        val viaB = trip("x", "ABD")
+        val trips = twoLines.drop(1) + viaB.on(viaB.dates.drop(1)) +
+            trip("x", "ABD", step = 250).on(viaB.dates.take(1))
+        val rows = pathingReport(trips, "AD", group = ::weeklyTripGroups).second.filter { it.case.route == "m" }
+        assertEquals(
+            mapOf("ABD" to 600L, "ACD" to 1200L),
+            rows.associate { it.path!!.stations.joinToString("") to it.path.secs },
+        )
+        assertEquals(listOf(listOf("B"), listOf("C")), rows.map { it.viaIds })
     }
 
     @Test
@@ -1330,7 +1408,7 @@ class PipelineTest {
             "r2" to RouteInfo("RB2", RouteType(106), null),
             "r3" to RouteInfo("RB3", RouteType(106), null),
         )
-        val input = RegionalInput(trips, routes, stations, 0)
+        val input = NetworkInput(trips, routes, stations, 0)
         val groups = timedTripGroups(trips)
         val network = deriveNetwork(groups, 10, { it }, SavingLimits())
         assertEquals(listOf("ABC", "CD", "CE"), network.lines.map { it.stations.joinToString("") })
@@ -1376,7 +1454,7 @@ class PipelineTest {
         val routes = listOf("r", "s").associateWith { RouteInfo(it, RouteType(106), null) }
         val network = deriveNetwork(timedTripGroups(trips), 10, { it }, SavingLimits())
         assertEquals(listOf("ABCD"), network.lines.map { it.stations.joinToString("") })
-        val input = RegionalInput(trips, routes, stations, 0)
+        val input = NetworkInput(trips, routes, stations, 0)
         val networkRoutes = deriveRoutes(input, timedTripGroups(trips), network, PathFinder(network, SavingLimits(), 5))
         assertEquals(
             listOf(listOf(LineRun(0, 0, 3)), listOf(LineRun(0, 1, 3))),

@@ -59,7 +59,7 @@ private fun timesOf(hop: Hop, groups: Collection<TimedTripGroup>): TravelTimes? 
  * match the travel time. So the first row of each hop and route is the path that most of its trips take now.
  */
 internal fun pathingRows(
-    input: RegionalInput,
+    input: NetworkInput,
     groups: List<TimedTripGroup>,
     paths: TripPaths,
     finder: PathFinder,
@@ -94,7 +94,9 @@ internal fun pathingRows(
         val case = PathingCase(from, to, route, decision, reasons, times, doubtfulTimes)
 
         val shown = LinkedHashMap<List<String>, NetworkPath>()
-        fun show(path: NetworkPath?) = path?.let { shown.putIfAbsent(it.stations, it) }
+
+        // The heuristic may have found the same path in several weeks, with other travel times in each.
+        fun show(path: NetworkPath?) = path?.let { shown.putIfAbsent(it.stations, finder.timed(it)) }
         for (one in taken) {
             show(one.path)
             if (one.manual ||

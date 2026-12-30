@@ -133,24 +133,37 @@ registerStep(
     )
 }
 
-registerStep(
+// The steps deriving a network have the same options and file names, but folders of their own: [folder] is empty or ends
+// with a slash.
+fun registerNetworkStep(name: String, mainClass: String, description: String, folder: String) =
+    registerStep(name, mainClass, description) {
+        listOf(
+            (findProperty("rail") ?: "data/rail").toString(),
+            (findProperty("out") ?: "data/network/${folder}network.json").toString(),
+            (findProperty("routesOut") ?: "data/network/${folder}routes.json").toString(),
+            (findProperty("reports") ?: "data/reports/$folder").toString(),
+            (findProperty("lineSectionDecisions") ?: "data/manual/${folder}line-section-decisions.csv").toString(),
+            (findProperty("pathingDecisions") ?: "data/manual/${folder}pathing-decisions.csv").toString(),
+            // Empty values stand for the defaults in SavingLimits.kt and NetworkStep.kt.
+            (findProperty("limits") ?: "").toString(),
+            (findProperty("minDates") ?: "").toString(),
+            (findProperty("pathCandidates") ?: "").toString(),
+        )
+    }
+
+registerNetworkStep(
     "network",
-    "streckenauslastung.NetworkKt",
+    "streckenauslastung.RegionalNetworkKt",
     "Derive the regional rail network and the routes on it, write them as JSON, with a report of the warnings.",
-) {
-    listOf(
-        (findProperty("rail") ?: "data/rail").toString(),
-        (findProperty("out") ?: "data/network/network.json").toString(),
-        (findProperty("routesOut") ?: "data/network/routes.json").toString(),
-        (findProperty("reports") ?: "data/reports").toString(),
-        (findProperty("lineSectionDecisions") ?: "data/manual/line-section-decisions.csv").toString(),
-        (findProperty("pathingDecisions") ?: "data/manual/pathing-decisions.csv").toString(),
-        // Empty values stand for the defaults in SavingLimits.kt and Network.kt.
-        (findProperty("limits") ?: "").toString(),
-        (findProperty("minDates") ?: "").toString(),
-        (findProperty("pathCandidates") ?: "").toString(),
-    )
-}
+    folder = "",
+)
+
+registerNetworkStep(
+    "longDistanceNetwork",
+    "streckenauslastung.LongDistanceNetworkKt",
+    "Derive the abstract network of the long-distance trains and the routes on it, in the same way as `network`.",
+    folder = "long-distance/",
+)
 
 registerStep(
     "longDistanceSections",

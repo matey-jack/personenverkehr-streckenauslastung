@@ -119,8 +119,9 @@ Steps 4 and 5 are independent decisions. A line section can exist although some 
 Both steps read manual decisions and report warnings. We go through these to improve the network, and then run both
 again.
 
-So far, steps 4 and 5 only cover the **regional network**: the regional routes, except those of a few agencies. For the
-long-distance trains, we first build an **abstract network** of their own. An **abstract line section** connects two
+So far, there are two separate networks, both made by steps 4 and 5. The **regional network** has the regional routes,
+except those of a few agencies. 
+The long-distance trains have an **abstract network** of their own. An **abstract line section** connects two
 neighbouring long-distance stops. In the full network, it can be a line section, but also a whole line with regional
 stops.
 

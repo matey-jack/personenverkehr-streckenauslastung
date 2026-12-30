@@ -8,7 +8,7 @@ set -u
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 input=$(cat)
 
-paths=(web pipeline/data/network/network.json pipeline/data/network/routes.json)
+paths=(web pipeline/data/network)
 changed=$(git status --porcelain -- "${paths[@]}"
     git diff --name-only '@{upstream}...HEAD' -- "${paths[@]}" 2>/dev/null)
 [ -z "$changed" ] && exit 0
