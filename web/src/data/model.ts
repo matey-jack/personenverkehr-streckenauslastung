@@ -52,7 +52,7 @@ export interface Route {
   id: string
   /**
    * The short name with the suffix that tells the route apart from its variants. Not unique: other regions can have it too.
-   * To show it, use `displayName`.
+   * To show it, use `displayName` or `nameInCategory`.
    */
   name: string
   type: number

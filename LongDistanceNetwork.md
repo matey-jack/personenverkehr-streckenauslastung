@@ -88,8 +88,13 @@ Findings:
   entire network, see "Detail decisions". Stations have no on-click action.
 - Each station is shown, as in the regional network, also if there are several in the same city.
 - A sidebar lists the shown routes. Clicking one highlights it.
-- Most routes are named only by a number in the data. For DB Fernverkehr, the sidebar puts "ICE" in front of these
-  numbers for route type 101 and "IC" for 102: "ICE 42", "IC 35a". All other names are shown as they are.
+- Most routes are named only by a number in the data. For DB Fernverkehr, we put "ICE" in front of these numbers for
+  route type 101 and "IC" for 102: "ICE 42", "IC 35a".
+- Routes of other agencies that are named only by a number, or only "IC" or "ICE" with or without a suffix, get the
+  acronym of their agency instead, so that they don't look like those of DB Fernverkehr: "SBB 3", "ÖBB ICE". All other
+  names are shown as they are.
+- The sidebar has three categories: "InterCity" and "ICE" are the routes that get "IC" or "ICE" in front of their
+  number, "Others" are all the rest. In the first two, the list leaves out "IC" and "ICE".
 
 Optional feature that could be one after the merging of the networks:
 - Lines could be visually differentiated between mixed lines (with regional traffic), and pure high-speed lines (no 

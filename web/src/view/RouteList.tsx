@@ -1,10 +1,13 @@
 import { useSignal } from '@preact/signals'
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import type { ListedRoute } from '../network/routeList.ts'
+import { CATEGORIES, type Category } from '../network/names.ts'
+import { type ListedRoute, partInView } from '../network/routeList.ts'
 import type { Viewer } from '../state.ts'
 
 /** Between a route and its tooltip, in pixels. */
 const TOOLTIP_OFFSET = 4
+
+const CATEGORY_TITLES: Record<Category, string> = { intercity: 'InterCity', ice: 'ICE', others: 'Others' }
 
 interface AgencyTooltip {
   agency: string
@@ -16,8 +19,26 @@ interface AgencyTooltip {
 export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRoute[] }) {
   const tooltip = useSignal<AgencyTooltip | null>(null)
   const list = useRef<HTMLElement>(null)
+  const categories = CATEGORIES.map((category) => ({
+    category,
+    routes: routes.filter((route) => route.category === category),
+  })).filter(({ routes }) => routes.length > 0)
+  /** The index of the selected tab. */
+  const tab = useSignal(0)
+  const updateTab = () => {
+    if (!list.current || viewer.kind === 'regional') return
+    const { scrollTop, scrollHeight, clientHeight } = list.current
+    const starts = [...list.current.querySelectorAll('ul')].map((part) => startOf(part, list.current))
+    if (starts.length > 0) tab.value = partInView({ starts, scrollTop, maxScrollTop: scrollHeight - clientHeight })
+  }
+  const jumpTo = (index: number) => {
+    const part = list.current?.querySelectorAll('ul')[index]
+    // The tab follows from the scroll event.
+    if (list.current && part) list.current.scrollTop = startOf(part, list.current)
+  }
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = viewer.listScroll
+    updateTab()
   }, [viewer, viewer.area.value])
   // It can also be selected in the graph.
   const route = viewer.highlightedRoute.value
@@ -40,7 +61,7 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
     const { right, top } = event.currentTarget.getBoundingClientRect()
     tooltip.value = agency === null ? null : { agency, left: right + TOOLTIP_OFFSET, top }
   }
-  return (
+  const routeList = (
     <nav
       ref={list}
       class="route-list"
@@ -48,53 +69,59 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
       onScroll={(event) => {
         viewer.listScroll = event.currentTarget.scrollTop
         hide()
+        updateTab()
       }}
     >
-      <ul>
-        {routes.map(({ route, name, agency, routeSpans }) => {
-          const agencyHandlers = {
-            onMouseEnter: show(agency),
-            onMouseLeave: hide,
-            onFocus: show(agency),
-            onBlur: hide,
-          }
-          const spans = routeSpans.map(({ routeSpan, ends }) => {
-            const text = (
-              <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
-                {ends}
-              </small>
-            )
-            if (viewer.kind === 'regional') return text
+      {categories.map(({ category, routes }) => (
+        <ul
+          key={category}
+          {...(viewer.kind === 'long-distance' && { class: 'category', 'aria-label': CATEGORY_TITLES[category] })}
+        >
+          {routes.map(({ route, name, agency, routeSpans }) => {
+            const agencyHandlers = {
+              onMouseEnter: show(agency),
+              onMouseLeave: hide,
+              onFocus: show(agency),
+              onBlur: hide,
+            }
+            const spans = routeSpans.map(({ routeSpan, ends }) => {
+              const text = (
+                <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
+                  {ends}
+                </small>
+              )
+              if (viewer.kind === 'regional') return text
+              return (
+                <button
+                  key={routeSpan}
+                  type="button"
+                  class="route-button"
+                  aria-pressed={viewer.selectedSpan.value === routeSpan}
+                  onClick={() => viewer.toggleRouteSpan(routeSpan)}
+                  {...agencyHandlers}
+                >
+                  {text}
+                </button>
+              )
+            })
             return (
-              <button
-                key={routeSpan}
-                type="button"
-                class="route-button"
-                aria-pressed={viewer.selectedSpan.value === routeSpan}
-                onClick={() => viewer.toggleRouteSpan(routeSpan)}
-                {...agencyHandlers}
-              >
-                {text}
-              </button>
+              <li key={route}>
+                <button
+                  type="button"
+                  class="route-button"
+                  aria-pressed={viewer.highlightedRoute.value === route && viewer.selectedSpan.value === null}
+                  onClick={() => viewer.toggleHighlight(route)}
+                  {...agencyHandlers}
+                >
+                  {name}
+                  {viewer.kind === 'regional' && spans}
+                </button>
+                {viewer.kind === 'long-distance' && <div>{spans}</div>}
+              </li>
             )
-          })
-          return (
-            <li key={route}>
-              <button
-                type="button"
-                class="route-button"
-                aria-pressed={viewer.highlightedRoute.value === route && viewer.selectedSpan.value === null}
-                onClick={() => viewer.toggleHighlight(route)}
-                {...agencyHandlers}
-              >
-                {name}
-                {viewer.kind === 'regional' && spans}
-              </button>
-              {viewer.kind === 'long-distance' && spans}
-            </li>
-          )
-        })}
-      </ul>
+          })}
+        </ul>
+      ))}
       {tooltip.value && (
         <div
           class="tooltip agency"
@@ -106,6 +133,31 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
       )}
     </nav>
   )
+  if (viewer.kind === 'regional') return routeList
+  return (
+    <>
+      <nav class="category-tabs" aria-label="Categories">
+        {categories.map(({ category }, i) => (
+          <button
+            key={category}
+            type="button"
+            class="category-tab"
+            aria-current={tab.value === i}
+            onClick={() => jumpTo(i)}
+          >
+            {CATEGORY_TITLES[category]}
+          </button>
+        ))}
+      </nav>
+      {routeList}
+    </>
+  )
+}
+
+/** Where a part of the list starts, from the top of the list's content, in pixels. */
+function startOf(part: Element, list: Element | null) {
+  if (!list) return 0
+  return part.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
 }
 
 /** For the color in which the graph shows a route span of the highlighted route. */

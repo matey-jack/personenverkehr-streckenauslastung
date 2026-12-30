@@ -34,7 +34,7 @@ export function App() {
         {selection.value && (
           // The key keeps elements and tooltips of one network from being reused for the other.
           <div class="viewer" key={kind}>
-            <div class="sidebar">
+            <div class={`sidebar ${kind}`}>
               {kind === 'long-distance' && <AreaChoice viewer={viewer} />}
               <RouteList viewer={viewer} routes={shownRoutes.value} />
             </div>

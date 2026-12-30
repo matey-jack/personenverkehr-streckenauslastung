@@ -88,6 +88,12 @@ It is shown like the regional one, except for this:
     special case, see [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Detail decisions".
   - **Entire network:** all long-distance routes are shown, with all line sections that they use.
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
+- The list is divided into the categories "InterCity", "ICE" and "Others", in this order and with a divider in between.
+  Three tabs above the list have the same names and stay visible while it scrolls. Clicking one jumps to the start of
+  its category. The selected tab is that of the category at the top of the visible part of the list, or the last one
+  when the list is scrolled to its end.
+- The list is denser: the name of a route is on the same line as the end stations of its first main route span, and the
+  others are below that one. The font is smaller and the sidebar wider, so that most of them fit on one line.
 - For the entire network, the list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
   coverage, if it has any.
 - **Selecting a route span:** each pair of end stations in the list can be clicked to select this route span, until it is
@@ -106,7 +112,7 @@ It is shown like the regional one, except for this:
     section. If there is none, it selects the first one of the route, and for a route without any, it highlights the
     regular coverage.
 - How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
-  line section uses the same names.
+  line section uses the names with "IC" and "ICE", because it has no categories.
 
 ## Overly long routes
 

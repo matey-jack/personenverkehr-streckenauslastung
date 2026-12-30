@@ -72,7 +72,8 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
 - Neither names of nodes nor names of routes are unique: routes in different regions can have the same name. Use the index as the key.
-- Most names of DB Fernverkehr's routes are only a number. Show names with `displayName`, which completes them.
+- Most names of DB Fernverkehr's routes are only a number. Show names with `displayName`, which completes them, or
+  under the heading of their category with `nameInCategory`.
 - The name of a route includes the suffix of a variant: `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
   Letters can be missing, because the pipeline numbers all rail routes, not only the regional ones.
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
