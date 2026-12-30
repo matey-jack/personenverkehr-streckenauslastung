@@ -3,7 +3,7 @@ import { AreaChoice } from './view/AreaChoice.tsx'
 import { HubPills } from './view/HubPills.tsx'
 import { HubSearch } from './view/HubSearch.tsx'
 import { NetworkGraph } from './view/NetworkGraph.tsx'
-import { NETWORK_TITLES, NetworkMenu } from './view/NetworkMenu.tsx'
+import { NetworkMenu } from './view/NetworkMenu.tsx'
 import { RouteList } from './view/RouteList.tsx'
 
 export function App() {
@@ -15,7 +15,6 @@ export function App() {
     <>
       <header>
         <NetworkMenu />
-        <h1>{NETWORK_TITLES[kind]}</h1>
         {network &&
           kind === 'regional' &&
           (selectedHubs.value.length === 0 ? (

@@ -5,9 +5,11 @@ here in [../Domain.md](../Domain.md).
 
 # Network viewer
 
-An interactive page to validate the two derived networks. A burger menu at the top left switches between them. Each is
-loaded when it is first shown, and keeps its selection, highlighted route and zoom while the other one is shown. The
-page starts with the regional network. The heading names the network shown.
+An interactive page to validate the two derived networks. The heading at the top left names the network shown and is also
+the menu that switches between them: it has an arrow, and clicking it shows the title of the other network below, with a
+frame around both. The heading itself doesn't move. Clicking the other title switches to its network. Clicking the
+current one or outside of the frame just closes the menu. Each network is loaded when it is first shown, and keeps its
+selection, highlighted route and zoom while the other one is shown. The page starts with the regional network.
 
 - **Regional network:** the user selects a set of hub stations, and the page shows the network of the regional routes
   that have a main route span connected to one of them. These are the **shown routes**.
