@@ -2,7 +2,18 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { decode } from './data/decode.ts'
 import { loadNetwork } from './data/load.ts'
 import { currentViewer, showNetwork, Viewer } from './state.ts'
-import { DORF, GABEL, HUBSTADT, KREUZ, networkFile, routesFile, withAbroad } from './testing/smallNetwork.ts'
+import {
+  DIRECT,
+  DORF,
+  GABEL,
+  HUBSTADT,
+  KREUZ,
+  networkFile,
+  routesFile,
+  VIA_DORF,
+  WESTERN,
+  withAbroad,
+} from './testing/smallNetwork.ts'
 
 vi.mock('./data/load.ts', () => ({ loadNetwork: vi.fn() }))
 
@@ -91,6 +102,48 @@ test('a route span can be selected in the long-distance network, and the only on
   viewer.toggleRouteSpan(2)
   viewer.toggleHighlight(0)
   expect(state()).toEqual([0, 0])
+})
+
+test('selecting a route on a line section selects its route span there, or nothing if it is selected already', async () => {
+  const network = decode(networkFile, routesFile)
+  // RB2a with its route spans in the other order, and S3 without any.
+  const routes = network.routes
+    .with(1, { ...network.routes[1], routeSpans: [2, 1] })
+    .with(3, { ...network.routes[3], routeSpans: [] })
+  load.mockResolvedValue({ ...network, routes })
+  const viewer = new Viewer('long-distance')
+  await viewer.load()
+  viewer.showArea('entire')
+  const state = () => [viewer.highlightedRoute.value, viewer.selectedSpan.value]
+  const gabelDorf = { line: VIA_DORF, from: 0, to: 1 }
+  const dorfKreuz = { line: VIA_DORF, from: 1, to: 2 }
+  viewer.toggleRouteOn(1, gabelDorf)
+  expect(state()).toEqual([1, 1])
+  expect(viewer.isSelectedOn(1, gabelDorf)).toBe(true)
+  expect(viewer.isSelectedOn(1, dorfKreuz)).toBe(false)
+  viewer.toggleRouteOn(1, dorfKreuz)
+  expect(state()).toEqual([1, 2])
+  viewer.toggleRouteOn(1, dorfKreuz)
+  expect(state()).toEqual([null, null])
+
+  const western = { line: WESTERN, from: 0, to: 1 }
+  viewer.toggleRouteOn(3, western)
+  expect(state()).toEqual([3, null])
+  expect(viewer.isSelectedOn(3, western)).toBe(true)
+  viewer.toggleRouteOn(3, western)
+  expect(state()).toEqual([null, null])
+})
+
+test('selecting a route on a line section of the regional network highlights all of it', async () => {
+  const viewer = new Viewer('regional')
+  await viewer.load()
+  viewer.addHub(HUBSTADT)
+  const direct = { line: DIRECT, from: 0, to: 1 }
+  viewer.toggleRouteOn(0, direct)
+  expect([viewer.highlightedRoute.value, viewer.selectedSpan.value]).toEqual([0, null])
+  expect(viewer.isSelectedOn(0, direct)).toBe(true)
+  viewer.toggleRouteOn(0, direct)
+  expect(viewer.highlightedRoute.value).toBeNull()
 })
 
 test('no route span is selected in the regional network', async () => {

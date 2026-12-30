@@ -58,8 +58,17 @@ Behavior:
  - A hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
    already: it would add nothing.
  - Hovering over a line section shows a tooltip with the names of the routes that have a main route span passing there
-   and, below a separator, of the other routes with this line section in their regular coverage. Names are listed once each;
-   one that is on both sides of the separator is listed only above it.
+   and, below a separator, of the other routes with this line section in their regular coverage. Each route is
+   listed only once; one that belongs on both sides of the separator is listed above it. Routes that share a name are
+   listed separately.
+ - **Selecting a route in the tooltip:** clicking the name of a shown route there does the same as clicking it in the
+   list, and the list scrolls to it if it is out of sight. The names of other routes are paler and can't be clicked:
+   routes are added only by selecting hub stations.
+ - So that the mouse can reach a tooltip, it doesn't follow the mouse along a line section, and it stays for
+   `LEAVE_DELAY` after the mouse has left. It stays as long as the mouse is over a tooltip with route names. Another line
+   section or station under the mouse replaces it at once.
+ - Clicking a line section keeps its tooltip for at least `STICK_TIME`. Until then, only clicking another line section
+   replaces it. Clicking the background closes it, and so does everything that changes or moves the drawing.
  - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
 
 ## Long-distance network
@@ -89,8 +98,13 @@ It is shown like the regional one, except for this:
     typical stop sequence. All other stations are dimmed.
   - Hovering over a line section or a passed station on its path highlights the whole hop, from the stop before to the
     next one. The tooltip names both stops, the stations passed in between and the travel time of the path, which is the
-    sum of the median travel times of its line sections. It replaces the names of the routes. It is shown in a corner of
-    the graph, so that it doesn't cover the hop.
+    sum of the median travel times of its line sections. It is shown in a bottom corner of the graph, so that it
+    doesn't cover the hop.
+  - Over a line section, the tooltip with the names of the routes is shown as well: above or below the hop if that is
+    wider than high, else beside it.
+  - Clicking a route in the tooltip of a line section selects its first main route span whose path uses this line
+    section. If there is none, it selects the first one of the route, and for a route without any, it highlights the
+    regular coverage.
 - How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
   line section uses the same names.
 

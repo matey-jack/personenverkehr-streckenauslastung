@@ -18,7 +18,7 @@ import {
   WESTERN,
   withDistance,
 } from '../testing/smallNetwork.ts'
-import { highlightRoute, MAX_COLORED_SPANS, type PathSection } from './highlight.ts'
+import { highlightRoute, hopsAt, MAX_COLORED_SPANS, type PathSection, type Place } from './highlight.ts'
 
 const RB2_NORTH = 1
 const S3 = 3
@@ -129,6 +129,18 @@ test('with a selected route span, only this one is colored, and only the station
   })
   expect(selected?.stops).toEqual(new Set([DORF, KREUZ]))
   expect(selected?.hops).toHaveLength(1)
+})
+
+test('finds the hop of the selected route span on a line section or at a passed station', () => {
+  // RE1 passes Gabel and Kreuz between Ost and Hubstadt.
+  const { selected } = highlightRoute(compact, 0, selectAround(compact, [HUBSTADT]).ranges, 0)
+  const endsAt = (place: Place) => hopsAt(selected, place).map(({ from, to }) => [from, to])
+  expect(endsAt({ sections: { line: DIRECT, from: 0, to: 1 } })).toEqual([[OST, HUBSTADT]])
+  expect(endsAt({ sections: { line: WESTERN, from: 1, to: 2 } })).toEqual([[HUBSTADT, WEST]])
+  expect(endsAt({ sections: { line: VIA_DORF, from: 0, to: 1 } })).toEqual([])
+  expect(endsAt({ node: KREUZ })).toEqual([[OST, HUBSTADT]])
+  expect(endsAt({ node: HUBSTADT })).toEqual([])
+  expect(hopsAt(undefined, { node: KREUZ })).toEqual([])
 })
 
 test('a route without regular coverage has only the paths of its route spans', () => {

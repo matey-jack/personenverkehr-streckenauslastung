@@ -82,6 +82,22 @@ export function highlightRoute(
   return { coloredSpans, paths, coverage, stations, selected: { stops, hops: hopPaths(network, selectedSpan) } }
 }
 
+/** Something in the graph that the mouse can be over: a part of a line, or a station. */
+export type Place = { sections: Run } | { node: number }
+
+/**
+ * The hops of the selected route span at this place, if it is not one of its stops: usually one, but the route span can
+ * use a line section twice.
+ */
+export function hopsAt(selected: SelectedSpan | undefined, place: Place): HopPath[] {
+  if (!selected) return []
+  if ('node' in place) {
+    return selected.stops.has(place.node) ? [] : selected.hops.filter(({ passed }) => passed.includes(place.node))
+  }
+  const { line, from, to } = place.sections
+  return selected.hops.filter((hop) => hop.sections.some(({ line: l, i }) => l === line && from <= i && i < to))
+}
+
 const keyOf = (line: number, i: number) => `${line}/${i}`
 
 /**

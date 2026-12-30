@@ -19,6 +19,15 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = viewer.listScroll
   }, [viewer, viewer.area.value])
+  // It can also be selected in the graph.
+  const route = viewer.highlightedRoute.value
+  const routeSpan = viewer.selectedSpan.value
+  const scrolledTo = useRef({ route, routeSpan })
+  useLayoutEffect(() => {
+    if (scrolledTo.current.route === route && scrolledTo.current.routeSpan === routeSpan) return
+    scrolledTo.current = { route, routeSpan }
+    list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [route, routeSpan])
   const hide = () => {
     tooltip.value = null
   }

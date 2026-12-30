@@ -1,9 +1,10 @@
 import { computed, signal } from '@preact/signals'
 import { loadNetwork } from './data/load.ts'
-import type { Network, NetworkKind } from './data/model.ts'
+import type { Network, NetworkKind, Run } from './data/model.ts'
 import type { Zoom } from './geo/zoom.ts'
 import { highlightRoute } from './network/highlight.ts'
 import { listRoutes } from './network/routeList.ts'
+import { routeSpanOn } from './network/routesOn.ts'
 import { connectedRoutes, selectGermany, selectNetwork } from './network/select.ts'
 
 type Loading = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'loaded'; network: Network }
@@ -142,6 +143,28 @@ export class Viewer {
     const isSelected = this.selectedSpan.value === routeSpan
     this.highlightedRoute.value = isSelected ? null : this.selection.value.network.routeSpans[routeSpan].route
     this.#clickedSpan.value = isSelected ? null : routeSpan
+  }
+
+  /** Whether `toggleRouteOn` would select nothing. */
+  isSelectedOn(route: number, sections: Run) {
+    const routeSpan = this.#routeSpanOn(route, sections)
+    return routeSpan === null ? this.highlightedRoute.value === route : this.selectedSpan.value === routeSpan
+  }
+
+  /**
+   * Like clicking a shown route in the list, but for one running on some line sections: in the long-distance network,
+   * this selects its route span there.
+   */
+  toggleRouteOn(route: number, sections: Run) {
+    const routeSpan = this.#routeSpanOn(route, sections)
+    if (routeSpan === null) this.toggleHighlight(route)
+    else this.toggleRouteSpan(routeSpan)
+  }
+
+  /** Null if the route is highlighted as a whole. */
+  #routeSpanOn(route: number, sections: Run) {
+    if (this.kind === 'regional' || !this.selection.value) return null
+    return routeSpanOn(this.selection.value.network, route, sections)
   }
 }
 

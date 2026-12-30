@@ -1,60 +1,113 @@
-import type { ReadonlySignal, Signal } from '@preact/signals'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { Network, Run } from '../data/model.ts'
-import type { Size } from '../geo/fit.ts'
+import { apply, type Size, type Transform } from '../geo/fit.ts'
+import { placeAtMouse, placeBesidePath } from '../geo/place.ts'
 import type { Point } from '../geo/project.ts'
+import { hopsAt, type Place, type SelectedSpan } from '../network/highlight.ts'
 import type { HopPath } from '../network/hops.ts'
-import { type RoutesOnSections, routesOn } from '../network/routesOn.ts'
-
-/** Between the mouse and the tooltip, in pixels. */
-const OFFSET = 12
-
-/**
- * What the tooltip is about. The hops are those of the selected route span at the mouse: usually one, but it can use a
- * line section twice. With `passed`, the mouse is over this station.
- */
-export type Subject = { sections: Run } | { station: string } | { hops: HopPath[]; passed?: number }
-
-export interface Hovered {
-  subject: Subject
-  /** Where the mouse is in the graph, in pixels. */
-  mouse: Point
-}
+import { type NamedRoute, routesOn } from '../network/routesOn.ts'
+import type { Viewer } from '../state.ts'
+import type { TooltipState } from './tooltipState.ts'
 
 /** The handler for the mouse moving over an element of the svg element that has a tooltip. */
-export function showTooltip(hovered: Signal<Hovered | null>, subject: Subject) {
+export function showTooltip(tooltip: TooltipState, place: Place) {
   return (event: MouseEvent & { currentTarget: SVGElement }) => {
-    event.stopPropagation() // Everywhere else, the graph hides the tooltip.
-    const graph = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
-    if (graph) hovered.value = { subject, mouse: { x: event.clientX - graph.x, y: event.clientY - graph.y } }
+    event.stopPropagation() // Everywhere else, the mouse leaves the tooltip.
+    tooltip.hover(place, mouseIn(event))
   }
 }
 
-interface TooltipProps {
+/** The handler for a click on such an element. */
+export function stickTooltip(tooltip: TooltipState, place: Place) {
+  return (event: MouseEvent & { currentTarget: SVGElement }) => tooltip.stick(place, mouseIn(event))
+}
+
+/** Relative to the graph, in pixels. */
+function mouseIn(event: MouseEvent & { currentTarget: SVGElement }): Point {
+  const graph = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
+  return { x: event.clientX - (graph?.x ?? 0), y: event.clientY - (graph?.y ?? 0) }
+}
+
+interface TooltipsProps {
+  viewer: Viewer
   network: Network
-  hovered: ReadonlySignal<Hovered | null>
+  /** Ascending. Only these can be selected. */
+  shownRoutes: number[]
+  selected?: SelectedSpan
+  tooltip: TooltipState
+  transform: Transform
   /** Of the graph. */
   size: Size
 }
 
-/** Takes the signal and not its value, so that moving the mouse doesn't render the whole graph again. */
-export function Tooltip({ network, hovered, size }: TooltipProps) {
-  if (!hovered.value) return null
-  const { subject, mouse } = hovered.value
-  // On the side of the mouse with more space. Preact doesn't add the unit to numbers.
-  const px = (distance: number) => `${distance + OFFSET}px`
-  const horizontal = mouse.x < size.width / 2 ? { left: px(mouse.x) } : { right: px(size.width - mouse.x) }
-  const vertical = mouse.y < size.height / 2 ? { top: px(mouse.y) } : { bottom: px(size.height - mouse.y) }
-  // At the mouse, it would cover the hop that is highlighted.
-  const corner = { bottom: 0, ...(mouse.x < size.width / 2 ? { right: 0 } : { left: 0 }) }
+/**
+ * The tooltip at the mouse, and on the path of the selected route span, another one about the hop. Takes the state and
+ * not its value, so that moving the mouse doesn't render the whole graph again.
+ */
+export function Tooltips({ viewer, network, shownRoutes, selected, tooltip, transform, size }: TooltipsProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const shown = tooltip.shown.value
+  const hops = shown ? hopsAt(selected, shown.place) : []
+  // Only when it appears: if a click in it selects another route, it must not move away from the mouse.
+  useLayoutEffect(() => {
+    if (!box.current || !shown) return
+    const { offsetWidth: width, offsetHeight: height, style } = box.current
+    const path = hops
+      .flatMap((hop) => hop.sections)
+      .map(({ line, i }): [Point, Point] => {
+        const { nodes } = network.lines[line]
+        const pixelOf = (node: number) => apply(transform, network.nodes[node].position)
+        return [pixelOf(nodes[i]), pixelOf(nodes[i + 1])]
+      })
+    const { x, y } =
+      path.length > 0
+        ? placeBesidePath(path, shown.mouse, { width, height }, size)
+        : placeAtMouse(shown.mouse, { width, height }, size)
+    style.left = `${x}px`
+    style.top = `${y}px`
+  }, [shown])
+  if (!shown) return null
+  const { place, mouse } = shown
   return (
-    <div class="tooltip" role="tooltip" style={'hops' in subject ? corner : { ...horizontal, ...vertical }}>
-      {'station' in subject && subject.station}
-      {'sections' in subject && <RouteNames {...routesOn(network, subject.sections)} />}
-      {'hops' in subject &&
-        subject.hops.map((hop) => (
-          <Hop key={`${hop.from}-${hop.to}`} network={network} hop={hop} hovered={subject.passed} />
-        ))}
-    </div>
+    <>
+      {hops.length > 0 && (
+        // In a corner, because at the mouse, it would cover the hop that is highlighted.
+        <div
+          class="tooltip"
+          role="tooltip"
+          style={{ bottom: 0, ...(mouse.x < size.width / 2 ? { right: 0 } : { left: 0 }) }}
+        >
+          {hops.map((hop) => (
+            <Hop
+              key={`${hop.from}-${hop.to}`}
+              network={network}
+              hop={hop}
+              hovered={'node' in place ? place.node : undefined}
+            />
+          ))}
+        </div>
+      )}
+      {'node' in place && hops.length === 0 && (
+        <div class="tooltip" role="tooltip" ref={box}>
+          {network.nodes[place.node].name}
+        </div>
+      )}
+      {'sections' in place && (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms.
+        <div
+          class="tooltip routes"
+          role="group"
+          aria-label="Routes on this line section"
+          ref={box}
+          onMouseMove={(event) => {
+            event.stopPropagation()
+            tooltip.keep()
+          }}
+        >
+          <Routes viewer={viewer} network={network} shownRoutes={shownRoutes} sections={place.sections} />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -80,22 +133,40 @@ function Hop({ network: { nodes }, hop, hovered }: { network: Network; hop: HopP
   )
 }
 
-function RouteNames({ routesOfSpans, otherRoutes }: RoutesOnSections) {
-  return (
-    <>
-      {routesOfSpans.length > 0 && <Names names={routesOfSpans} />}
-      {routesOfSpans.length > 0 && otherRoutes.length > 0 && <hr />}
-      {otherRoutes.length > 0 && <Names names={otherRoutes} />}
-    </>
-  )
+interface RoutesProps {
+  viewer: Viewer
+  network: Network
+  shownRoutes: number[]
+  sections: Run
 }
 
-function Names({ names }: { names: string[] }) {
-  return (
+function Routes({ viewer, network, shownRoutes, sections }: RoutesProps) {
+  const { routesOfSpans, otherRoutes } = routesOn(network, sections)
+  const list = (routes: NamedRoute[]) => (
     <ul>
-      {names.map((name) => (
-        <li key={name}>{name}</li>
+      {routes.map(({ route, name }) => (
+        <li key={route}>
+          {shownRoutes.includes(route) ? (
+            <button
+              type="button"
+              class="tooltip-route"
+              aria-pressed={viewer.isSelectedOn(route, sections)}
+              onClick={() => viewer.toggleRouteOn(route, sections)}
+            >
+              {name}
+            </button>
+          ) : (
+            <span class="not-shown">{name}</span>
+          )}
+        </li>
       ))}
     </ul>
+  )
+  return (
+    <>
+      {routesOfSpans.length > 0 && list(routesOfSpans)}
+      {routesOfSpans.length > 0 && otherRoutes.length > 0 && <hr />}
+      {otherRoutes.length > 0 && list(otherRoutes)}
+    </>
   )
 }
