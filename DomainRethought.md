@@ -314,7 +314,8 @@ algorithm:
 ## Other data sources
 
 I couldn't open these sources from my environment, except those on GitHub. What I say about the others is from search
-results, so please check it before relying on it.
+results, so please check it before relying on it. Older links to DB's data often lead nowhere: its
+[open data portal](https://data.deutschebahn.com/opendata) says that the data moved to Mobilithek and GovData in 2024.
 
 | Source | What it has | To be checked |
 |---|---|---|
