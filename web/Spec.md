@@ -70,12 +70,15 @@ It is shown like the regional one, except for this:
   like any other station, and no station can be clicked.
 - Two radio buttons above the list choose what is shown: "Germany", which is the default, or "Entire network". They stay
   visible while the list scrolls.
-  - **Germany:** the shown routes are those that use at least one line section with both ends in Germany. The graph has
-    only their line sections with at least one end in Germany. A route that crosses the border just ends at the first
-    station abroad, without an arrow, also when it is highlighted. The list still has its real end stations.
+  - **Germany:** only the main route spans whose path has at least one line section with both ends in Germany are shown,
+    and the shown routes are those with such a route span. The other route spans of these routes are missing in the list,
+    in the graph and when the route is highlighted. The graph has only the line sections with at least one end in
+    Germany, on the paths of these route spans or in the regular coverage of the shown routes. A route that crosses the
+    border just ends at the first station abroad, without an arrow, also when it is highlighted. The list still has its
+    real end stations. The tooltip of a line section names only shown routes.
   - **Entire network:** all long-distance routes are shown, with all line sections that they use.
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
-- The list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
+- For the entire network, the list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
   coverage, if it has any.
 - How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
   line section uses the same names.

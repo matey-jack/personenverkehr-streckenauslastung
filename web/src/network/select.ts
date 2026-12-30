@@ -39,25 +39,41 @@ export function selectNetwork(network: Network, routes: number[], selectedHubs?:
 }
 
 /**
- * The routes with at least one line section within Germany, and their line sections with at least one end there. So a
- * route that only crosses the border isn't shown, and neither are line sections that only such routes use.
+ * The part of the network for Germany: the route spans whose path has at least one line section with both ends there, the
+ * routes with such a route span, and their line sections with at least one end there. The regular coverage doesn't make
+ * a route part of it, but is shown for the routes that are.
+ * @returns also the `network` without the other routes and route spans on its line sections and routes, so that nothing
+ *   derived from it has them. All indexes stay the same.
  */
-export function selectGermany(network: Network): ShownNetwork {
-  const { nodes, lines, routes, routeSpans } = network
-  const domesticSections = lines.flatMap((line) =>
-    line.sections.filter((_, i) => nodes[line.nodes[i]].isInGermany && nodes[line.nodes[i + 1]].isInGermany),
+export function selectGermany(network: Network): { network: Network; shown: ShownNetwork } {
+  const { nodes, routeSpans } = network
+  const spans = new Set(
+    network.lines.flatMap((line) =>
+      line.sections
+        .filter((_, i) => nodes[line.nodes[i]].isInGermany && nodes[line.nodes[i + 1]].isInGermany)
+        .flatMap((section) => section.routeSpans),
+    ),
   )
-  const domesticRoutes = new Set(
-    domesticSections.flatMap((section) => [
-      ...section.routes,
-      ...section.routeSpans.map((span) => routeSpans[span].route),
-    ]),
-  )
-  return selectInArea(
-    network,
-    [...routes.keys()].filter((route) => domesticRoutes.has(route)),
-    (a, b) => a.isInGermany || b.isInGermany,
-  )
+  const shownRoutes = new Set([...spans].map((span) => routeSpans[span].route))
+  const german: Network = {
+    ...network,
+    routes: network.routes.map((route) => ({
+      ...route,
+      routeSpans: route.routeSpans.filter((span) => spans.has(span)),
+    })),
+    lines: network.lines.map((line) => ({
+      ...line,
+      sections: line.sections.map((section) => ({
+        ...section,
+        routeSpans: section.routeSpans.filter((span) => spans.has(span)),
+        routes: section.routes.filter((route) => shownRoutes.has(route)),
+      })),
+    })),
+  }
+  return {
+    network: german,
+    shown: selectInArea(german, [...shownRoutes], (a, b) => a.isInGermany || b.isInGermany),
+  }
 }
 
 function selectInArea(network: Network, routes: number[], inArea: InArea, selectedHubs?: number[]): ShownNetwork {

@@ -126,11 +126,14 @@ Optional feature that could be one after the merging of the networks:
   Decision: the pipeline prepares the full network, and the frontend shows either only Germany (the default) or the
   entire network, because the entire international network might easily be overwhelming. There is no selection of single
   countries. For Germany:
-  - Only the routes that use at least one line section with both ends in Germany are shown. The list still names their
-    real end stations, also those abroad. Routes that only cross the border are left out, such as Konstanz – Zürich.
-  - Of these routes, only the line sections with at least one end in Germany are shown. So a route that crosses the
-    border is drawn up to the first station abroad, also when it is highlighted. If it comes back to Germany, the part
-    in between is missing.
+  - Only the main route spans whose path has at least one line section with both ends in Germany are shown, and only the
+    routes with such a route span. The list still names their real end stations, also those abroad. Route spans that
+    only cross the border are left out, such as Konstanz – Zürich.
+  - The regular coverage of a route doesn't count for this. So routes without a main route span are left out. For the
+    routes shown, their regular coverage is shown as well.
+  - Of all this, only the line sections with at least one end in Germany are shown. So a route that crosses the border
+    is drawn up to the first station abroad, also when it is highlighted. If it comes back to Germany, the part in
+    between is missing.
   - A few of these line sections reach far abroad, because the trains don't stop in between, such as Köln – Aarau. They
     are drawn in full.
   - A station is in Germany if its ID starts with `de:` or is a UIC number with the country code 80, as some border

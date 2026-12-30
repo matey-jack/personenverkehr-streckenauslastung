@@ -27,30 +27,32 @@ export class Viewer {
   /** Only for the long-distance network. To change it, use `showArea`. */
   readonly area = signal<Area>('germany')
 
-  /** What is shown of the network; null as long as it isn't loaded or no hub station is selected where that is needed. */
-  readonly shown = computed(() => {
+  /**
+   * What is shown of the network, and the network with only the routes and route spans that can be shown; null as long as
+   * it isn't loaded or no hub station is selected where that is needed.
+   */
+  readonly selection = computed(() => {
     if (this.loading.value.status !== 'loaded') return null
     const { network } = this.loading.value
     if (this.kind === 'long-distance') {
-      return this.area.value === 'germany' ? selectGermany(network) : selectNetwork(network, [...network.routes.keys()])
+      if (this.area.value === 'germany') return selectGermany(network)
+      return { network, shown: selectNetwork(network, [...network.routes.keys()]) }
     }
     const hubs = this.selectedHubs.value
-    return hubs.length > 0 ? selectNetwork(network, connectedRoutes(network, hubs), hubs) : null
+    return hubs.length > 0 ? { network, shown: selectNetwork(network, connectedRoutes(network, hubs), hubs) } : null
   })
 
   /** The shown routes, in the order of the list. */
   readonly shownRoutes = computed(() =>
-    this.loading.value.status === 'loaded' && this.shown.value
-      ? listRoutes(this.loading.value.network, this.shown.value.routes)
-      : [],
+    this.selection.value ? listRoutes(this.selection.value.network, this.selection.value.shown.routes) : [],
   )
 
   /** Always one of the shown routes, or null. */
   readonly highlightedRoute = signal<number | null>(null)
 
   readonly highlight = computed(() =>
-    this.loading.value.status === 'loaded' && this.shown.value && this.highlightedRoute.value !== null
-      ? highlightRoute(this.loading.value.network, this.highlightedRoute.value, this.shown.value.ranges)
+    this.selection.value && this.highlightedRoute.value !== null
+      ? highlightRoute(this.selection.value.network, this.highlightedRoute.value, this.selection.value.shown.ranges)
       : null,
   )
 

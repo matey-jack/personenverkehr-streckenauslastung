@@ -41,23 +41,23 @@ test('only the regional network needs a selected hub station', async () => {
   const regional = new Viewer('regional')
   const longDistance = new Viewer('long-distance')
   await Promise.all([regional.load(), longDistance.load()])
-  expect(regional.shown.value).toBeNull()
-  expect(longDistance.shown.value?.routes).toEqual([0, 1, 2, 3])
+  expect(regional.selection.value).toBeNull()
+  expect(longDistance.selection.value?.shown.routes).toEqual([0, 1, 2])
 })
 
 test('the long-distance network starts with Germany, and changing the area keeps the highlighted route if possible', async () => {
-  // RB2b, the route 2, is entirely abroad.
+  // Only RE1 has a path within Germany.
   load.mockResolvedValue(withAbroad(decode(networkFile, routesFile), [GABEL, DORF, KREUZ]))
   const viewer = new Viewer('long-distance')
   await viewer.load()
-  expect(viewer.shown.value?.routes).toEqual([0, 1])
-  viewer.toggleHighlight(1)
+  expect(viewer.selection.value?.shown.routes).toEqual([0])
+  viewer.toggleHighlight(0)
   viewer.zoom.value = { factor: 2, center: { x: 1, y: 1 } }
   viewer.listScroll = 100
 
   viewer.showArea('entire')
-  expect(viewer.shown.value?.routes).toEqual([0, 1, 2, 3])
-  expect(viewer.highlightedRoute.value).toBe(1)
+  expect(viewer.selection.value?.shown.routes).toEqual([0, 1, 2, 3])
+  expect(viewer.highlightedRoute.value).toBe(0)
   expect(viewer.zoom.value).toBeNull()
   expect(viewer.listScroll).toBe(0)
 

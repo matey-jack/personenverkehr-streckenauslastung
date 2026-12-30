@@ -8,7 +8,7 @@ import { RouteList } from './view/RouteList.tsx'
 
 export function App() {
   const viewer = currentViewer.value
-  const { kind, selectedHubs, shown, shownRoutes, highlight } = viewer
+  const { kind, selectedHubs, selection, shownRoutes, highlight } = viewer
   const state = viewer.loading.value
   const network = state.status === 'loaded' ? state.network : null
   return (
@@ -31,14 +31,14 @@ export function App() {
             The network can't be shown: {state.message}
           </p>
         )}
-        {network && shown.value && (
+        {selection.value && (
           // The key keeps elements and tooltips of one network from being reused for the other.
           <div class="viewer" key={kind}>
             <div class="sidebar">
               {kind === 'long-distance' && <AreaChoice viewer={viewer} />}
               <RouteList viewer={viewer} routes={shownRoutes.value} />
             </div>
-            <NetworkGraph viewer={viewer} network={network} shown={shown.value} highlight={highlight.value} />
+            <NetworkGraph viewer={viewer} {...selection.value} highlight={highlight.value} />
           </div>
         )}
       </main>

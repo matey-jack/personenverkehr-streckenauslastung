@@ -155,29 +155,38 @@ test('without hub stations to select, they are drawn like any other station and 
   expect(stations.find(({ node }) => node === HUBSTADT)?.kind).toBe('stopping-station')
 })
 
-test('for Germany, shows the routes with a line section within it, up to the first station abroad', () => {
-  // RE1 and RB2a cross the border at Kreuz and come back at Gabel. S3 only crosses it, and RB2b is entirely abroad.
-  const { routes, ranges, stations } = selectGermany(withAbroad(network, [GABEL, DORF, KREUZ]))
-  expect(routes).toEqual([0, 1])
-  expect(ranges).toEqual([
+test('for Germany, shows the route spans with a line section within it, up to the first station abroad', () => {
+  // RE1 crosses the border at Kreuz and comes back at Gabel. RB2a only crosses it, and RB2b is entirely abroad.
+  const { shown } = selectGermany(withAbroad(network, [GABEL, DORF, KREUZ]))
+  expect(shown.routes).toEqual([0])
+  expect(shown.ranges).toEqual([
     { line: EASTERN, from: 0, to: 2 },
     { line: WESTERN, from: 0, to: 2 },
   ])
-  expect(stations.map(({ node }) => node)).toEqual([FELD, GABEL, HUBSTADT, KREUZ, OST, WEST])
+  expect(shown.stations.map(({ node }) => node)).toEqual([FELD, GABEL, HUBSTADT, KREUZ, OST, WEST])
   // By the whole network, although only one of its line sections is shown.
-  expect(stations.find(({ node }) => node === KREUZ)?.kind).toBe('junction')
+  expect(shown.stations.find(({ node }) => node === KREUZ)?.kind).toBe('junction')
 })
 
-test('for Germany, leaves out line sections across the border if only routes without one within Germany use them', () => {
-  // Only RB2a runs from Gabel to Dorf. The direct line from Gabel to Kreuz is used by RE1 and RB2b.
-  const { routes, ranges } = selectGermany(withAbroad(network, [KREUZ, FELD, OST, HUBSTADT, WEST]))
-  expect(routes).toEqual([1])
-  expect(ranges).toEqual([
-    { line: VIA_DORF, from: 0, to: 2 },
-    { line: EASTERN, from: 0, to: 1 },
-  ])
+test('for Germany, the regular coverage counts only for routes with a route span to show', () => {
+  // The coverage of RB2a leads from Feld to Ost, but none of its paths does.
+  expect(selectGermany(withAbroad(network, [GABEL, DORF, KREUZ, HUBSTADT, WEST])).shown.routes).toEqual([0])
+  // With a path within Germany, its coverage is shown as well.
+  const { shown } = selectGermany(withAbroad(network, [KREUZ, OST, HUBSTADT, WEST]))
+  expect(shown.routes).toEqual([0, 1])
+  expect(shown.ranges).toContainEqual({ line: EASTERN, from: 0, to: 2 })
 })
 
-test('for Germany, shows the same as without a limit if no station is abroad', () => {
-  expect(selectGermany(network)).toEqual(selectNetwork(network, [0, 1, 2, 3]))
+test('for Germany, leaves out the other route spans of a shown route, and other routes on the line sections', () => {
+  // Of RB2a, only the route span from Feld runs within Germany, not the one from Dorf to Kreuz.
+  const german = selectGermany(withAbroad(network, [DORF, KREUZ, OST, HUBSTADT, WEST]))
+  expect(german.shown.routes).toEqual([0, 1])
+  expect(german.network.routes.map((route) => route.routeSpans)).toEqual([[0], [1], [], []])
+  // RB2b also runs here.
+  expect(german.network.lines[DIRECT].sections[0]).toMatchObject({ routeSpans: [0], routes: [0] })
+  expect(german.network.lines[VIA_DORF].sections[1].routeSpans).toEqual([1])
+})
+
+test('for Germany, shows all routes with a known path if no station is abroad', () => {
+  expect(selectGermany(network).shown).toEqual(selectNetwork(network, [0, 1, 2]))
 })

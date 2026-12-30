@@ -64,7 +64,7 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
   with neither a path nor regular coverage is listed, but nothing of it can be drawn.
 - A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
   [../RoutesAndHubs.md](../RoutesAndHubs.md), "Which main route spans are shown"). In the regional network, it is never listed,
-  only its regular coverage counts; in the long-distance network, it is listed by its name only.
+  only its regular coverage counts; in the long-distance network, it is listed by its name only, but not for Germany.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
 - A path can use the same section twice (see the reversals and `repeated-section` in
   [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings").
@@ -80,7 +80,7 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
 ## How much data there is
 
 Measured on the files of 2026-12-28, to judge what needs optimizing. This is the regional network; the long-distance one
-has only 593 nodes and 138 routes, but shows 341 of its 698 line sections at once for Germany, and 675 for the entire
+has only 593 nodes and 138 routes, but shows 339 of its 698 line sections at once for Germany, and 675 for the entire
 network:
 
 | | |
