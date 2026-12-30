@@ -1,29 +1,33 @@
 import type { Network, Run } from '../data/model.ts'
 import { compareNames, displayName } from './names.ts'
 
-export interface NamedRoute {
-  route: number
-  /** As shown, see `displayName`. Not unique. */
+/** A name with all routes on the sections that have it, because names are not unique. */
+export interface NamedRoutes {
+  /** As shown, see `displayName`. */
   name: string
+  /** Those with a route span on the sections come first. */
+  routes: number[]
 }
 
-/** The routes running on some sections, each in only one of the two lists, in the natural order of their names. */
+/** The routes running on some sections, in natural order. No name occurs twice, not even across the two lists. */
 export interface RoutesOnSections {
-  /** The routes with a route span whose path uses one of the sections. */
-  routesOfSpans: NamedRoute[]
-  /** The other routes whose regular coverage includes one of the sections. */
-  otherRoutes: NamedRoute[]
+  /** The names of the routes with a route span whose path uses one of the sections. */
+  routesOfSpans: NamedRoutes[]
+  /** The names of only other routes, whose regular coverage includes one of the sections. */
+  otherRoutes: NamedRoutes[]
 }
 
 export function routesOn({ lines, routes, routeSpans }: Network, { line, from, to }: Run): RoutesOnSections {
   const sections = lines[line].sections.slice(from, to)
   const ofSpans = new Set(sections.flatMap((section) => section.routeSpans).map((span) => routeSpans[span].route))
-  const others = new Set(sections.flatMap((section) => section.routes).filter((route) => !ofSpans.has(route)))
-  const named = (indexes: Set<number>) =>
-    [...indexes]
-      .map((route) => ({ route, name: displayName(routes[route]) }))
-      .sort((a, b) => compareNames(a.name, b.name) || a.route - b.route)
-  return { routesOfSpans: named(ofSpans), otherRoutes: named(others) }
+  const byName = new Map<string, number[]>()
+  for (const route of new Set([...ofSpans, ...sections.flatMap((section) => section.routes)])) {
+    const name = displayName(routes[route])
+    byName.set(name, [...(byName.get(name) ?? []), route])
+  }
+  const named = [...byName].map(([name, routes]) => ({ name, routes })).sort((a, b) => compareNames(a.name, b.name))
+  const hasSpan = ({ routes }: NamedRoutes) => ofSpans.has(routes[0])
+  return { routesOfSpans: named.filter(hasSpan), otherRoutes: named.filter((entry) => !hasSpan(entry)) }
 }
 
 /** The first route span of the route whose path uses one of the sections, else its first one. Null if it has none. */

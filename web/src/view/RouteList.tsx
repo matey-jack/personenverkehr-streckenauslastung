@@ -26,7 +26,12 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
   useLayoutEffect(() => {
     if (scrolledTo.current.route === route && scrolledTo.current.routeSpan === routeSpan) return
     scrolledTo.current = { route, routeSpan }
-    list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+    const entry = list.current?.querySelector('[aria-pressed="true"]')
+    if (!list.current || !entry) return
+    const visible = list.current.getBoundingClientRect()
+    const { top, bottom } = entry.getBoundingClientRect()
+    // In the middle, so that other routes with the same name are visible too.
+    if (top < visible.top || bottom > visible.bottom) entry.scrollIntoView({ block: 'center' })
   }, [route, routeSpan])
   const hide = () => {
     tooltip.value = null

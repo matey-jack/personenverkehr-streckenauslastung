@@ -5,7 +5,7 @@ import { placeAtMouse, placeBesidePath } from '../geo/place.ts'
 import type { Point } from '../geo/project.ts'
 import { hopsAt, type Place, type SelectedSpan } from '../network/highlight.ts'
 import type { HopPath } from '../network/hops.ts'
-import { type NamedRoute, routesOn } from '../network/routesOn.ts'
+import { type NamedRoutes, routesOn } from '../network/routesOn.ts'
 import type { Viewer } from '../state.ts'
 import type { TooltipState } from './tooltipState.ts'
 
@@ -142,24 +142,30 @@ interface RoutesProps {
 
 function Routes({ viewer, network, shownRoutes, sections }: RoutesProps) {
   const { routesOfSpans, otherRoutes } = routesOn(network, sections)
-  const list = (routes: NamedRoute[]) => (
+  const list = (entries: NamedRoutes[]) => (
     <ul>
-      {routes.map(({ route, name }) => (
-        <li key={route}>
-          {shownRoutes.includes(route) ? (
-            <button
-              type="button"
-              class="tooltip-route"
-              aria-pressed={viewer.isSelectedOn(route, sections)}
-              onClick={() => viewer.toggleRouteOn(route, sections)}
-            >
-              {name}
-            </button>
-          ) : (
-            <span class="not-shown">{name}</span>
-          )}
-        </li>
-      ))}
+      {entries.map(({ name, routes }) => {
+        // If several have the name, the list shows them next to each other, so that the user can choose another one there.
+        const candidates = routes.filter((route) => shownRoutes.includes(route))
+        const selected = candidates.find((route) => viewer.isSelectedOn(route, sections))
+        const route = selected ?? candidates[0]
+        return (
+          <li key={name}>
+            {route === undefined ? (
+              <span class="not-shown">{name}</span>
+            ) : (
+              <button
+                type="button"
+                class="tooltip-route"
+                aria-pressed={selected !== undefined}
+                onClick={() => viewer.toggleRouteOn(route, sections)}
+              >
+                {name}
+              </button>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
   return (

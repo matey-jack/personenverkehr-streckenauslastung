@@ -58,11 +58,11 @@ Behavior:
  - A hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
    already: it would add nothing.
  - Hovering over a line section shows a tooltip with the names of the routes that have a main route span passing there
-   and, below a separator, of the other routes with this line section in their regular coverage. Each route is
-   listed only once; one that belongs on both sides of the separator is listed above it. Routes that share a name are
-   listed separately.
+   and, below a separator, of the other routes with this line section in their regular coverage. Names are listed once
+   each; one that is on both sides of the separator is listed only above it.
  - **Selecting a route in the tooltip:** clicking the name of a shown route there does the same as clicking it in the
-   list, and the list scrolls to it if it is out of sight. The names of other routes are paler and can't be clicked:
+   list, and the list scrolls to it if it is out of sight. If several shown routes on the line section have the name, this
+   selects the first one; the others are next to it in the list, where the user can choose between them. The names of other routes are paler and can't be clicked:
    routes are added only by selecting hub stations.
  - So that the mouse can reach a tooltip, it doesn't follow the mouse along a line section, and it stays for
    `LEAVE_DELAY` after the mouse has left. It stays as long as the mouse is over a tooltip with route names. Another line

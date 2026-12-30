@@ -41,14 +41,18 @@ test('lists a route as another one only if none of its route spans uses any of t
   })
 })
 
-test('lists routes with the same name separately, because each can be selected', () => {
+test('lists each name once with all routes that have it, those with a route span there first', () => {
   const western = { line: WESTERN, from: 0, to: 1 }
-  expect(routesOn(named('S6', 'S6', 'S8', 'S6'), western)).toEqual({
+  expect(routesOn(named('S6', 'S6', 'S6', 'S7'), western)).toEqual({
+    routesOfSpans: [{ name: 'S6', routes: [0, 1] }],
+    otherRoutes: [{ name: 'S7', routes: [3] }],
+  })
+  expect(routesOn(named('S6', 'S7', 'S8', 'S6'), western)).toEqual({
     routesOfSpans: [
-      { route: 0, name: 'S6' },
-      { route: 1, name: 'S6' },
+      { name: 'S6', routes: [0, 3] },
+      { name: 'S7', routes: [1] },
     ],
-    otherRoutes: [{ route: 3, name: 'S6' }],
+    otherRoutes: [],
   })
 })
 
