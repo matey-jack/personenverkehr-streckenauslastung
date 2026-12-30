@@ -142,13 +142,19 @@ that only the regional network knows. So we merge them into one **full network**
 2. **Map the abstract line sections:** find the path in the full network that each one stands for. For Würzburg –
    Treuchtlingen, this is the line via Ansbach. For Hannover – Göttingen, there is none, as the trains are too fast for
    every path. So a new line section is added to the full network.
-3. **Derive the long-distance view:** take all line sections of the full network that these paths use, and leave out the
-   stations that don't matter for long-distance trains. Two kinds of nodes are found on the way: Ansbach is one because
-   other long-distance trains stop there. Frankfurt Stadion is one because the paths from Frankfurt Süd and from Frankfurt
-   Flughafen to Mannheim meet there, so this station is promoted.
-4. **Path the other hops:** those without an abstract line section get a path in the long-distance view. If there is no
-   convincing one, we search the full network. Only this can find lines that no abstract line section uses.
-5. **Derive the long-distance view again,** now from the paths of all hops.
+3. **Path the other hops:** those without an abstract line section already have a path in the abstract network. We replace
+   each abstract line section in it by its mapping. If the result isn't convincing, we search the full network.
+4. **Derive the long-distance view:** take all line sections of the full network that the paths of the hops use, and leave
+   out the stations that don't matter for long-distance trains. Where paths overlap only partly, they are divided at the
+   station where they part. Ansbach is such a node, and other long-distance trains stop there. Frankfurt Stadion is one,
+   too, because the paths from Frankfurt Süd and from Frankfurt Flughafen to Mannheim meet there. No long-distance train
+   stops there, so this station is promoted.
+
+So the long-distance view gets line sections that the abstract network doesn't have, in two ways:
+
+- **By dividing** (steps 2 and 4): the paths of two abstract line sections overlap. Würzburg – Treuchtlingen and Würzburg –
+  Ansbach share the line to Ansbach. This leaves Ansbach – Treuchtlingen, which is new.
+- **By searching** (step 3): a hop takes a line that no abstract line section is mapped to.
 
 The terms for this:
 

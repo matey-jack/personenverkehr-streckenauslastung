@@ -7,12 +7,22 @@ that are not revealed directly by a filling hop chain.
 The application is going to have one full network for both regional and long-distance trains, but we keep two separate
 views of it. Each shows only its own routes. The terms are defined in [Domain.md](Domain.md), "Merging the networks".
 
-TODO: our general approach of deriving two networks and then merging them has a big advantage that both intermediate 
-networks can be viewed by themselves, but it has the disadvantage that some hops in the abstract network get pathed to 
-completed absurd paths. This can later introduce errors that we otherwise wouldn't have. We should therefore have a 
-serious think about other ways to get to the same end result! After all, our frontend behavior for long-distance and 
-regional networks does not depend on its historic origins and can be kept and even improved using the full network 
-only!
+## Why we still derive two networks
+
+Deriving two networks and then merging them has a disadvantage: some hops get absurd paths in the abstract network, and
+these could cause errors later. The frontend doesn't need two networks, as both views come from the full network. So could
+we path the long-distance hops directly in the full network?
+
+We tried that, see "Findings of a trial", and it is clearly worse: the regional network has so many lines that several
+paths fit the travel time of a long hop. The abstract network knows which stations long-distance trains really connect,
+and that is the best hint we have. So we keep it, but as an intermediate result:
+
+- Its line sections are mapped one by one. The absurd paths don't matter for this, because whether a hop becomes a line
+  section doesn't depend on the paths of the trips.
+- Its paths are only a first suggestion. Each one is checked, and replaced if it isn't convincing.
+
+What remains is the risk of a wrong path that passes the check. Not tried yet: starting with the regional network and
+adding the long-distance hops from the shortest to the longest, without an abstract network.
 
 ## The two views
 
@@ -46,7 +56,8 @@ long-distance line section maps to a regional path or is a new section in the fu
 
 Additionally and importantly, the basic long-distance network derived just from GTFS trip hops is missing some line 
 sections that also correspond to paths in the regional network. (Or sometimes even just hops or hop chains or lines in 
-that network.) How those missing line sections are found is described in "The algorithm".
+that network.) They are found in two ways, by dividing and by searching, see [Domain.md](Domain.md), "Merging the
+networks".
 
 ## Data model
 
@@ -54,13 +65,78 @@ Everything is stored in terms of the full network, and the long-distance view is
 
 | Data | Content |
 |---|---|
-| **abstract network** | As derived now, in a file of its own. The merging only reads it. TODO: is it actually useful to write this out if we don't have any viewer for this anymore? If we want to keep it, let's maybe use parquet instead of JSON.|
+| **abstract network** | As derived now. The merging only reads it, in the same run of the pipeline, so it needs no file once the frontend shows the long-distance view instead. To check it, there are the reports. |
 | **full network** | Everything from the regional network, the long-distance-only line sections with their stations, and later the manually defined subnetworks. Each node and line section has its origin. |
 | **mappings** | For each abstract line section, a path in the full network and a status: clear, doubtful or manual. For a long-distance-only line section, the path is just this one. |
-| **paths of the hops** | For each hop of a trip group, a path in the full network, and where it comes from: a mapping, the long-distance view, a search in the full network, or a manual decision. The timetables use these paths. |
+| **paths of the hops** | For each hop of a trip group, a path in the full network, and where it comes from: a mapping, the abstract network, a search in the full network, or a manual decision. The timetables use these paths. |
 | **long-distance view** | Its nodes and view sections, each with its path in the full network. It has no information of its own. |
 
 All of them use the same station IDs.
+
+### Travel times in the full network
+
+To compare long-distance hops with paths in the full network, its line sections need travel times of long-distance trains.
+They come from the mappings, starting with the abstract line sections that have the shortest paths:
+
+- The line sections of the path that already have a time keep it. The others share the remaining time, in proportion to
+  their regional travel times.
+- If the remaining time is implausible, for example negative, the others get an estimate instead, and the mapping is
+  reported. This can be a sign of a wrong mapping, such as Dortmund – Gelsenkirchen via Bochum.
+- Line sections that no mapping uses get an estimate, too: the regional time, shortened because long-distance trains don't
+  stop there.
+
+### Promoted stations and pure junctions
+
+In both, no long-distance trip stops, so neither counts as a station in between when a hop is compared with a path. They
+differ in how we know in which directions trains can run, for example that none can run from one branch to the other:
+
+- **Regional station,** promoted or not: a path can go from one line section to another if the path of a regional trip or a
+  mapping does. The mappings alone aren't enough: none goes from Frankfurt Hbf via Frankfurt Stadion towards Mannheim, but
+  regional trains do.
+- **Pure junction:** the manual input tells the directions, see [LongDistanceNetwork.md](LongDistanceNetwork.md),
+  "Manually added junctions".
+
+## The algorithm
+
+The steps are those in [Domain.md](Domain.md), "Merging the networks". They run once, in this order, and no step uses the
+result of a later one. In particular, the long-distance view is only the last step, and nothing is pathed in it.
+
+**Mapping (step 2).** The candidates are paths in the regional network, compared by travel time.
+
+- For a new parallel section, candidates that pass all stations of its hop chain are left out first. The section only exists
+  because its trips are too fast for this way. It can still be mapped to another candidate: Stuttgart – Ulm isn't
+  mapped to the line via Göppingen, but to the one via Merklingen. München Pasing – München Ostbahnhof has no other one:
+  the trips take 11 minutes, and all candidates that avoid München Hbf take at least 30. So it becomes long-distance-only.
+- If no candidate is left, because the fast trips are too fast for all of them or a station is missing in the regional
+  network, a long-distance-only line section is added to the full network. The median isn't enough for this: because of a
+  closure, that of Ingolstadt – Nürnberg fits the path via Treuchtlingen. (The right path via Allersberg and Kinding is
+  missing in the regional network, also because of the closure.)
+- In all other cases, the best path is taken, and reported if it is doubtful.
+
+**Pathing the other hops (step 3).** A hop with an abstract line section takes its mapping. Every other hop already has a
+path in the abstract network. In this path, each abstract line section is replaced by its mapping, which gives a path in the
+full network. It is kept if it is convincing: it fits the travel time, is no detour, and passes no station twice.
+
+Otherwise, the full network is searched. There are two reasons why the abstract network may have no convincing path:
+
+- The line is known, but the abstract network lacks a node where the hop would have to join or leave an abstract line
+  section. For example, a hop Ansbach – Treuchtlingen can't use the section Würzburg – Treuchtlingen there. In the full
+  network it can use the same line, because the mapping passes Ansbach. The search prefers such lines.
+- No abstract line section is mapped to the line. Then only the search can find it.
+
+Without limits, the search does more harm than good, so:
+
+- Line sections that no mapping uses count as longer, so that a path leaves the known lines only where it has to.
+- The path found is only taken if there was none before, or if it is clearly shorter and fits the travel time at least as
+  well.
+- All hops are searched in the same state of the network. So the result doesn't depend on their order, and a line found for
+  one hop doesn't attract the trips of others. The report lists the hops for which a line was added.
+
+Manual decisions override the mappings and the paths. If possible, those about mappings have the same format as those about
+pathing.
+
+Not solved: a wrong path that fits the travel time and is no detour isn't noticed. In the trial, this happens to some of the
+trips Frankfurt Hbf – Mannheim, which run via Darmstadt.
 
 ### Deriving the long-distance view
 
@@ -71,67 +147,11 @@ The input is a set of paths in the full network, and nothing else:
    line sections meet. The latter are promoted stations, or pure junctions.
 3. Everything between two neighbouring nodes becomes one view section.
 
-The travel time of a view section is that of the hop between its ends, if there is an abstract line section with the same
-path. Otherwise, it is the sum over its line sections in the full network, see "Travel times in the full network".
-TODO: since long-distance trips are usually faster we might need to take the time of the long-distance hop and pro-rate 
-it using data from the underlying path. We should also take into account where this data comes from: if part of the 
-path is used by another long-distance trip, that value should be prioritized and the other part of the path just 
-assigned the remaining time.
-
-also TODO: clarify how this travel time rule interacts with "Travel times in the full network". Maybe the latter 
-section just needs to move up: we need the full network to put the view on it!
-
-### Promoted stations and pure junctions
-
-In both, no long-distance trip stops, so neither counts as a station in between when a hop is compared with a path. They
-differ in how we know in which directions trains can run, for example that none can run from one branch to the other:
-
-- **Promoted station:** a path can go from one line section to another if the path of a regional trip or a mapping does.
-  The mappings alone aren't enough: none goes from Frankfurt Hbf via Frankfurt Stadion towards Mannheim, but regional
-  trains do.
-- **Pure junction:** the manual input tells the directions, see [LongDistanceNetwork.md](LongDistanceNetwork.md),
-  "Manually added junctions".
-
-### Travel times in the full network
-
-To compare long-distance hops with paths in the full network, its line sections need travel times of long-distance trains:
-
-- Where mappings use a line section, the time of each abstract line section is divided among its path, in proportion to
-  the regional travel times. If there are several, the median is taken, weighted by trip days.
-- Elsewhere, the time is estimated from the regional one, which is longer because of the stops.
-
-## The algorithm
-
-The steps are those in [Domain.md](Domain.md), "Merging the networks". The details:
-
-**Mapping (step 2).** The candidates are paths in the regional network, compared by travel time.
-
-- If the fast trips are too fast for all of them, or a station is missing there, a long-distance-only line section is added
-  to the full network. The median isn't enough for this: because of a closure, that of Ingolstadt – Nürnberg fits the path
-  via Treuchtlingen. (The right path via Allersberg and Kinding is missing in the regional network, also because of the
-  closure.)
-- A new parallel section can't be mapped to a path along the hop chains that it is parallel to.
-- In all other cases, the best path is taken, and reported if it is doubtful.
-
-**Pathing the other hops (step 4).** A hop with an abstract line section takes its mapping. All others are first pathed
-in the long-distance view. It has few parallel lines, so there are fewer ambiguous cases than in the full network. But it
-only has lines that some mapping uses. So mapping can reveal a shorter section on a known line, such as Ansbach –
-Treuchtlingen, but never a line that is new to long-distance trains.
-
-If the view has no path that fits, or only a detour, the full network is searched. Without limits, this does more harm than
-good, so:
-
-- Line sections that no mapping uses count as longer, so that a path leaves the known lines only where it has to.
-- The path found is only taken if it is clearly shorter than the one in the view, and fits the travel time at least as
-  well.
-- All hops are searched in the same state of the network. So the result doesn't depend on their order, and a line found for
-  one hop doesn't attract the trips of others. The report lists the hops for which a line was added.
-
-Manual decisions override the mappings and the paths. If possible, those about mappings have the same format as those about
-pathing.
-
-Not solved: a wrong path in the view that fits the travel time and is no detour isn't noticed. In the trial, this happens
-to Frankfurt Hbf – Mannheim, which runs via Darmstadt.
+The travel time of a view section is the sum over its line sections in the full network. The view has no travel times of
+its own. TODO: there is actually no such thing as "travel time of a line section or line or path", since this depends on
+the performance and max speed of the train as well as the stopping pattern. At the minimum, we need to distinguish 
+regional and long-distance travel times. At the maximum, every trip group of every route should have it's travel time 
+recorded. An intermediate granularity would be to store min/med/max time per route or route span.
 
 ### Findings of a trial
 
@@ -139,8 +159,9 @@ A simplified simulation with the data of 2026-12-30: only hops and line sections
 manual decisions, and with the shortest candidate that fits instead of the best match.
 
 - 18 abstract line sections are long-distance-only, and 310 are mapped to a regional path.
-- The long-distance view derived from these has 359 view sections and 42 promoted stations. 102 abstract line sections are
-  divided, 36 of them at stations where long-distance trips stop, among them Würzburg – Treuchtlingen.
+- The long-distance view derived from these mappings alone has 359 view sections and 42 promoted stations. 102 abstract line
+  sections are divided, 36 of them at stations where long-distance trips stop, among them Würzburg – Treuchtlingen.
+- For 12 mappings, the remaining travel time is implausible.
 - Most promoted stations look right, such as Frankfurt Stadion, Bebra, Wunstorf, Elmshorn and Plochingen. Some may only be
   there because S-Bahn trains have tracks of their own, such as Nürnberg-Steinbühl.
 - Trains from Frankfurt Flughafen towards Mannheim join at Frankfurt Stadion instead of Zeppelinheim, because the
@@ -149,19 +170,23 @@ manual decisions, and with the shortest candidate that fits instead of the best 
 The paths of the hops that have no abstract line section, in trip days. A detour is more than 1.5 times as long as the
 distance between the two ends, both as the crow flies:
 
-| Hops are pathed in | Detours | Second path about as good |
+| Paths of the hops | Detours | Second path about as good |
 |---|---|---|
-| the abstract network, as now | 5.4 % | 7.6 % |
-| the long-distance view | 5.4 % | 9.9 % |
-| the view, then the full network with the limits above | 3.9 % | 11.5 % |
-| the view, then the full network without limits | 8.2 % | 15.2 % |
-| only the full network | 6.9 % | 42.5 % |
+| in the abstract network, as now | 5.4 % | 7.6 % |
+| **from the abstract network, then a search with limits** | 3.9 % | 15.1 % |
+| in a preliminary long-distance view, then a search with limits | 3.2 % | 11.8 % |
+| in a preliminary long-distance view, then a search without limits | 6.3 % | 13.1 % |
+| only a search in the full network, preferring line sections of the mappings | 8.2 % | 31.4 % |
+| only a search in the full network | 5.6 % | 37.0 % |
 
-So the long-distance view alone removes no detours: that takes the search in the full network, and only with limits. The
-many promoted stations it adds (75 instead of 42) still need a look.
+- We chose the second row. The third one has slightly fewer detours, but needs the view before it is complete, and sends
+  Fulda – Eisenach via Kassel. The second one finds the right path via Bebra for nearly all of these trips. If the median of
+  the mappings is taken for the travel times instead, both have about the same number of detours (3.7 % and 3.9 %).
+- About 11 % of the trip days get another path than the one from the abstract network.
+- The final view has 77 promoted stations. The additional ones still need a look.
 
 ## Examples to fix
 
-Trips between Würzburg and Treuchtlichen should go via Ansbach. Currently, they can't be pathed so, because the line
-section Ansbach to Treuchtlingen is missing. Instead, there is a section Würzburg to Treuchtlingen, which should be
-mapped to the path via Ansbach.
+Trips between Würzburg and Treuchtlingen should go via Ansbach. The abstract network has a section Würzburg – Treuchtlingen
+that bypasses Ansbach. The mapping (step 2) puts it on the line via Ansbach, and with it all trips with this hop. No search
+is needed. In the long-distance view, Ansbach then divides it into two view sections, so Ansbach – Treuchtlingen appears.

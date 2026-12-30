@@ -46,7 +46,7 @@ Decisions about line sections or pathing:
 - Stuttgart – Ulm: some trips of route 42 seem to take the direct line, but the decision sends all of them via Göppingen.
 
 To be checked once the mappings exist (increment 1b), as they may be wrong:
-- Frankfurt Hbf – Mannheim runs via Darmstadt in the trial (check after increment 1d).
+- Frankfurt Hbf – Mannheim runs via Darmstadt for some trips in the trial (check after increment 1d).
 - Dortmund – Gelsenkirchen is mapped to the path via Bochum.
 - Nürnberg-Steinbühl becomes a promoted station, perhaps only because S-Bahn trains have tracks of their own.
 
@@ -67,6 +67,9 @@ take as long. The more line sections the network has, the more often this happen
 
 Done when: fewer trip days are on detours, but Hanau – Würzburg still runs via Fulda after 8 November.
 
+Increments 1b to 1d build the steps of the merging one after the other. Each one extends the same single run of the pipeline;
+nothing is repeated.
+
 ### 1b. Mapping report
 
 - Map each abstract line section to the regional network, and write a report with the path, the fit and the status.
@@ -77,22 +80,25 @@ Ingolstadt – Nürnberg isn't mapped to the path via Treuchtlingen.
 
 ### 1c. Long-distance view
 
-- Build the full network, and derive the long-distance view from the mappings, with promoted stations.
+- Build the full network with its travel times.
+- Path all other hops by replacing the abstract line sections in their paths by the mappings, still without a search.
+- Derive the long-distance view from the paths of all hops, with promoted stations.
 - Show it in the frontend instead of the abstract network, with the origin of nodes and line sections, and with the
-  abstract line sections in the tooltips.
-- Path all other hops in it. At promoted stations, the path finder only allows the directions that regional trips or
-  mappings use. Increment 3 needs the same.
+  abstract line sections in the tooltips. Then stop writing the files of the abstract network.
 
-Done when: trips Würzburg – Treuchtlingen run via Ansbach, the lines from Frankfurt Süd and Frankfurt Flughafen to Mannheim
-meet at Frankfurt Stadion, and there are not more trip days on detours than before.
+Done when: the view has the sections Würzburg – Ansbach and Ansbach – Treuchtlingen instead of Würzburg – Treuchtlingen
+(this only takes the mapping from 1b), and the lines from Frankfurt Süd and Frankfurt Flughafen to Mannheim meet at
+Frankfurt Stadion. Detours are only reduced in 1d.
 
 ### 1d. Searching the full network
 
-- For hops without a convincing path in the long-distance view, search the full network, and derive the view again.
+- For hops without a convincing path after 1c, search the full network, before the view is derived. At stations where no
+  long-distance trip stops, the path finder only allows the directions that regional trips or mappings use. Increment 3
+  needs the same.
 - Report the hops for which each line was added.
 
-Done when: fewer trip days are on detours, Hamburg – Uelzen doesn't run via Büchen, and the newly promoted stations look
-right.
+Done when: fewer trip days are on detours, Fulda – Eisenach runs via Bebra, Hamburg – Uelzen doesn't run via Büchen, and the
+newly promoted stations look right.
 
 ### 1e. Manual decisions for the rest
 
