@@ -85,8 +85,7 @@ It is shown like the regional one, except for this:
 
 - There is no selection of hub stations, so the header has neither the search box nor the pills. All stations are drawn
   as the same circle, whatever their kind, and no station can be clicked.
-- Two radio buttons above the list choose what is shown: "Germany", which is the default, or "Entire network". They stay
-  visible while the list scrolls.
+- Instead, two radio buttons in the header choose what is shown: "Germany", which is the default, or "Entire network".
   - **Germany:** only the main route spans whose path has at least one line section with both ends in Germany are shown,
     and the shown routes are those with such a route span. The other route spans of these routes are missing in the list,
     in the graph and when the route is highlighted. The graph has only the line sections with at least one end in

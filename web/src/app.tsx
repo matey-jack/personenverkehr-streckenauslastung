@@ -22,6 +22,7 @@ export function App() {
           ) : (
             <HubPills viewer={viewer} network={network} />
           ))}
+        {network && kind === 'long-distance' && <AreaChoice viewer={viewer} />}
       </header>
       <main>
         {state.status === 'loading' && <p>Loading the network…</p>}
@@ -34,7 +35,6 @@ export function App() {
           // The key keeps elements and tooltips of one network from being reused for the other.
           <div class="viewer" key={kind}>
             <div class={`sidebar ${kind}`}>
-              {kind === 'long-distance' && <AreaChoice viewer={viewer} />}
               <RouteList viewer={viewer} routes={shownRoutes.value} />
             </div>
             <NetworkGraph

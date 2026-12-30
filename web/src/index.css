@@ -186,6 +186,17 @@ h1 .network-title {
   background: #fff;
 }
 
+/* Choice between Germany and the entire network */
+
+.area-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+
 /* Sidebar */
 
 .viewer {
@@ -201,15 +212,6 @@ h1 .network-title {
   flex-direction: column;
   gap: 0.5rem;
   width: 14rem;
-}
-
-.area-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  border: none;
-  padding: 0 0.5rem;
 }
 
 .route-list {
