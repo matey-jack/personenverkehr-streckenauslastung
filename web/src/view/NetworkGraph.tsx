@@ -331,23 +331,25 @@ function Station({
   )
   if (kind !== 'hub') return circle
   const selected = viewer.selectedHubs.value.includes(node)
-  const add = () => {
-    if (addsRoute) viewer.addHub(node)
+  const canToggle = selected || addsRoute
+  const toggle = () => {
+    if (selected) viewer.removeHub(node)
+    else if (addsRoute) viewer.addHub(node)
   }
   return (
     // biome-ignore lint/a11y/useSemanticElements: there is no button element in SVG.
     <g
       class="hub-button"
       role="button"
-      tabindex={addsRoute || selected ? 0 : undefined} // In SVG, attribute names are case-sensitive.
+      tabindex={canToggle ? 0 : undefined} // In SVG, attribute names are case-sensitive.
       aria-label={name}
       aria-pressed={selected}
-      aria-disabled={!addsRoute}
-      onClick={add}
+      aria-disabled={!canToggle}
+      onClick={toggle}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault() // The space key would scroll.
-        add()
+        toggle()
       }}
     >
       {circle}

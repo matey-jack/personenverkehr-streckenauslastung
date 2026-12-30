@@ -63,7 +63,8 @@ Sidebar:
 Behavior:
  - Only the first hub station of the graph is selected via the search box. Others are selected by clicking them on the 
    graph. (The rationale for this is organic growth of the graph, no accidentally adding remote stations.)
- - A hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
+ - Clicking a selected hub station on the graph removes it again, like the button of its pill.
+ - Any other hub station is drawn paler and can't be clicked if all routes with a main route span connected to it are shown
    already: it would add nothing.
  - Hovering over a line section shows a tooltip with the names of the routes that have a main route span passing there
    and, below a separator, of the other routes with this line section in their regular coverage. Names are listed once

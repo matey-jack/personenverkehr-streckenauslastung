@@ -486,7 +486,8 @@ h1 .network-title {
   stroke: #000;
 }
 
-.hub-button[aria-disabled="false"]:hover .hub {
+/* Not a selected one: right after the click that selected it, it would look as if it were not. */
+.hub-button[aria-disabled="false"][aria-pressed="false"]:hover .hub {
   fill: var(--accent-light);
 }
 
