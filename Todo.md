@@ -33,20 +33,45 @@ To be decided before increment 4:
 1. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
    by length, and take the median over all hops with the section.
 
-To be decided before merging long-distance and regional networks: 
- - should the regional network be compared week by week as well?
-
 ## Increments
 
-### 2. When a route span is selected, show stops and passed stations differently
+Increment 2 is about seeing where the trips of a route span stop, and how the hops between these stops have been routed
+through other stations. It only changes the long-distance network; the regional one keeps its behavior, see "Merging
+long-distance and regional networks". Its first part, 2a, concerns only the frontend, so it is in
+[web/Todo.md](web/Todo.md).
 
-Hubs and stations should not look different in the graph. Both should be a circle as currently for the hubs.
+### 2b. Stop shares and all paths of a route span
 
-A station where most trips of a route do stop should show differently, maybe a filled circle? 
+- Write the different stop sequences of each main route span to `routes.json`, each with its trip days per direction and
+  its path. The frontend computes the shares from them, so that thresholds can change without running the pipeline.
+- The share of a station is that of the trips that stop there, among those whose path passes it, in trip days. The
+  station is shown by it, instead of only as a stop or passed as in 2a:
+  - from 90 %: a filled circle
+  - from 10 % to below 90 %: a pie with the share
+  - above 0, but below 10 %: a hollow circle
+  - no trip stops: a tick across the line. The station is on the path only because of the trip pathing.
+- The tooltip of a station has the share for each direction.
+- Draw all paths that the trips of the selected route span take, not only that of the typical stop sequence. The width
+  shows the share of the trips.
+- List the stop sequences below the graph: one row each, those with the most trip days first, and one column per station.
+  Hovering over a row shows only its path. Decide how to shorten long lists: ICE 42 Hamburg-Altona – München has 47 stop
+  sequences.
 
-to be decided: 
- - threshold for percentage of trips of a route span stopping at a station to mark it as a stop.
- - maybe use different colors or color saturation for different percentages of stopping trips?
+Done when: for ICE 10 Berlin Hbf – Köln Hbf, both the path via Wuppertal and the one via Düsseldorf are drawn, and
+Dortmund is a pie.
+
+### 2c. Show how certain the path of a hop is
+
+- Write to `routes.json` what the trip pathing found for each hop: the travel time of the trips, how it fits the path,
+  and the doubts.
+- Show each hop of the selected route span by it:
+  - solid: the hop has a line section of its own, or other trips of the route span stop in between
+  - dashed: only the travel time supports the path
+  - in a warning color: there is a doubt about its path
+- The tooltip of a hop also has its travel time, that of its path, and the fit.
+
+Done when: for ICE 10, the hop Hamm – Hagen shows the doubt, and its tooltip says that trips take 30 minutes and are routed
+via Dortmund.
 
 ### 4. Manually added junctions
 
@@ -60,6 +85,16 @@ to be decided:
   replace the makeshift pathing decision for Stuttgart – Mannheim.
 
 Done when: the three lines meet at Planena, and the trips Halle – Erfurt and Leipzig – Erfurt share the line from there.
+
+# Merging long-distance and regional networks
+
+- TODO: define a common data model and a common behavior of the frontend for both networks. So far, only the long-distance
+  network lets the user select a single route span and shows where its trips stop and how certain their paths are. To be
+  decided for this:
+  - how a hub station still shows that it can be clicked, if all stations look the same
+  - how large the circles are: regional stations are often only about 3 km apart, so circles as large as those of the hub
+    stations overlap in large graphs
+- To be decided before merging: should the regional network be compared week by week as well?
 
 # Documentation
 
@@ -78,6 +113,13 @@ Done when: the three lines meet at Planena, and the trips Halle – Erfurt and L
 - Maybe we need a general routing rule that allows only S-Bahn trains on the few lines that we know to be S-Bahn only.
   (City tunnel Leipzig notably isn't, so if there were any wrongly routed other trains there, we'd need to check them
   individually.)
+
+# Maybe later
+
+- **Show the rejected paths** (long-distance network viewer, follows increment 2c): clicking a hop draws the other
+  candidates faintly, with their travel times. A button could copy the row for `pathing-decisions.csv`.
+- **Filter by week** (long-distance network viewer, follows increment 2b): show the stops and paths of a route span only
+  for the trips of a chosen week, because closures change the paths.
 
 # Optional small features
 
