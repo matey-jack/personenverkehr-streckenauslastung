@@ -34,7 +34,7 @@ In this order, each definition only needs those before it:
 | **junction** | A node with at least three line sections. | |
 | **junction station** | A junction that is a station. In the network derived from GTFS data, all junctions are. | |
 | **line** | A sequence of line sections from one junction or terminal to the next. All stations in between are stopping stations. | `NetLine`, web: `Line` |
-| **network** | All lines with their nodes. | web: `RegionalNetwork` |
+| **network** | All lines with their nodes. | |
 | **path** | A sequence of connected line sections from one station to another. It can be a single line section. | `NetworkPath` |
 | **run** | A stretch of a single line. Paths and coverages are stored as lists of runs. | `LineRun`, web: `Run` |
 

@@ -1,9 +1,10 @@
-import type { RegionalNetwork } from '../data/model.ts'
-import { compareNames } from './names.ts'
+import type { Network } from '../data/model.ts'
+import { compareNames, displayName } from './names.ts'
 
 /** An entry of the list of the shown routes. */
 export interface ListedRoute {
   route: number
+  /** As shown, see `displayName`. */
   name: string
   agency: string | null
   /** Its route spans with the names of their end stations, the primary one first. */
@@ -13,7 +14,7 @@ export interface ListedRoute {
 const allEnds = ({ routeSpans }: ListedRoute) => routeSpans.map(({ ends }) => ends).join()
 
 /** The shown routes in the natural order of their names. */
-export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shownRoutes: number[]): ListedRoute[] {
+export function listRoutes({ nodes, routes, routeSpans }: Network, shownRoutes: number[]): ListedRoute[] {
   const nameOf = (stop: number | null | undefined) => (stop == null ? '?' : nodes[stop].name)
   const spansOf = (route: number) =>
     routes[route].routeSpans.map((span) => {
@@ -22,8 +23,8 @@ export function listRoutes({ nodes, routes, routeSpans }: RegionalNetwork, shown
     })
   return shownRoutes
     .map((route) => {
-      const { name, agency } = routes[route]
-      return { route, name, agency, routeSpans: spansOf(route) }
+      const { agency } = routes[route]
+      return { route, name: displayName(routes[route]), agency, routeSpans: spansOf(route) }
     })
     .sort((a, b) => compareNames(a.name, b.name) || compareNames(allEnds(a), allEnds(b)))
 }

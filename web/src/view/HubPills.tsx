@@ -1,23 +1,23 @@
-import type { RegionalNetwork } from '../data/model.ts'
-import { clearHubs, removeHub, selectedHubs } from '../state.ts'
+import type { Network } from '../data/model.ts'
+import type { Viewer } from '../state.ts'
 
-export function HubPills({ network }: { network: RegionalNetwork }) {
+export function HubPills({ viewer, network }: { viewer: Viewer; network: Network }) {
   return (
     <div class="hub-pills">
       <ul aria-label="Selected hub stations">
-        {selectedHubs.value.map((hub) => {
+        {viewer.selectedHubs.value.map((hub) => {
           const { name } = network.nodes[hub]
           return (
             <li key={hub}>
               {name}
-              <button type="button" aria-label={`Remove ${name}`} onClick={() => removeHub(hub)}>
+              <button type="button" aria-label={`Remove ${name}`} onClick={() => viewer.removeHub(hub)}>
                 ×
               </button>
             </li>
           )
         })}
       </ul>
-      <button type="button" onClick={clearHubs}>
+      <button type="button" onClick={() => viewer.clearHubs()}>
         Clear all
       </button>
     </div>

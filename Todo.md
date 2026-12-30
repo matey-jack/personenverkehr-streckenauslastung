@@ -48,21 +48,6 @@ To be decided before merging long-distance and regional networks:
 
 ## Increments
 
-### 2. The frontend shows it
-
-- The burger menu at the top left switches between the two networks. Each is loaded when it is first shown, and keeps
-  its own selection, highlighted route and zoom.
-- `selectNetwork` gets the shown routes and an optional limit of the distance, instead of always deriving both from the
-  hub stations. For the long-distance network, all routes are shown, and nothing is cut.
-- The names of the routes as in the spec, "Showing it".
-- No hub search, no pills, and stations can't be clicked. Heading and labels name the network shown.
-- Rename `RegionalNetwork` in `web/src` to `Network`, also in [Domain.md](Domain.md), and describe the page in
-  [web/Spec.md](web/Spec.md).
-- Tests: selection without hub stations; the regional viewer behaves as before.
-
-Done when: the whole network can be zoomed and panned smoothly, clicking a route highlights it, and switching back
-shows the regional network as it was left.
-
 ### 3. Filter by the number of trips
 
 - `routes.json` gets a column with the number of trips of each route per date, sorted in descending order and without

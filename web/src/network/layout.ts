@@ -1,4 +1,4 @@
-import type { RegionalNetwork, Run } from '../data/model.ts'
+import type { Network, Run } from '../data/model.ts'
 import type { Point } from '../geo/project.ts'
 import type { PathSection } from './highlight.ts'
 
@@ -11,7 +11,7 @@ export interface Piece {
 }
 
 /** One piece per line section. */
-export function layOutPieces({ nodes, lines }: RegionalNetwork, ranges: Run[]): Piece[] {
+export function layOutPieces({ nodes, lines }: Network, ranges: Run[]): Piece[] {
   return ranges.flatMap(({ line, from, to }) => {
     const points = lines[line].nodes.slice(from, to + 1).map((node) => nodes[node].position)
     return points.slice(1).map((end, i) => ({
@@ -35,7 +35,7 @@ export interface Lane {
  * One lane per section and color. The lanes of a section are side by side, centered on it.
  * @param distance between the middles of two lanes, in kilometres
  */
-export function layOutLanes({ nodes, lines }: RegionalNetwork, sections: PathSection[], distance: number): Lane[] {
+export function layOutLanes({ nodes, lines }: Network, sections: PathSection[], distance: number): Lane[] {
   return sections.flatMap((section) => {
     const { line, i, colors, reversed } = section
     const [a, b] = lines[line].nodes.slice(i, i + 2).map((node) => nodes[node].position)

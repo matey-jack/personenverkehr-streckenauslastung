@@ -1,10 +1,14 @@
 import { decode } from './decode.ts'
 import { checkNetworkFile, checkRoutesFile } from './files.ts'
-import type { RegionalNetwork } from './model.ts'
+import type { Network, NetworkKind } from './model.ts'
 
-/** Fetches and decodes both data files. The message of an error it throws can be shown to the user. */
-export async function loadNetwork(): Promise<RegionalNetwork> {
-  const [network, routes] = await Promise.all([fetchJson('network.json'), fetchJson('routes.json')])
+/** Where the data files of each network are, relative to the page. */
+const FOLDERS: Record<NetworkKind, string> = { regional: '', 'long-distance': 'long-distance/' }
+
+/** Fetches and decodes both data files of a network. The message of an error it throws can be shown to the user. */
+export async function loadNetwork(kind: NetworkKind): Promise<Network> {
+  const folder = FOLDERS[kind]
+  const [network, routes] = await Promise.all([fetchJson(`${folder}network.json`), fetchJson(`${folder}routes.json`)])
   return decode(checkNetworkFile(network), checkRoutesFile(routes))
 }
 

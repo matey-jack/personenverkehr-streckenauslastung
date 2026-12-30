@@ -1,6 +1,7 @@
 import { useSignal } from '@preact/signals'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { ListedRoute } from '../network/routeList.ts'
-import { highlight, highlightedRoute, toggleHighlight } from '../state.ts'
+import type { Viewer } from '../state.ts'
 
 /** Between a route and its tooltip, in pixels. */
 const TOOLTIP_OFFSET = 4
@@ -12,8 +13,12 @@ interface AgencyTooltip {
   top: number
 }
 
-export function RouteList({ routes }: { routes: ListedRoute[] }) {
+export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRoute[] }) {
   const tooltip = useSignal<AgencyTooltip | null>(null)
+  const list = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = viewer.listScroll
+  }, [viewer])
   const hide = () => {
     tooltip.value = null
   }
@@ -22,15 +27,23 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
     tooltip.value = agency === null ? null : { agency, left: right + TOOLTIP_OFFSET, top }
   }
   return (
-    <nav class="route-list" aria-label="Shown routes" onScroll={hide}>
+    <nav
+      ref={list}
+      class="route-list"
+      aria-label="Shown routes"
+      onScroll={(event) => {
+        viewer.listScroll = event.currentTarget.scrollTop
+        hide()
+      }}
+    >
       <ul>
         {routes.map(({ route, name, agency, routeSpans }) => (
           <li key={route}>
             <button
               type="button"
               class="route-button"
-              aria-pressed={highlightedRoute.value === route}
-              onClick={() => toggleHighlight(route)}
+              aria-pressed={viewer.highlightedRoute.value === route}
+              onClick={() => viewer.toggleHighlight(route)}
               onMouseEnter={show(agency)}
               onMouseLeave={hide}
               onFocus={show(agency)}
@@ -38,7 +51,7 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
             >
               {name}
               {routeSpans.map(({ routeSpan, ends }) => (
-                <small key={routeSpan} class={colorClass(routeSpan)}>
+                <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
                   {ends}
                 </small>
               ))}
@@ -60,7 +73,7 @@ export function RouteList({ routes }: { routes: ListedRoute[] }) {
 }
 
 /** For the color in which the graph shows a route span of the highlighted route. */
-function colorClass(routeSpan: number) {
+function colorClass({ highlight }: Viewer, routeSpan: number) {
   const color = highlight.value?.coloredSpans.indexOf(routeSpan) ?? -1
   return color >= 0 ? `color-${color}` : undefined
 }

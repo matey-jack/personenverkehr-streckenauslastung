@@ -1,18 +1,27 @@
-import { highlight, loading, selectedHubs, shown, shownRoutes } from './state.ts'
+import { currentViewer } from './state.ts'
 import { HubPills } from './view/HubPills.tsx'
 import { HubSearch } from './view/HubSearch.tsx'
 import { NetworkGraph } from './view/NetworkGraph.tsx'
+import { NETWORK_TITLES, NetworkMenu } from './view/NetworkMenu.tsx'
 import { RouteList } from './view/RouteList.tsx'
 
 export function App() {
-  const state = loading.value
+  const viewer = currentViewer.value
+  const { kind, selectedHubs, shown, shownRoutes, highlight } = viewer
+  const state = viewer.loading.value
   const network = state.status === 'loaded' ? state.network : null
   return (
     <>
       <header>
-        <h1>Regional network</h1>
+        <NetworkMenu />
+        <h1>{NETWORK_TITLES[kind]}</h1>
         {network &&
-          (selectedHubs.value.length === 0 ? <HubSearch network={network} /> : <HubPills network={network} />)}
+          kind === 'regional' &&
+          (selectedHubs.value.length === 0 ? (
+            <HubSearch viewer={viewer} network={network} />
+          ) : (
+            <HubPills viewer={viewer} network={network} />
+          ))}
       </header>
       <main>
         {state.status === 'loading' && <p>Loading the network…</p>}
@@ -22,9 +31,10 @@ export function App() {
           </p>
         )}
         {network && shown.value && (
-          <div class="viewer">
-            <RouteList routes={shownRoutes.value} />
-            <NetworkGraph network={network} shown={shown.value} highlight={highlight.value} />
+          // The key keeps elements and tooltips of one network from being reused for the other.
+          <div class="viewer" key={kind}>
+            <RouteList viewer={viewer} routes={shownRoutes.value} />
+            <NetworkGraph viewer={viewer} network={network} shown={shown.value} highlight={highlight.value} />
           </div>
         )}
       </main>

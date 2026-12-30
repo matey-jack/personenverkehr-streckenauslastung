@@ -1,8 +1,8 @@
+import type { Signal } from '@preact/signals'
 import { useRef } from 'preact/hooks'
 import { boundsOf, type Size, type Transform } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
-import { limitCenter, pan, wheelFactor, zoomAround, zoomed } from '../geo/zoom.ts'
-import { zoom } from '../state.ts'
+import { limitCenter, pan, wheelFactor, type Zoom, zoomAround, zoomed } from '../geo/zoom.ts'
 
 /** How far the mouse has to move with the button pressed until this is not a click anymore, in pixels. */
 const DRAG_THRESHOLD = 4
@@ -18,7 +18,7 @@ interface Drag {
  * The transform to draw with, and the event handlers of the svg element that change it.
  * @param reachable the points between which the middle of the drawing can be moved, in kilometres
  */
-export function useZoom(fitted: Transform, reachable: Point[], size: Size) {
+export function useZoom(zoom: Signal<Zoom | null>, fitted: Transform, reachable: Point[], size: Size) {
   const drag = useRef<Drag | null>(null)
   const ignoreClick = useRef(false)
   const bounds = boundsOf(reachable)

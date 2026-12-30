@@ -1,5 +1,6 @@
 import type { NetworkFile, RoutesFile } from '../data/files.ts'
-import type { RegionalNetwork } from '../data/model.ts'
+import type { Network } from '../data/model.ts'
+import { connectedRoutes, selectNetwork } from '../network/select.ts'
 
 /**
  * A small network for the tests, in the format of the data files. Hub stations are marked with *:
@@ -88,7 +89,12 @@ export const routesFile: RoutesFile = {
 }
 
 /** The network with a station moved to this distance east of Hubstadt (west if negative), in kilometres. */
-export function withDistance(network: RegionalNetwork, node: number, km: number): RegionalNetwork {
+export function withDistance(network: Network, node: number, km: number): Network {
   const { x, y } = network.nodes[HUBSTADT].position
   return { ...network, nodes: network.nodes.with(node, { ...network.nodes[node], position: { x: x + km, y } }) }
+}
+
+/** What the regional viewer shows for the selected hub stations. */
+export function selectAround(network: Network, hubs: number[]) {
+  return selectNetwork(network, connectedRoutes(network, hubs), hubs)
 }

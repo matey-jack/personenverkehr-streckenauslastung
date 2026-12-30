@@ -1,10 +1,13 @@
 import type { Point } from '../geo/project.ts'
 
+/** Which of the two networks: both have the same format, but their routes and line sections are separate. */
+export type NetworkKind = 'regional' | 'long-distance'
+
 /**
  * The network and the routes on it, decoded from the data files. Nodes, lines, routes and route spans refer to each
- * other by their index in the arrays of `RegionalNetwork`, because names are not unique.
+ * other by their index in the arrays of `Network`, because names are not unique.
  */
-export interface RegionalNetwork {
+export interface Network {
   nodes: NetworkNode[]
   lines: Line[]
   routes: Route[]
@@ -46,7 +49,10 @@ export interface Run {
 
 export interface Route {
   id: string
-  /** The short name with the suffix that tells the route apart from its variants. Not unique: other regions can have it too. */
+  /**
+   * The short name with the suffix that tells the route apart from its variants. Not unique: other regions can have it too.
+   * To show it, use `displayName`.
+   */
   name: string
   type: number
   agency: string | null

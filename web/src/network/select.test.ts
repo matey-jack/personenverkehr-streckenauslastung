@@ -11,6 +11,7 @@ import {
   networkFile,
   OST,
   routesFile,
+  selectAround,
   VIA_DORF,
   WEST,
   WESTERN,
@@ -21,8 +22,8 @@ import { MAX_HUB_DISTANCE_KM, selectNetwork } from './select.ts'
 const network = decode(networkFile, routesFile)
 /** The same with Ost and West so close that nothing is cut. */
 const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
-const select = (...hubs: number[]) => selectNetwork(network, hubs)
-const nodesOf = (...hubs: number[]) => selectNetwork(compact, hubs).stations.map(({ node }) => node)
+const select = (...hubs: number[]) => selectAround(network, hubs)
+const nodesOf = (...hubs: number[]) => selectAround(compact, hubs).stations.map(({ node }) => node)
 
 test('shows nothing without a selected hub station', () => {
   expect(select()).toEqual({ routes: [], ranges: [], stations: [] })
@@ -35,7 +36,7 @@ test('shows the routes with a route span that stops at a hub station, but not th
 })
 
 test('shows the whole regular coverage of the routes, but only the used part of a line', () => {
-  expect(selectNetwork(compact, [GABEL]).ranges).toEqual([
+  expect(selectAround(compact, [GABEL]).ranges).toEqual([
     { line: VIA_DORF, from: 0, to: 2 },
     { line: DIRECT, from: 0, to: 1 },
     // Only the coverage of RB2a, not a path, leads to Ost.
@@ -56,13 +57,13 @@ test('shows the paths of all route spans of a route, even if they are not connec
     })),
   }))
   // The route span from Gabel to Kreuz now belongs to S3, which is connected to Hubstadt by another route span.
-  const { ranges } = selectNetwork({ ...network, lines, routeSpans }, [HUBSTADT])
+  const { ranges } = selectAround({ ...network, lines, routeSpans }, [HUBSTADT])
   expect(ranges).toContainEqual({ line: DIRECT, from: 0, to: 1 })
 })
 
 test('cuts regular coverage and paths at the distance from the nearest selected hub station', () => {
   const eastern = (km: number, ...hubs: number[]) =>
-    selectNetwork(withDistance(network, OST, km), hubs).ranges.find(({ line }) => line === EASTERN)?.to
+    selectAround(withDistance(network, OST, km), hubs).ranges.find(({ line }) => line === EASTERN)?.to
   expect(eastern(MAX_HUB_DISTANCE_KM - 1, HUBSTADT)).toBe(2)
   expect(eastern(MAX_HUB_DISTANCE_KM + 1, HUBSTADT)).toBe(1)
   // Gabel is about 35 km closer to Ost.
@@ -86,7 +87,7 @@ test('splits the used parts of a line where a section between them is unused', (
     nodes: [GABEL, FELD, DORF, OST],
     sections: [[1], [], [1]].map((routeSpans) => ({ medianSecs: 60, tripDays: 1, routeSpans, routes: [] })),
   })
-  const { ranges } = selectNetwork({ ...compact, lines }, [GABEL])
+  const { ranges } = selectAround({ ...compact, lines }, [GABEL])
   expect(ranges.filter((range) => range.line === EASTERN)).toEqual([
     { line: EASTERN, from: 0, to: 1 },
     { line: EASTERN, from: 2, to: 3 },
@@ -94,7 +95,7 @@ test('splits the used parts of a line where a section between them is unused', (
 })
 
 test('tells the kinds of stations apart by the whole network, not by the part shown', () => {
-  const kinds = new Map(selectNetwork(compact, [HUBSTADT]).stations.map(({ node, kind }) => [node, kind]))
+  const kinds = new Map(selectAround(compact, [HUBSTADT]).stations.map(({ node, kind }) => [node, kind]))
   expect(kinds).toEqual(
     new Map([
       [DORF, 'stopping-station'],
@@ -118,7 +119,7 @@ test('knows which hub stations would add a route', () => {
   expect(adding(GABEL, HUBSTADT)).toEqual([])
   // If the only route span that stops at Gabel but not at Hubstadt belongs to RB2a, Hubstadt already shows its route.
   const routeSpans = network.routeSpans.with(3, { ...network.routeSpans[3], route: 1 })
-  expect(selectNetwork({ ...network, routeSpans }, [HUBSTADT]).stations.some((s) => s.addsRoute)).toBe(false)
+  expect(selectAround({ ...network, routeSpans }, [HUBSTADT]).stations.some((s) => s.addsRoute)).toBe(false)
 })
 
 test('shows a selected hub station even if its routes have neither a path nor regular coverage', () => {
@@ -127,9 +128,28 @@ test('shows a selected hub station even if its routes have neither a path nor re
     ...line,
     sections: line.sections.map((section) => ({ ...section, routeSpans: [], routes: [] })),
   }))
-  expect(selectNetwork({ ...network, lines, routeSpans }, [HUBSTADT])).toEqual({
+  expect(selectAround({ ...network, lines, routeSpans }, [HUBSTADT])).toEqual({
     routes: [3],
     ranges: [],
     stations: [{ node: HUBSTADT, kind: 'hub', addsRoute: false }],
   })
+})
+
+test('without hub stations, shows everything the given routes use, however far away', () => {
+  expect(selectNetwork(network, [0, 1, 2, 3]).ranges).toEqual([
+    { line: VIA_DORF, from: 0, to: 2 },
+    { line: DIRECT, from: 0, to: 1 },
+    { line: EASTERN, from: 0, to: 2 },
+    { line: WESTERN, from: 0, to: 2 },
+  ])
+  const { routes, ranges, stations } = selectNetwork(network, [2])
+  expect(routes).toEqual([2])
+  expect(ranges).toEqual([{ line: DIRECT, from: 0, to: 1 }])
+  expect(stations.map(({ node }) => node)).toEqual([GABEL, KREUZ])
+})
+
+test('without hub stations to select, they are drawn like any other station and add nothing', () => {
+  const { stations } = selectNetwork(network, [1])
+  expect(stations.find(({ node }) => node === GABEL)).toEqual({ node: GABEL, kind: 'junction', addsRoute: false })
+  expect(stations.find(({ node }) => node === HUBSTADT)?.kind).toBe('stopping-station')
 })

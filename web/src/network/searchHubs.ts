@@ -1,7 +1,7 @@
-import type { Hub, RegionalNetwork } from '../data/model.ts'
+import type { Hub, Network } from '../data/model.ts'
 
 /** The first hub stations, by rank, whose names contain all words of the query, ignoring case and accents. */
-export function searchHubs({ nodes, hubs }: RegionalNetwork, query: string, limit: number): Hub[] {
+export function searchHubs({ nodes, hubs }: Network, query: string, limit: number): Hub[] {
   const words = normalize(query).split(/\s+/)
   return hubs
     .filter((hub) => {

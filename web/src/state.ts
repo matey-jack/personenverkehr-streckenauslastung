@@ -1,70 +1,110 @@
 import { computed, signal } from '@preact/signals'
 import { loadNetwork } from './data/load.ts'
-import type { RegionalNetwork } from './data/model.ts'
+import type { Network, NetworkKind } from './data/model.ts'
 import type { Zoom } from './geo/zoom.ts'
 import { highlightRoute } from './network/highlight.ts'
 import { listRoutes } from './network/routeList.ts'
-import { selectNetwork } from './network/select.ts'
+import { connectedRoutes, selectNetwork } from './network/select.ts'
 
-type Loading =
-  { status: 'loading' } | { status: 'failed'; message: string } | { status: 'loaded'; network: RegionalNetwork }
+type Loading = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'loaded'; network: Network }
 
-export const loading = signal<Loading>({ status: 'loading' })
+/** The state of the viewer of one network. It is kept while the other network is shown. */
+export class Viewer {
+  readonly kind: NetworkKind
+  readonly loading = signal<Loading>({ status: 'loading' })
+  /** Whether loading has begun and has not failed since. */
+  #requested = false
 
-/** The nodes of the selected hub stations, in the order in which they were selected. */
-export const selectedHubs = signal<number[]>([])
+  /**
+   * The nodes of the selected hub stations, in the order in which they were selected. Always empty for the long-distance
+   * network, which is shown without selecting any.
+   */
+  readonly selectedHubs = signal<number[]>([])
 
-/** What is shown of the network; null as long as no hub station is selected. */
-export const shown = computed(() =>
-  loading.value.status === 'loaded' && selectedHubs.value.length > 0
-    ? selectNetwork(loading.value.network, selectedHubs.value)
-    : null,
-)
+  /** What is shown of the network; null as long as it isn't loaded or no hub station is selected where that is needed. */
+  readonly shown = computed(() => {
+    if (this.loading.value.status !== 'loaded') return null
+    const { network } = this.loading.value
+    if (this.kind === 'long-distance') return selectNetwork(network, [...network.routes.keys()])
+    const hubs = this.selectedHubs.value
+    return hubs.length > 0 ? selectNetwork(network, connectedRoutes(network, hubs), hubs) : null
+  })
 
-/** The shown routes, in the order of the list. */
-export const shownRoutes = computed(() =>
-  loading.value.status === 'loaded' && shown.value ? listRoutes(loading.value.network, shown.value.routes) : [],
-)
+  /** The shown routes, in the order of the list. */
+  readonly shownRoutes = computed(() =>
+    this.loading.value.status === 'loaded' && this.shown.value
+      ? listRoutes(this.loading.value.network, this.shown.value.routes)
+      : [],
+  )
 
-/** Always one of the shown routes, or null. */
-export const highlightedRoute = signal<number | null>(null)
+  /** Always one of the shown routes, or null. */
+  readonly highlightedRoute = signal<number | null>(null)
 
-export const highlight = computed(() =>
-  loading.value.status === 'loaded' && shown.value && highlightedRoute.value !== null
-    ? highlightRoute(loading.value.network, highlightedRoute.value, shown.value.ranges)
-    : null,
-)
+  readonly highlight = computed(() =>
+    this.loading.value.status === 'loaded' && this.shown.value && this.highlightedRoute.value !== null
+      ? highlightRoute(this.loading.value.network, this.highlightedRoute.value, this.shown.value.ranges)
+      : null,
+  )
 
-/** Null as long as the drawing is fitted, which it is again whenever the selected hub stations change. */
-export const zoom = signal<Zoom | null>(null)
+  /** Null as long as the drawing is fitted, which it is again whenever the selected hub stations change. */
+  readonly zoom = signal<Zoom | null>(null)
 
-export async function load() {
-  try {
-    loading.value = { status: 'loaded', network: await loadNetwork() }
-  } catch (error) {
-    console.error(error)
-    loading.value = { status: 'failed', message: error instanceof Error ? error.message : String(error) }
+  /** How far the list of routes is scrolled, in pixels. Not a signal: it is only read when the list is shown again. */
+  listScroll = 0
+
+  constructor(kind: NetworkKind) {
+    this.kind = kind
+  }
+
+  /** Loads the network if it isn't loaded yet. After a failure, this tries again. */
+  async load() {
+    if (this.#requested) return
+    this.#requested = true
+    this.loading.value = { status: 'loading' }
+    try {
+      this.loading.value = { status: 'loaded', network: await loadNetwork(this.kind) }
+    } catch (error) {
+      console.error(error)
+      this.loading.value = { status: 'failed', message: error instanceof Error ? error.message : String(error) }
+      this.#requested = false
+    }
+  }
+
+  addHub(node: number) {
+    if (this.selectedHubs.value.includes(node)) return
+    this.selectedHubs.value = [...this.selectedHubs.value, node]
+    this.zoom.value = null
+  }
+
+  removeHub(node: number) {
+    this.selectedHubs.value = this.selectedHubs.value.filter((hub) => hub !== node)
+    if (!this.shownRoutes.value.some(({ route }) => route === this.highlightedRoute.value)) {
+      this.highlightedRoute.value = null
+    }
+    this.zoom.value = null
+  }
+
+  clearHubs() {
+    this.selectedHubs.value = []
+    this.zoom.value = null
+    this.highlightedRoute.value = null
+  }
+
+  toggleHighlight(route: number) {
+    this.highlightedRoute.value = this.highlightedRoute.value === route ? null : route
   }
 }
 
-export function addHub(node: number) {
-  if (selectedHubs.value.includes(node)) return
-  selectedHubs.value = [...selectedHubs.value, node]
-  zoom.value = null
+const viewers: Record<NetworkKind, Viewer> = {
+  regional: new Viewer('regional'),
+  'long-distance': new Viewer('long-distance'),
 }
 
-export function removeHub(node: number) {
-  selectedHubs.value = selectedHubs.value.filter((hub) => hub !== node)
-  if (!shownRoutes.value.some(({ route }) => route === highlightedRoute.value)) highlightedRoute.value = null
-  zoom.value = null
-}
+/** The viewer of the network that is shown. */
+export const currentViewer = signal(viewers.regional)
 
-export function clearHubs() {
-  selectedHubs.value = []
-  zoom.value = null
-  highlightedRoute.value = null
-}
-
-export function toggleHighlight(route: number) {
-  highlightedRoute.value = highlightedRoute.value === route ? null : route
+/** Switches to a network, which is loaded when it is first shown. */
+export function showNetwork(kind: NetworkKind) {
+  currentViewer.value = viewers[kind]
+  return viewers[kind].load()
 }

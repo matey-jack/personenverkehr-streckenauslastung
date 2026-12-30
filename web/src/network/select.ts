@@ -1,15 +1,15 @@
-import type { Line, LineSection, RegionalNetwork, Run } from '../data/model.ts'
+import type { Line, LineSection, Network, Run } from '../data/model.ts'
 
 /** How far from the selected hub stations a route is drawn, as the crow flies. */
 export const MAX_HUB_DISTANCE_KM = 150
 
-/** What is shown of the network for a set of selected hub stations. */
+/** What is shown of the network for a set of routes. */
 export interface ShownNetwork {
-  /** The routes with a route span stopping at one of the selected hub stations, ascending. */
+  /** Ascending. */
   routes: number[]
   /**
    * The parts of lines in the regular coverage of these routes or on the paths of any of their route spans, as far as
-   * they are within `MAX_HUB_DISTANCE_KM`: disjoint, with `from < to`.
+   * they are within `MAX_HUB_DISTANCE_KM` of a selected hub station, if there are any: disjoint, with `from < to`.
    */
   ranges: Run[]
   /** All stations on these parts, and the selected hub stations even if no line is shown there; ascending. */
@@ -23,17 +23,22 @@ export interface ShownStation {
   addsRoute: boolean
 }
 
-/** A hub station can also be a junction or a terminal. */
+/** A hub station can also be a junction or a terminal. It is told apart only where hub stations can be selected. */
 export type StationKind = 'hub' | 'junction' | 'terminal' | 'stopping-station'
 
-export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]): ShownNetwork {
-  const shownRoutes = connectedRoutes(network, new Set(selectedHubs))
+/**
+ * What to show for the given routes.
+ * @param selectedHubs limits it to their surroundings. Without them, everything is shown, and hub stations are stations
+ *   like any other.
+ */
+export function selectNetwork(network: Network, routes: number[], selectedHubs?: number[]): ShownNetwork {
+  const shownRoutes = new Set(routes)
   const ranges = usedRanges(network, shownRoutes, selectedHubs)
-  const nodes = new Set(selectedHubs)
+  const nodes = new Set(selectedHubs ?? [])
   for (const { line, from, to } of ranges) {
     for (const node of network.lines[line].nodes.slice(from, to + 1)) nodes.add(node)
   }
-  const hubs = new Set(network.hubs.map((hub) => hub.node))
+  const hubs = new Set(selectedHubs ? network.hubs.map((hub) => hub.node) : [])
   const kindOf = (node: number): StationKind => {
     if (hubs.has(node)) return 'hub'
     const { sectionCount } = network.nodes[node]
@@ -47,15 +52,19 @@ export function selectNetwork(network: RegionalNetwork, selectedHubs: number[]):
   return { routes: [...shownRoutes].sort((a, b) => a - b), ranges, stations }
 }
 
-/** Passing a hub station without stopping doesn't count, hence the stops and not the path. */
-function connectedRoutes({ routeSpans }: RegionalNetwork, hubs: Set<number>) {
-  const connected = routeSpans.filter(({ stops }) => stops.some((stop) => stop !== null && hubs.has(stop)))
-  return new Set(connected.map(({ route }) => route))
+/**
+ * The routes with a route span stopping at one of the hub stations, ascending. Passing a hub station without stopping
+ * doesn't count, hence the stops and not the path.
+ */
+export function connectedRoutes({ routeSpans }: Network, hubs: number[]): number[] {
+  const connected = routeSpans.filter(({ stops }) => stops.some((stop) => stop !== null && hubs.includes(stop)))
+  return [...new Set(connected.map(({ route }) => route))].sort((a, b) => a - b)
 }
 
 /** A section is left out if one of its ends is too far from all selected hub stations. */
-function usedRanges({ nodes, lines, routeSpans }: RegionalNetwork, shownRoutes: Set<number>, selectedHubs: number[]) {
+function usedRanges({ nodes, lines, routeSpans }: Network, shownRoutes: Set<number>, selectedHubs?: number[]) {
   const isNear = (node: number) => {
+    if (!selectedHubs) return true
     const { x, y } = nodes[node].position
     return selectedHubs.some((hub) => {
       const { position } = nodes[hub]

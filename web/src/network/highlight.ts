@@ -1,4 +1,4 @@
-import type { RegionalNetwork, Run } from '../data/model.ts'
+import type { Network, Run } from '../data/model.ts'
 import { rangesWhere } from './select.ts'
 
 /** So many route spans of a route get a color of their own. The others are drawn like the rest of the regular coverage. */
@@ -31,7 +31,7 @@ export interface PathSection {
 }
 
 /** The shown ranges have everything of a shown route, except for what is too far from the selected hub stations. */
-export function highlightRoute(network: RegionalNetwork, route: number, shownRanges: Run[]): Highlight {
+export function highlightRoute(network: Network, route: number, shownRanges: Run[]): Highlight {
   const { lines, routes, routeSpans } = network
   const coloredSpans = routes[route].routeSpans
     .filter((span) => routeSpans[span].path !== null)

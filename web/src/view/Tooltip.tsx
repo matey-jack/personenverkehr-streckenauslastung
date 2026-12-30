@@ -1,5 +1,5 @@
 import type { ReadonlySignal, Signal } from '@preact/signals'
-import type { RegionalNetwork, Run } from '../data/model.ts'
+import type { Network, Run } from '../data/model.ts'
 import type { Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import { type RoutesOnSections, routesOn } from '../network/routesOn.ts'
@@ -26,7 +26,7 @@ export function showTooltip(hovered: Signal<Hovered | null>, subject: Subject) {
 }
 
 interface TooltipProps {
-  network: RegionalNetwork
+  network: Network
   hovered: ReadonlySignal<Hovered | null>
   /** Of the graph. */
   size: Size

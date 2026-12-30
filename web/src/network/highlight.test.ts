@@ -12,13 +12,13 @@ import {
   networkFile,
   OST,
   routesFile,
+  selectAround,
   VIA_DORF,
   WEST,
   WESTERN,
   withDistance,
 } from '../testing/smallNetwork.ts'
 import { highlightRoute, MAX_COLORED_SPANS, type PathSection } from './highlight.ts'
-import { selectNetwork } from './select.ts'
 
 const RB2_NORTH = 1
 const S3 = 3
@@ -27,7 +27,7 @@ const network = decode(networkFile, routesFile)
 /** The same with Ost and West so close that nothing is cut. */
 const compact = withDistance(withDistance(network, OST, 100), WEST, -100)
 const highlight = (route: number, hub: number, on = network) =>
-  highlightRoute(on, route, selectNetwork(on, [hub]).ranges)
+  highlightRoute(on, route, selectAround(on, [hub]).ranges)
 
 /** The network with these paths as the only route spans, all of RB2a. */
 const withPaths = (...path: number[][]) =>
@@ -65,7 +65,7 @@ test('everything of a shown route is in the shown network, so all of it is highl
       return Array.from({ length: Math.abs(to - from) }, (_, i) => `${line}/${start + i}`)
     })
   for (const hub of [GABEL, HUBSTADT]) {
-    const { routes, ranges } = selectNetwork(compact, [hub])
+    const { routes, ranges } = selectAround(compact, [hub])
     const shown = new Set(sectionsOf(ranges))
     for (const route of routes) {
       const { paths, coverage } = highlightRoute(compact, route, ranges)

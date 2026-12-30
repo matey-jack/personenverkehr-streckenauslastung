@@ -1,5 +1,5 @@
-import type { RegionalNetwork, Run } from '../data/model.ts'
-import { compareNames } from './names.ts'
+import type { Network, Run } from '../data/model.ts'
+import { compareNames, displayName } from './names.ts'
 
 /** The names of the routes running on some sections, in natural order. No name occurs twice, not even across the two lists. */
 export interface RoutesOnSections {
@@ -9,12 +9,12 @@ export interface RoutesOnSections {
   otherRoutes: string[]
 }
 
-export function routesOn({ lines, routes, routeSpans }: RegionalNetwork, { line, from, to }: Run): RoutesOnSections {
+export function routesOn({ lines, routes, routeSpans }: Network, { line, from, to }: Run): RoutesOnSections {
   const sections = lines[line].sections.slice(from, to)
   const routesOfSpans = new Set(sections.flatMap((section) => section.routeSpans).map((span) => routeSpans[span].route))
   const others = sections.flatMap((section) => section.routes).filter((route) => !routesOfSpans.has(route))
 
-  const spanNames = new Set([...routesOfSpans].map((route) => routes[route].name))
-  const otherNames = new Set(others.map((route) => routes[route].name).filter((name) => !spanNames.has(name)))
+  const spanNames = new Set([...routesOfSpans].map((route) => displayName(routes[route])))
+  const otherNames = new Set(others.map((route) => displayName(routes[route])).filter((name) => !spanNames.has(name)))
   return { routesOfSpans: [...spanNames].sort(compareNames), otherRoutes: [...otherNames].sort(compareNames) }
 }

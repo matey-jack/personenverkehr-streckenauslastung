@@ -11,15 +11,16 @@ The steps from the data to the drawing are pure functions, tested without a brow
 1. **Load and decode** (`src/data/`): fetch both files, check their format and version, and turn them into objects.
    This also projects the coordinates to kilometres (`src/geo/`) and adds what the files leave out, like the number of
    sections at each node.
-2. **Select** (`src/network/`): from the selected hub stations to what is shown of the network, and from the highlighted
-   route to what is highlighted of that.
+2. **Select** (`src/network/`): from the shown routes to what is shown of the network, and from the highlighted route to
+   what is highlighted of that. In the regional network, the shown routes follow from the selected hub stations.
 3. **Lay out** (`src/network/layout.ts`): from that to pieces of line with their geometry, still in kilometres.
 4. **Draw** (`src/view/`): each line section is drawn once, however many routes use it, with a wide invisible stroke on
    top as the hover target. Only the highlighted route is drawn over it.
 
 Only the lines are scaled by an SVG transform. Stations are placed in pixels, so that they keep their size.
 
-The state shared by the views is in `src/state.ts`, as Preact Signals. It is kept minimal: whatever can be computed from
+The state shared by the views is in `src/state.ts`, as Preact Signals. Each network has a `Viewer` with a state of its
+own, which the views get as a parameter. The state is kept minimal: whatever can be computed from
 other state is a `computed`.
 
 The tests don't use the `mini_gtfs` of the pipeline, because it has only one line and no hub station. Instead there are:
@@ -31,9 +32,8 @@ The tests don't use the `mini_gtfs` of the pipeline, because it has only one lin
 ## Where the data formats are documented
 
 The frontend reads two files, both written by the `network` step of the pipeline and committed. The
-`longDistanceNetwork` step writes the same two files for the long-distance trains to the subfolder `long-distance/`, which
-the frontend doesn't show yet. Their formats are
-described only in the KDoc of the classes that write them; the TypeScript types mirror these classes.
+`longDistanceNetwork` step writes the same two files for the long-distance trains to the subfolder `long-distance/`.
+Their formats are described only in the KDoc of the classes that write them; the TypeScript types mirror these classes.
 
 | File | Format | What it has |
 |---|---|---|
@@ -62,8 +62,8 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
 - `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing. A route
   with neither a path nor regular coverage is listed, but nothing of it can be drawn.
 - A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
-  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Which main route spans are shown"). It is never listed, only its regular
-  coverage counts.
+  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Which main route spans are shown"). In the regional network, it is never listed,
+  only its regular coverage counts; in the long-distance network, it is listed by its name only.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
 - A path can use the same section twice (see the reversals and `repeated-section` in
   [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings").
@@ -71,13 +71,15 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
 - Neither names of nodes nor names of routes are unique: routes in different regions can have the same name. Use the index as the key.
+- Most names of DB Fernverkehr's routes are only a number. Show names with `displayName`, which completes them.
 - The name of a route includes the suffix of a variant: `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
   Letters can be missing, because the pipeline numbers all rail routes, not only the regional ones.
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
 
 ## How much data there is
 
-Measured on the files of 2026-12-28, to judge what needs optimizing:
+Measured on the files of 2026-12-28, to judge what needs optimizing. This is the regional network; the long-distance one
+has only 593 nodes and 138 routes, but shows nearly all of its 698 line sections at once:
 
 | | |
 |---|---|

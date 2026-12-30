@@ -1,8 +1,8 @@
 # Long-distance network
 
 The plan for bringing the long-distance trains into the network. So far, the pipeline derives the abstract network
-(`./gradlew longDistanceNetwork`), but the frontend doesn't show it yet, see [Todo.md](Todo.md). There is also a report on
-the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
+(`./gradlew longDistanceNetwork`), and the frontend shows it, but can't filter it yet, see [Todo.md](Todo.md). There is
+also a report on the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
 
 It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
 Manually added junctions make both more accurate.
@@ -81,7 +81,7 @@ Findings:
 ### Showing it
 
 - The frontend should be able to use almost the same implementation as for the regional network graph.
-- A new top-left burger menu switches between the regional and the long-distance network. (A future version could also
+- A top-left burger menu switches between the regional and the long-distance network. (A future version could also
   offer jumping from any station in the long-distance graph to a regional graph with all the routes stopping at that
   station.)
 - There is no selection of hub stations: without a filter, the graph shows the entire network. Stations have no on-click

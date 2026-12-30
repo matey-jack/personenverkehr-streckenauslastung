@@ -1,12 +1,12 @@
 import { type Signal, useSignal } from '@preact/signals'
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks'
-import type { RegionalNetwork } from '../data/model.ts'
+import type { Network, NetworkKind } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import type { Highlight } from '../network/highlight.ts'
 import { type Lane, layOutLanes, layOutPieces, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
-import { addHub, selectedHubs, zoom } from '../state.ts'
+import type { Viewer } from '../state.ts'
 import { type Hovered, showTooltip, Tooltip } from './Tooltip.tsx'
 import { useZoom } from './useZoom.ts'
 
@@ -28,8 +28,14 @@ const TARGET_RADIUS = 9
 /** The later ones are drawn over the earlier ones. */
 const DRAWING_ORDER: StationKind[] = ['stopping-station', 'terminal', 'junction', 'hub']
 
+const LABELS: Record<NetworkKind, string> = {
+  regional: 'Network of the regional routes stopping at the selected hub stations',
+  'long-distance': 'Network of the long-distance routes',
+}
+
 interface GraphProps {
-  network: RegionalNetwork
+  viewer: Viewer
+  network: Network
   shown: ShownNetwork
   highlight: Highlight | null
 }
@@ -69,11 +75,12 @@ interface DrawingProps extends GraphProps {
   hovered: Signal<Hovered | null>
 }
 
-function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
+function Drawing({ viewer, network, shown, highlight, size, hovered }: DrawingProps) {
   const { nodes } = network
+  const { kind, zoom } = viewer
   // Not only the nodes and path ends: on a curved line, the stopping stations between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
-  const { transform, zoomBy, handlers } = useZoom(fitInto(points, size, MARGIN), points, size)
+  const { transform, zoomBy, handlers } = useZoom(zoom, fitInto(points, size, MARGIN), points, size)
   const stations = shown.stations
     .toSorted((a, b) => DRAWING_ORDER.indexOf(a.kind) - DRAWING_ORDER.indexOf(b.kind))
     .map((station) => {
@@ -102,7 +109,7 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
         height={size.height}
         class={highlight ? 'dimmed' : undefined}
         role="group"
-        aria-label="Network of the regional routes stopping at the selected hub stations"
+        aria-label={LABELS[kind]}
         {...handlers}
         onWheel={(event) => {
           handlers.onWheel(event)
@@ -130,6 +137,7 @@ function Drawing({ network, shown, highlight, size, hovered }: DrawingProps) {
         {stations.map(({ station, name, position }) => (
           <Station
             key={station.node}
+            viewer={viewer}
             station={station}
             name={name}
             highlighted={highlight?.stations.has(station.node) ?? false}
@@ -218,6 +226,7 @@ function Lanes({ lanes }: { lanes: Lane[] }) {
 }
 
 interface StationProps {
+  viewer: Viewer
   station: ShownStation
   name: string
   highlighted: boolean
@@ -225,7 +234,7 @@ interface StationProps {
   hovered: Signal<Hovered | null>
 }
 
-function Station({ station: { node, kind, addsRoute }, name, highlighted, position, hovered }: StationProps) {
+function Station({ viewer, station: { node, kind, addsRoute }, name, highlighted, position, hovered }: StationProps) {
   const circle = (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only shows more information.
     <circle
@@ -239,10 +248,10 @@ function Station({ station: { node, kind, addsRoute }, name, highlighted, positi
     />
   )
   if (kind !== 'hub') return circle
-  const selected = selectedHubs.value.includes(node)
+  const selected = viewer.selectedHubs.value.includes(node)
   const add = () => {
     if (!addsRoute) return
-    addHub(node)
+    viewer.addHub(node)
     hovered.value = null // The station moves away from the mouse.
   }
   return (

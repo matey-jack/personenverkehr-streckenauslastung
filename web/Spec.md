@@ -5,8 +5,14 @@ here in [../Domain.md](../Domain.md).
 
 # Network viewer
 
-An interactive page to validate the derived network: the user selects a set of hub stations, and the page shows the
-network of the regional routes that have a main route span connected to one of them. These are the **shown routes**.
+An interactive page to validate the two derived networks. A burger menu at the top left switches between them. Each is
+loaded when it is first shown, and keeps its selection, highlighted route and zoom while the other one is shown. The
+page starts with the regional network. The heading names the network shown.
+
+- **Regional network:** the user selects a set of hub stations, and the page shows the network of the regional routes
+  that have a main route span connected to one of them. These are the **shown routes**.
+- **Long-distance network:** all long-distance routes are shown. What differs from the following is in "Long-distance
+  network" below.
 
 Header:
  - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
@@ -55,6 +61,18 @@ Behavior:
    and, below a separator, of the other routes with this line section in their regular coverage. Names are listed once each;
    one that is on both sides of the separator is listed only above it.
  - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
+
+## Long-distance network
+
+It is shown like the regional one, except for this:
+
+- There is no selection of hub stations, so the header has neither the search box nor the pills. Hub stations are drawn
+  like any other station, and no station can be clicked.
+- The graph has all line sections that the shown routes use, however far away.
+- The list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
+  coverage, if it has any.
+- How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
+  line section uses the same names.
 
 ## Overly long routes
 

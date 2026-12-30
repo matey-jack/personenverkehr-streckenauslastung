@@ -1,9 +1,9 @@
 import { type Point, project } from '../geo/project.ts'
 import type { NetworkFile, RoutesFile } from './files.ts'
-import type { Line, RegionalNetwork, Route, RouteSpan, Run } from './model.ts'
+import type { Line, Network, Route, RouteSpan, Run } from './model.ts'
 
 /** Turns the columns of the two files into objects and adds what the files leave out. */
-export function decode(network: NetworkFile, routesFile: RoutesFile): RegionalNetwork {
+export function decode(network: NetworkFile, routesFile: RoutesFile): Network {
   const lines = decodeLines(network)
   const routes = decodeRoutes(routesFile)
   const routeSpans = decodeRouteSpans(routesFile, routes)

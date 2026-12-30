@@ -1,12 +1,12 @@
 import { useSignal } from '@preact/signals'
-import type { RegionalNetwork } from '../data/model.ts'
+import type { Network } from '../data/model.ts'
 import { searchHubs } from '../network/searchHubs.ts'
-import { addHub } from '../state.ts'
+import type { Viewer } from '../state.ts'
 
 const MAX_OPTIONS = 10
 
 /** Search box for the first hub station. The focus stays in the input; the arrow keys move the active option. */
-export function HubSearch({ network }: { network: RegionalNetwork }) {
+export function HubSearch({ viewer, network }: { viewer: Viewer; network: Network }) {
   const query = useSignal('')
   const open = useSignal(false)
   const active = useSignal(0)
@@ -21,7 +21,7 @@ export function HubSearch({ network }: { network: RegionalNetwork }) {
     if (event.key === 'Escape') {
       open.value = false
     } else if (event.key === 'Enter') {
-      if (options.length > 0) addHub(options[active.value].node)
+      if (options.length > 0) viewer.addHub(options[active.value].node)
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault() // It would move the cursor in the input.
       const step = event.key === 'ArrowDown' ? 1 : -1
@@ -65,7 +65,7 @@ export function HubSearch({ network }: { network: RegionalNetwork }) {
               aria-selected={i === active.value}
               // Keeps the focus in the input, whose blur event would remove the option before the click.
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => addHub(node)}
+              onClick={() => viewer.addHub(node)}
             >
               {network.nodes[node].name}
             </div>
