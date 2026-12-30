@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { decode } from './data/decode.ts'
 import { loadNetwork } from './data/load.ts'
 import { currentViewer, showNetwork, Viewer } from './state.ts'
-import { HUBSTADT, networkFile, routesFile } from './testing/smallNetwork.ts'
+import { DORF, GABEL, HUBSTADT, KREUZ, networkFile, routesFile, withAbroad } from './testing/smallNetwork.ts'
 
 vi.mock('./data/load.ts', () => ({ loadNetwork: vi.fn() }))
 
@@ -43,6 +43,27 @@ test('only the regional network needs a selected hub station', async () => {
   await Promise.all([regional.load(), longDistance.load()])
   expect(regional.shown.value).toBeNull()
   expect(longDistance.shown.value?.routes).toEqual([0, 1, 2, 3])
+})
+
+test('the long-distance network starts with Germany, and changing the area keeps the highlighted route if possible', async () => {
+  // RB2b, the route 2, is entirely abroad.
+  load.mockResolvedValue(withAbroad(decode(networkFile, routesFile), [GABEL, DORF, KREUZ]))
+  const viewer = new Viewer('long-distance')
+  await viewer.load()
+  expect(viewer.shown.value?.routes).toEqual([0, 1])
+  viewer.toggleHighlight(1)
+  viewer.zoom.value = { factor: 2, center: { x: 1, y: 1 } }
+  viewer.listScroll = 100
+
+  viewer.showArea('entire')
+  expect(viewer.shown.value?.routes).toEqual([0, 1, 2, 3])
+  expect(viewer.highlightedRoute.value).toBe(1)
+  expect(viewer.zoom.value).toBeNull()
+  expect(viewer.listScroll).toBe(0)
+
+  viewer.toggleHighlight(2)
+  viewer.showArea('germany')
+  expect(viewer.highlightedRoute.value).toBeNull()
 })
 
 test('tries again after loading has failed', async () => {

@@ -4,9 +4,12 @@ import type { Network, NetworkKind } from './data/model.ts'
 import type { Zoom } from './geo/zoom.ts'
 import { highlightRoute } from './network/highlight.ts'
 import { listRoutes } from './network/routeList.ts'
-import { connectedRoutes, selectNetwork } from './network/select.ts'
+import { connectedRoutes, selectGermany, selectNetwork } from './network/select.ts'
 
 type Loading = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'loaded'; network: Network }
+
+/** How much of the long-distance network is shown. */
+export type Area = 'germany' | 'entire'
 
 /** The state of the viewer of one network. It is kept while the other network is shown. */
 export class Viewer {
@@ -21,11 +24,16 @@ export class Viewer {
    */
   readonly selectedHubs = signal<number[]>([])
 
+  /** Only for the long-distance network. To change it, use `showArea`. */
+  readonly area = signal<Area>('germany')
+
   /** What is shown of the network; null as long as it isn't loaded or no hub station is selected where that is needed. */
   readonly shown = computed(() => {
     if (this.loading.value.status !== 'loaded') return null
     const { network } = this.loading.value
-    if (this.kind === 'long-distance') return selectNetwork(network, [...network.routes.keys()])
+    if (this.kind === 'long-distance') {
+      return this.area.value === 'germany' ? selectGermany(network) : selectNetwork(network, [...network.routes.keys()])
+    }
     const hubs = this.selectedHubs.value
     return hubs.length > 0 ? selectNetwork(network, connectedRoutes(network, hubs), hubs) : null
   })
@@ -46,7 +54,7 @@ export class Viewer {
       : null,
   )
 
-  /** Null as long as the drawing is fitted, which it is again whenever the selected hub stations change. */
+  /** Null as long as the drawing is fitted, which it is again whenever the selected hub stations or the area change. */
   readonly zoom = signal<Zoom | null>(null)
 
   /** How far the list of routes is scrolled, in pixels. Not a signal: it is only read when the list is shown again. */
@@ -78,9 +86,7 @@ export class Viewer {
 
   removeHub(node: number) {
     this.selectedHubs.value = this.selectedHubs.value.filter((hub) => hub !== node)
-    if (!this.shownRoutes.value.some(({ route }) => route === this.highlightedRoute.value)) {
-      this.highlightedRoute.value = null
-    }
+    this.#dropHiddenHighlight()
     this.zoom.value = null
   }
 
@@ -88,6 +94,20 @@ export class Viewer {
     this.selectedHubs.value = []
     this.zoom.value = null
     this.highlightedRoute.value = null
+  }
+
+  showArea(area: Area) {
+    if (this.area.value === area) return
+    this.area.value = area
+    this.#dropHiddenHighlight()
+    this.zoom.value = null
+    this.listScroll = 0
+  }
+
+  #dropHiddenHighlight() {
+    if (!this.shownRoutes.value.some(({ route }) => route === this.highlightedRoute.value)) {
+      this.highlightedRoute.value = null
+    }
   }
 
   toggleHighlight(route: number) {

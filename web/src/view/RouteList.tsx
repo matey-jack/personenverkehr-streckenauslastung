@@ -18,7 +18,7 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
   const list = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = viewer.listScroll
-  }, [viewer])
+  }, [viewer, viewer.area.value])
   const hide = () => {
     tooltip.value = null
   }

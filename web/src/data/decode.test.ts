@@ -33,7 +33,7 @@ test('projects the coordinates to kilometres', () => {
 })
 
 test('turns columns into objects', () => {
-  expect(network.nodes[GABEL]).toMatchObject({ id: 'gabel', name: 'Gabel' })
+  expect(network.nodes[GABEL]).toMatchObject({ id: 'de:gabel', name: 'Gabel', isInGermany: true })
   expect(network.lines[EASTERN].nodes).toEqual([GABEL, FELD, OST])
   expect(network.lines[EASTERN].sections[1]).toMatchObject({ medianSecs: 5400, tripDays: 300 })
   expect(network.routes[1]).toMatchObject({ id: 'rb2-north', name: 'RB2a', agency: 'Nordbahn', routeSpans: [1, 2] })

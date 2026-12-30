@@ -29,7 +29,7 @@ export const networkFile: NetworkFile = {
   format: 'streckenauslastung-network',
   version: 1,
   nodes: {
-    id: ['dorf', 'feld', 'gabel', 'hubstadt', 'kreuz', 'ost', 'west'],
+    id: ['de:dorf', 'de:feld', 'de:gabel', 'de:hubstadt', 'de:kreuz', 'de:ost', 'de:west'],
     name: ['Dorf', 'Feld', 'Gabel', 'Hubstadt', 'Kreuz', 'Ost', 'West'],
     lat: [5110000, 5100000, 5100000, 5100000, 5100000, 5100000, 5100000],
     lon: [1035000, 1070000, 1050000, 1000000, 1020000, 1300000, 700000],
@@ -92,6 +92,11 @@ export const routesFile: RoutesFile = {
 export function withDistance(network: Network, node: number, km: number): Network {
   const { x, y } = network.nodes[HUBSTADT].position
   return { ...network, nodes: network.nodes.with(node, { ...network.nodes[node], position: { x: x + km, y } }) }
+}
+
+/** The network with these stations abroad. All others are in Germany. */
+export function withAbroad(network: Network, abroad: number[]): Network {
+  return { ...network, nodes: network.nodes.map((node, i) => ({ ...node, isInGermany: !abroad.includes(i) })) }
 }
 
 /** What the regional viewer shows for the selected hub stations. */

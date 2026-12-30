@@ -70,9 +70,9 @@ It is shown like the regional one, except for this:
   like any other station, and no station can be clicked.
 - Two radio buttons above the list choose what is shown: "Germany", which is the default, or "Entire network". They stay
   visible while the list scrolls.
-  - **Germany:** the graph has only the line sections with at least one end in Germany, and the shown routes are those
-    that use one of them. A route that crosses the border just ends at the first station abroad, without an arrow, also
-    when it is highlighted. The list still has its real end stations.
+  - **Germany:** the shown routes are those that use at least one line section with both ends in Germany. The graph has
+    only their line sections with at least one end in Germany. A route that crosses the border just ends at the first
+    station abroad, without an arrow, also when it is highlighted. The list still has its real end stations.
   - **Entire network:** all long-distance routes are shown, with all line sections that they use.
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
 - The list also has the few routes without a main route span, by their name only. Clicking one highlights its regular

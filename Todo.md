@@ -48,10 +48,6 @@ to be decided:
  - threshold for percentage of trips of a route span stopping at a station to mark it as a stop.
  - maybe use different colors or color saturation for different percentages of stopping trips?
 
-### 3. Show only Germany or the entire network
-
-This concerns only the frontend, so it is in [web/Todo.md](web/Todo.md), "Long-distance network viewer".
-
 ### 4. Manually added junctions
 
 - Read the json5 files as in the spec, "Manually added junctions", and report all mistakes together, as for the other

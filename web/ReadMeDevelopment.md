@@ -12,7 +12,8 @@ The steps from the data to the drawing are pure functions, tested without a brow
    This also projects the coordinates to kilometres (`src/geo/`) and adds what the files leave out, like the number of
    sections at each node.
 2. **Select** (`src/network/`): from the shown routes to what is shown of the network, and from the highlighted route to
-   what is highlighted of that. In the regional network, the shown routes follow from the selected hub stations.
+   what is highlighted of that. In the regional network, the shown routes follow from the selected hub stations,
+   in the long-distance network from the choice between Germany and the entire network.
 3. **Lay out** (`src/network/layout.ts`): from that to pieces of line with their geometry, still in kilometres.
 4. **Draw** (`src/view/`): each line section is drawn once, however many routes use it, with a wide invisible stroke on
    top as the hover target. Only the highlighted route is drawn over it.
@@ -79,7 +80,8 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
 ## How much data there is
 
 Measured on the files of 2026-12-28, to judge what needs optimizing. This is the regional network; the long-distance one
-has only 593 nodes and 138 routes, but shows nearly all of its 698 line sections at once:
+has only 593 nodes and 138 routes, but shows 341 of its 698 line sections at once for Germany, and 675 for the entire
+network:
 
 | | |
 |---|---|

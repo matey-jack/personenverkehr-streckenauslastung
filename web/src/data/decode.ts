@@ -1,5 +1,6 @@
 import { type Point, project } from '../geo/project.ts'
 import type { NetworkFile, RoutesFile } from './files.ts'
+import { isInGermany } from './germany.ts'
 import type { Line, Network, Route, RouteSpan, Run } from './model.ts'
 
 /** Turns the columns of the two files into objects and adds what the files leave out. */
@@ -30,6 +31,7 @@ function decodeNodes({ nodes }: NetworkFile, lines: Line[]) {
     id,
     name: nodes.name[i],
     position: decodePosition(nodes.lat[i], nodes.lon[i], nodes.name[i]),
+    isInGermany: isInGermany(id),
     sectionCount: sectionCounts[i],
   }))
 }

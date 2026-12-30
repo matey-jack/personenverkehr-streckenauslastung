@@ -187,9 +187,26 @@ button {
   min-height: 0;
 }
 
-.route-list {
+.sidebar {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 14rem;
+}
+
+.area-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  border: none;
+  padding: 0 0.5rem;
+}
+
+.route-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 

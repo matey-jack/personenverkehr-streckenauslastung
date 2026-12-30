@@ -1,4 +1,5 @@
 import { currentViewer } from './state.ts'
+import { AreaChoice } from './view/AreaChoice.tsx'
 import { HubPills } from './view/HubPills.tsx'
 import { HubSearch } from './view/HubSearch.tsx'
 import { NetworkGraph } from './view/NetworkGraph.tsx'
@@ -33,7 +34,10 @@ export function App() {
         {network && shown.value && (
           // The key keeps elements and tooltips of one network from being reused for the other.
           <div class="viewer" key={kind}>
-            <RouteList viewer={viewer} routes={shownRoutes.value} />
+            <div class="sidebar">
+              {kind === 'long-distance' && <AreaChoice viewer={viewer} />}
+              <RouteList viewer={viewer} routes={shownRoutes.value} />
+            </div>
             <NetworkGraph viewer={viewer} network={network} shown={shown.value} highlight={highlight.value} />
           </div>
         )}

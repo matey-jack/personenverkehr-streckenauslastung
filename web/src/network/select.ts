@@ -1,4 +1,4 @@
-import type { Line, LineSection, Network, Run } from '../data/model.ts'
+import type { Line, LineSection, Network, NetworkNode, Run } from '../data/model.ts'
 
 /** How far from the selected hub stations a route is drawn, as the crow flies. */
 export const MAX_HUB_DISTANCE_KM = 150
@@ -9,7 +9,7 @@ export interface ShownNetwork {
   routes: number[]
   /**
    * The parts of lines in the regular coverage of these routes or on the paths of any of their route spans, as far as
-   * they are within `MAX_HUB_DISTANCE_KM` of a selected hub station, if there are any: disjoint, with `from < to`.
+   * they are in the shown area: disjoint, with `from < to`.
    */
   ranges: Run[]
   /** All stations on these parts, and the selected hub stations even if no line is shown there; ascending. */
@@ -26,14 +26,43 @@ export interface ShownStation {
 /** A hub station can also be a junction or a terminal. It is told apart only where hub stations can be selected. */
 export type StationKind = 'hub' | 'junction' | 'terminal' | 'stopping-station'
 
+/** Whether a line section between these two nodes is in the shown area. */
+type InArea = (a: NetworkNode, b: NetworkNode) => boolean
+
 /**
  * What to show for the given routes.
  * @param selectedHubs limits it to their surroundings. Without them, everything is shown, and hub stations are stations
  *   like any other.
  */
 export function selectNetwork(network: Network, routes: number[], selectedHubs?: number[]): ShownNetwork {
+  return selectInArea(network, routes, selectedHubs ? nearHubs(network, selectedHubs) : () => true, selectedHubs)
+}
+
+/**
+ * The routes with at least one line section within Germany, and their line sections with at least one end there. So a
+ * route that only crosses the border isn't shown, and neither are line sections that only such routes use.
+ */
+export function selectGermany(network: Network): ShownNetwork {
+  const { nodes, lines, routes, routeSpans } = network
+  const domesticSections = lines.flatMap((line) =>
+    line.sections.filter((_, i) => nodes[line.nodes[i]].isInGermany && nodes[line.nodes[i + 1]].isInGermany),
+  )
+  const domesticRoutes = new Set(
+    domesticSections.flatMap((section) => [
+      ...section.routes,
+      ...section.routeSpans.map((span) => routeSpans[span].route),
+    ]),
+  )
+  return selectInArea(
+    network,
+    [...routes.keys()].filter((route) => domesticRoutes.has(route)),
+    (a, b) => a.isInGermany || b.isInGermany,
+  )
+}
+
+function selectInArea(network: Network, routes: number[], inArea: InArea, selectedHubs?: number[]): ShownNetwork {
   const shownRoutes = new Set(routes)
-  const ranges = usedRanges(network, shownRoutes, selectedHubs)
+  const ranges = usedRanges(network, shownRoutes, inArea)
   const nodes = new Set(selectedHubs ?? [])
   for (const { line, from, to } of ranges) {
     for (const node of network.lines[line].nodes.slice(from, to + 1)) nodes.add(node)
@@ -62,21 +91,22 @@ export function connectedRoutes({ routeSpans }: Network, hubs: number[]): number
 }
 
 /** A section is left out if one of its ends is too far from all selected hub stations. */
-function usedRanges({ nodes, lines, routeSpans }: Network, shownRoutes: Set<number>, selectedHubs?: number[]) {
-  const isNear = (node: number) => {
-    if (!selectedHubs) return true
-    const { x, y } = nodes[node].position
-    return selectedHubs.some((hub) => {
+function nearHubs({ nodes }: Network, selectedHubs: number[]): InArea {
+  const isNear = ({ position: { x, y } }: NetworkNode) =>
+    selectedHubs.some((hub) => {
       const { position } = nodes[hub]
       return Math.hypot(position.x - x, position.y - y) <= MAX_HUB_DISTANCE_KM
     })
-  }
+  return (a, b) => isNear(a) && isNear(b)
+}
+
+function usedRanges({ nodes, lines, routeSpans }: Network, shownRoutes: Set<number>, inArea: InArea) {
   const isUsed = (section: LineSection) =>
     section.routes.some((route) => shownRoutes.has(route)) ||
     section.routeSpans.some((span) => shownRoutes.has(routeSpans[span].route))
   return rangesWhere(
     lines,
-    (section, line, i) => isUsed(section) && isNear(lines[line].nodes[i]) && isNear(lines[line].nodes[i + 1]),
+    (section, line, i) => isUsed(section) && inArea(nodes[lines[line].nodes[i]], nodes[lines[line].nodes[i + 1]]),
   )
 }
 

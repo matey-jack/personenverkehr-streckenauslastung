@@ -15,9 +15,10 @@ import {
   VIA_DORF,
   WEST,
   WESTERN,
+  withAbroad,
   withDistance,
 } from '../testing/smallNetwork.ts'
-import { MAX_HUB_DISTANCE_KM, selectNetwork } from './select.ts'
+import { MAX_HUB_DISTANCE_KM, selectGermany, selectNetwork } from './select.ts'
 
 const network = decode(networkFile, routesFile)
 /** The same with Ost and West so close that nothing is cut. */
@@ -152,4 +153,31 @@ test('without hub stations to select, they are drawn like any other station and 
   const { stations } = selectNetwork(network, [1])
   expect(stations.find(({ node }) => node === GABEL)).toEqual({ node: GABEL, kind: 'junction', addsRoute: false })
   expect(stations.find(({ node }) => node === HUBSTADT)?.kind).toBe('stopping-station')
+})
+
+test('for Germany, shows the routes with a line section within it, up to the first station abroad', () => {
+  // RE1 and RB2a cross the border at Kreuz and come back at Gabel. S3 only crosses it, and RB2b is entirely abroad.
+  const { routes, ranges, stations } = selectGermany(withAbroad(network, [GABEL, DORF, KREUZ]))
+  expect(routes).toEqual([0, 1])
+  expect(ranges).toEqual([
+    { line: EASTERN, from: 0, to: 2 },
+    { line: WESTERN, from: 0, to: 2 },
+  ])
+  expect(stations.map(({ node }) => node)).toEqual([FELD, GABEL, HUBSTADT, KREUZ, OST, WEST])
+  // By the whole network, although only one of its line sections is shown.
+  expect(stations.find(({ node }) => node === KREUZ)?.kind).toBe('junction')
+})
+
+test('for Germany, leaves out line sections across the border if only routes without one within Germany use them', () => {
+  // Only RB2a runs from Gabel to Dorf. The direct line from Gabel to Kreuz is used by RE1 and RB2b.
+  const { routes, ranges } = selectGermany(withAbroad(network, [KREUZ, FELD, OST, HUBSTADT, WEST]))
+  expect(routes).toEqual([1])
+  expect(ranges).toEqual([
+    { line: VIA_DORF, from: 0, to: 2 },
+    { line: EASTERN, from: 0, to: 1 },
+  ])
+})
+
+test('for Germany, shows the same as without a limit if no station is abroad', () => {
+  expect(selectGermany(network)).toEqual(selectNetwork(network, [0, 1, 2, 3]))
 })

@@ -1,8 +1,8 @@
 # Long-distance network
 
 The plan for bringing the long-distance trains into the network. So far, the pipeline derives the abstract network
-(`./gradlew longDistanceNetwork`), and the frontend shows it, but only as a whole, see [Todo.md](Todo.md). There is
-also a report on the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
+(`./gradlew longDistanceNetwork`), and the frontend shows it. The open work is in [Todo.md](Todo.md). There is also
+a report on the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
 
 It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
 Manually added junctions make both more accurate.
@@ -126,12 +126,16 @@ Optional feature that could be one after the merging of the networks:
   Decision: the pipeline prepares the full network, and the frontend shows either only Germany (the default) or the
   entire network, because the entire international network might easily be overwhelming. There is no selection of single
   countries. For Germany:
-  - Only the line sections with at least one end in Germany are shown. So a route that crosses the border is drawn up to
-    the first station abroad, also when it is highlighted. If it comes back to Germany, the part in between is missing.
-  - Only the routes that use one of these line sections are shown. The list still names their real end stations, also
-    those abroad.
+  - Only the routes that use at least one line section with both ends in Germany are shown. The list still names their
+    real end stations, also those abroad. Routes that only cross the border are left out, such as Konstanz – Zürich.
+  - Of these routes, only the line sections with at least one end in Germany are shown. So a route that crosses the
+    border is drawn up to the first station abroad, also when it is highlighted. If it comes back to Germany, the part
+    in between is missing.
   - A few of these line sections reach far abroad, because the trains don't stop in between, such as Köln – Aarau. They
     are drawn in full.
+  - A station is in Germany if its ID starts with `de:` or is a UIC number with the country code 80, as some border
+    points like "Kehl(Gr)" have. Basel Bad Bf counts as German, too, although it has a Swiss ID. (The numbers for Germany
+    in this document only count the IDs with `de:`.)
 
   The data quality abroad will be lower: I don't plan to add manual decisions for other countries. There will also be no
   graphical timetables for the foreign lines later.

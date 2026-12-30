@@ -21,6 +21,7 @@ export interface NetworkNode {
   name: string
   /** In kilometres, with y pointing south. */
   position: Point
+  isInGermany: boolean
   /** The number of line sections at this node in the whole network: 1 at a terminal, at least 3 at a junction. */
   sectionCount: number
 }
