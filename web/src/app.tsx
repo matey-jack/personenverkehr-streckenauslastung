@@ -8,7 +8,7 @@ import { RouteList } from './view/RouteList.tsx'
 
 export function App() {
   const viewer = currentViewer.value
-  const { kind, selectedHubs, selection, shownRoutes, highlight } = viewer
+  const { kind, selectedHubs, selection, shownRoutes, highlight, highlightBehind } = viewer
   const state = viewer.loading.value
   const network = state.status === 'loaded' ? state.network : null
   return (
@@ -38,7 +38,12 @@ export function App() {
               {kind === 'long-distance' && <AreaChoice viewer={viewer} />}
               <RouteList viewer={viewer} routes={shownRoutes.value} />
             </div>
-            <NetworkGraph viewer={viewer} {...selection.value} highlight={highlight.value} />
+            <NetworkGraph
+              viewer={viewer}
+              {...selection.value}
+              highlight={highlight.value}
+              highlightBehind={highlightBehind.value}
+            />
           </div>
         )}
       </main>

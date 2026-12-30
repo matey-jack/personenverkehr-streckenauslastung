@@ -50,6 +50,12 @@ Sidebar:
     whole route.
   - The paths of the other main route spans and the rest of the regular coverage are drawn thin, in the first color.
 
+  Hovering over a route in the list, or reaching it with the keyboard, shows it in the graph and in the list as if it
+  were highlighted by a click, until the mouse leaves it. Meanwhile, the route that was clicked keeps its frame in the
+  list, and the graph shows its paths (or without any, its regular coverage) as a wide pale band behind the hovered
+  route, so that both can be seen where they share a line section. Clicking ends the hovering, so that its effect is
+  visible at once.
+
   For validation, a tooltip shows the agency of the route.
 
 Behavior:
@@ -98,6 +104,7 @@ It is shown like the regional one, except for this:
   coverage, if it has any.
 - **Selecting a route span:** each pair of end stations in the list can be clicked to select this route span, until it is
   clicked again. Clicking the name of a route highlights all of its route spans. If it has only one, that one is selected.
+  Hovering over either shows the same as clicking it would.
   - Only the path of the selected route span is drawn bold, in the first color. The paths of the other route spans and
     the rest of the regular coverage are drawn thin.
   - Of the stations on its path, those where it stops are filled, those it passes are not. A stop is a station of the

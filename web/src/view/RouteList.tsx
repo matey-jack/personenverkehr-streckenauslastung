@@ -2,7 +2,7 @@ import { useSignal } from '@preact/signals'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { CATEGORIES, type Category } from '../network/names.ts'
 import { type ListedRoute, partInView } from '../network/routeList.ts'
-import type { Viewer } from '../state.ts'
+import type { ListEntry, Viewer } from '../state.ts'
 
 /** Between a route and its tooltip, in pixels. */
 const TOOLTIP_OFFSET = 4
@@ -57,10 +57,34 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
   const hide = () => {
     tooltip.value = null
   }
-  const show = (agency: string | null) => (event: { currentTarget: HTMLElement }) => {
-    const { right, top } = event.currentTarget.getBoundingClientRect()
+  const show = (agency: string | null, { currentTarget }: { currentTarget: HTMLElement }) => {
+    const { top } = currentTarget.getBoundingClientRect()
+    // Beside the whole entry: beside the name of a route, it would cover its route spans.
+    const { right } = (currentTarget.closest('li') ?? currentTarget).getBoundingClientRect()
     tooltip.value = agency === null ? null : { agency, left: right + TOOLTIP_OFFSET, top }
   }
+  const leave = () => {
+    hide()
+    viewer.hovered.value = null
+  }
+  const handlersOf = (entry: ListEntry, agency: string | null, toggle: () => void) => ({
+    onMouseEnter: (event: { currentTarget: HTMLElement }) => {
+      show(agency, event)
+      viewer.hovered.value = entry
+    },
+    onMouseLeave: leave,
+    onFocus: (event: { currentTarget: HTMLElement }) => {
+      show(agency, event)
+      // Not after a click, or when the window gets the focus back.
+      if (event.currentTarget.matches(':focus-visible')) viewer.hovered.value = entry
+    },
+    onBlur: leave,
+    onClick: () => {
+      toggle()
+      // Else, nothing would change in the graph when the route is no longer selected.
+      viewer.hovered.value = null
+    },
+  })
   const routeList = (
     <nav
       ref={list}
@@ -78,12 +102,6 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
           {...(viewer.kind === 'long-distance' && { class: 'category', 'aria-label': CATEGORY_TITLES[category] })}
         >
           {routes.map(({ route, name, agency, routeSpans }) => {
-            const agencyHandlers = {
-              onMouseEnter: show(agency),
-              onMouseLeave: hide,
-              onFocus: show(agency),
-              onBlur: hide,
-            }
             const spans = routeSpans.map(({ routeSpan, ends }) => {
               const text = (
                 <small key={routeSpan} class={colorClass(viewer, routeSpan)}>
@@ -97,8 +115,7 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
                   type="button"
                   class="route-button"
                   aria-pressed={viewer.selectedSpan.value === routeSpan}
-                  onClick={() => viewer.toggleRouteSpan(routeSpan)}
-                  {...agencyHandlers}
+                  {...handlersOf({ route, routeSpan }, agency, () => viewer.toggleRouteSpan(routeSpan))}
                 >
                   {text}
                 </button>
@@ -110,8 +127,7 @@ export function RouteList({ viewer, routes }: { viewer: Viewer; routes: ListedRo
                   type="button"
                   class="route-button"
                   aria-pressed={viewer.highlightedRoute.value === route && viewer.selectedSpan.value === null}
-                  onClick={() => viewer.toggleHighlight(route)}
-                  {...agencyHandlers}
+                  {...handlersOf({ route, routeSpan: null }, agency, () => viewer.toggleHighlight(route))}
                 >
                   {name}
                   {viewer.kind === 'regional' && spans}
@@ -160,8 +176,9 @@ function startOf(part: Element, list: Element | null) {
   return part.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
 }
 
-/** For the color in which the graph shows a route span of the highlighted route. */
-function colorClass({ highlight }: Viewer, routeSpan: number) {
+/** For the color in which the graph shows a route span of the highlighted routes. */
+function colorClass({ highlight, highlightBehind }: Viewer, routeSpan: number) {
   const color = highlight.value?.coloredSpans.indexOf(routeSpan) ?? -1
-  return color >= 0 ? `color-${color}` : undefined
+  if (color >= 0) return `color-${color}`
+  return highlightBehind.value?.coloredSpans.includes(routeSpan) ? 'color-behind' : undefined
 }

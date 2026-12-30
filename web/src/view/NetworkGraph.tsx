@@ -4,7 +4,7 @@ import type { Network, NetworkKind } from '../data/model.ts'
 import { apply, fitInto, type Size } from '../geo/fit.ts'
 import type { Point } from '../geo/project.ts'
 import { type Highlight, hopsAt, type SelectedSpan } from '../network/highlight.ts'
-import { type Lane, layOutLanes, layOutPieces, type Piece } from '../network/layout.ts'
+import { type Lane, layOutBand, layOutLanes, layOutPieces, type Piece } from '../network/layout.ts'
 import type { ShownNetwork, ShownStation, StationKind } from '../network/select.ts'
 import type { Viewer } from '../state.ts'
 import { showTooltip, stickTooltip, Tooltips } from './Tooltip.tsx'
@@ -39,6 +39,8 @@ interface GraphProps {
   network: Network
   shown: ShownNetwork
   highlight: Highlight | null
+  /** Shown less prominently, behind the other one. */
+  highlightBehind: Highlight | null
 }
 
 export function NetworkGraph(props: GraphProps) {
@@ -69,13 +71,15 @@ interface DrawingProps extends GraphProps {
   tooltip: TooltipState
 }
 
-function Drawing({ viewer, network, shown, highlight, size, tooltip }: DrawingProps) {
+function Drawing({ viewer, network, shown, highlight, highlightBehind, size, tooltip }: DrawingProps) {
   const { nodes } = network
   const { kind, zoom } = viewer
   // Not only the nodes and path ends: on a curved line, the stopping stations between them can be far outside of their area.
   const points = shown.stations.map(({ node }) => nodes[node].position)
   const { transform, zoomBy, handlers } = useZoom(zoom, fitInto(points, size, MARGIN), points, size)
   const selected = highlight?.selected
+  // The tooltip can still be there for a while. It stays about the route span that was clicked.
+  const isHovering = highlight !== viewer.selectedHighlight.value
   // When any of these changes, or the graph disappears, something else is at the place of the tooltip.
   useLayoutEffect(() => () => tooltip.hide(), [tooltip, network, shown, size, zoom.value])
   // In the long-distance network, all stations look the same, so only those of the highlighted route are drawn over others.
@@ -93,13 +97,16 @@ function Drawing({ viewer, network, shown, highlight, size, tooltip }: DrawingPr
   // Preact skips an element that is the same object as before. So zooming, which only changes the transform around the
   // lines, doesn't render hundreds of them again.
   const lines = useMemo(
-    () => (
-      <>
-        <Pieces pieces={layOutPieces(network, shown.ranges)} tooltip={tooltip} />
-        {highlight && <Coverage pieces={layOutPieces(network, highlight.coverage)} />}
-      </>
-    ),
-    [network, shown, highlight, tooltip],
+    () => <Pieces pieces={layOutPieces(network, shown.ranges)} tooltip={tooltip} />,
+    [network, shown, tooltip],
+  )
+  const band = useMemo(
+    () => highlightBehind && <Overlay pieces={layOutBand(network, highlightBehind)} class="band" />,
+    [network, highlightBehind],
+  )
+  const coverage = useMemo(
+    () => highlight && <Overlay pieces={layOutPieces(network, highlight.coverage)} class="coverage color-0" />,
+    [network, highlight],
   )
   // Their distance is fixed on the screen, so these few do change when zooming.
   const lanes = highlight ? layOutLanes(network, highlight.paths, LANE_DISTANCE / transform.scale) : []
@@ -121,8 +128,10 @@ function Drawing({ viewer, network, shown, highlight, size, tooltip }: DrawingPr
       >
         <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
           {lines}
+          {band}
+          {coverage}
           <Lanes lanes={lanes} />
-          {selected && <HoveredHops lanes={lanes} selected={selected} tooltip={tooltip} />}
+          {selected && !isHovering && <HoveredHops lanes={lanes} selected={selected} tooltip={tooltip} />}
         </g>
         {/* Below all visible circles, so that they don't cover those of other stations. */}
         {stations
@@ -157,7 +166,7 @@ function Drawing({ viewer, network, shown, highlight, size, tooltip }: DrawingPr
         viewer={viewer}
         network={network}
         shownRoutes={shown.routes}
-        selected={selected}
+        selected={viewer.selectedHighlight.value?.selected}
         tooltip={tooltip}
         transform={transform}
         size={size}
@@ -211,13 +220,13 @@ function Pieces({ pieces, tooltip }: PiecesProps) {
 }
 
 /** Drawn over the lines, but the mouse reaches the targets of the lines through it. */
-function Coverage({ pieces }: { pieces: Piece[] }) {
+function Overlay({ pieces, class: className }: { pieces: Piece[]; class: string }) {
   return (
     <g>
       {pieces.map(({ sections, start, end }) => (
         <line
           key={`${sections.line}-${sections.from}`}
-          class="coverage color-0"
+          class={className}
           x1={start.x}
           y1={start.y}
           x2={end.x}
@@ -228,7 +237,7 @@ function Coverage({ pieces }: { pieces: Piece[] }) {
   )
 }
 
-/** The paths of the colored route spans. Like the coverage, it lets the mouse through. */
+/** The paths of the colored route spans. Like the overlays, it lets the mouse through. */
 function Lanes({ lanes }: { lanes: Lane[] }) {
   return (
     <g>

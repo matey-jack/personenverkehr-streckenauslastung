@@ -146,6 +146,28 @@ test('selecting a route on a line section of the regional network highlights all
   expect(viewer.highlightedRoute.value).toBeNull()
 })
 
+test('hovering highlights an entry of the list as if it were clicked, with the selected one behind it', async () => {
+  const viewer = new Viewer('long-distance')
+  await viewer.load()
+  const state = () => [viewer.highlight.value?.coloredSpans, viewer.highlightBehind.value?.coloredSpans]
+  viewer.hovered.value = { route: 1, routeSpan: 2 }
+  expect(state()).toEqual([[2], undefined])
+  expect(viewer.highlightedRoute.value).toBeNull()
+
+  viewer.toggleRouteSpan(1)
+  expect(state()).toEqual([[2], [1]])
+  viewer.hovered.value = { route: 1, routeSpan: null }
+  expect(state()).toEqual([[1, 2], [1]])
+  viewer.hovered.value = { route: 1, routeSpan: 1 }
+  expect(state()).toEqual([[1], undefined])
+
+  // The only route span of the route.
+  viewer.hovered.value = { route: 0, routeSpan: null }
+  expect(viewer.highlight.value?.selected).toBeDefined()
+  viewer.hovered.value = null
+  expect(state()).toEqual([[1], undefined])
+})
+
 test('no route span is selected in the regional network', async () => {
   const viewer = new Viewer('regional')
   await viewer.load()

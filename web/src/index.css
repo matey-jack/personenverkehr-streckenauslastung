@@ -7,6 +7,8 @@
   --span-1: #0f9d8a;
   --span-2: #86198f;
   --span-3: #c99700;
+  /* Of the selected route while another one is hovered over. */
+  --band: #a9c4ec;
   --border: #8a8a8a;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
@@ -334,6 +336,10 @@ button {
   --span-color: var(--span-3);
 }
 
+.color-behind {
+  --span-color: var(--band);
+}
+
 /* Graph */
 
 .graph {
@@ -452,6 +458,13 @@ button {
 
 .coverage {
   stroke-width: 2;
+}
+
+/* The selected route behind the hovered one. Wider than that, so that both are visible where they overlap. */
+.band {
+  stroke: var(--band);
+  stroke-width: 12;
+  pointer-events: none;
 }
 
 /* From one stop to the next, over the path. */

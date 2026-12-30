@@ -21,11 +21,11 @@ In a way, it's alternating between diagnosing network bugs and fixing them.
 
 # Long-distance network
 
-The spec is [LongDistanceNetwork.md](LongDistanceNetwork.md). This plan covers the abstract network, and at the end the
-junctions. The numbers here
-were measured on 2026-12-29 with a throwaway copy of the code, so they have no step in the pipeline that repeats them.
+This is currently partly implemented: the prototype works, and we're now tuning the algorithms and data to get as close 
+as possible (or at least as close as needed for our purpose) to the real Germany network graph. Its spec is 
+[LongDistanceNetwork.md](LongDistanceNetwork.md). 
 
-Routes that are taking weird paths and need fixing:
+Example routes that are taking weird paths and need fixing:
 - ICE 4: too many stops in Frankfurt in weird order.
 
 

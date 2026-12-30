@@ -1,6 +1,6 @@
 import type { Network, Run } from '../data/model.ts'
 import type { Point } from '../geo/project.ts'
-import type { PathSection } from './highlight.ts'
+import type { Highlight, PathSection } from './highlight.ts'
 
 /** A piece of a line that is drawn as one element, with the sections it stands for. */
 export interface Piece {
@@ -20,6 +20,11 @@ export function layOutPieces({ nodes, lines }: Network, ranges: Run[]): Piece[] 
       end,
     }))
   })
+}
+
+/** What to draw of a highlight behind another one: the paths without their colors, or if there are none, the coverage. */
+export function layOutBand(network: Network, { paths, coverage }: Highlight): Piece[] {
+  return layOutPieces(network, paths.length > 0 ? paths.map(({ line, i }) => ({ line, from: i, to: i + 1 })) : coverage)
 }
 
 /** The piece of a line section that stands for one of the route spans using it. */

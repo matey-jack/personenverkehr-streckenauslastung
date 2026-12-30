@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals'
 import { loadNetwork } from './data/load.ts'
 import type { Network, NetworkKind, Run } from './data/model.ts'
 import type { Zoom } from './geo/zoom.ts'
-import { highlightRoute } from './network/highlight.ts'
+import { type Highlight, highlightRoute } from './network/highlight.ts'
 import { listRoutes } from './network/routeList.ts'
 import { routeSpanOn } from './network/routesOn.ts'
 import { connectedRoutes, selectGermany, selectNetwork } from './network/select.ts'
@@ -11,6 +11,12 @@ type Loading = { status: 'loading' } | { status: 'failed'; message: string } | {
 
 /** How much of the long-distance network is shown. */
 export type Area = 'germany' | 'entire'
+
+/** An entry of the list: a route with all its route spans, or a single one of them. */
+export interface ListEntry {
+  route: number
+  routeSpan: number | null
+}
 
 /** The state of the viewer of one network. It is kept while the other network is shown. */
 export class Viewer {
@@ -60,18 +66,31 @@ export class Viewer {
    */
   readonly selectedSpan = computed(() => {
     const route = this.highlightedRoute.value
-    if (this.kind === 'regional' || !this.selection.value || route === null) return null
-    const { routeSpans } = this.selection.value.network.routes[route]
-    if (routeSpans.length === 1) return routeSpans[0]
-    return routeSpans.find((span) => span === this.#clickedSpan.value) ?? null
+    return route === null ? null : this.#spanSelectedBy({ route, routeSpan: this.#clickedSpan.value })
   })
 
-  readonly highlight = computed(() => {
+  /** The entry of the list that the mouse or the keyboard focus is on. */
+  readonly hovered = signal<ListEntry | null>(null)
+
+  /** Of the route or route span that was clicked. */
+  readonly selectedHighlight = computed(() => {
     const route = this.highlightedRoute.value
-    if (!this.selection.value || route === null) return null
-    const { network, shown } = this.selection.value
-    return highlightRoute(network, route, shown.ranges, this.selectedSpan.value)
+    return route === null ? null : this.#highlightOf(route, this.selectedSpan.value)
   })
+
+  readonly #hoveredHighlight = computed(() => {
+    const hovered = this.hovered.value
+    if (!hovered) return null
+    const routeSpan = this.#spanSelectedBy(hovered)
+    const isSelected = hovered.route === this.highlightedRoute.value && routeSpan === this.selectedSpan.value
+    return isSelected ? null : this.#highlightOf(hovered.route, routeSpan)
+  })
+
+  /** What to show as highlighted: what is hovered over in the list, else what was clicked. */
+  readonly highlight = computed(() => this.#hoveredHighlight.value ?? this.selectedHighlight.value)
+
+  /** What was clicked, as long as something else is highlighted by hovering over it. */
+  readonly highlightBehind = computed(() => (this.#hoveredHighlight.value ? this.selectedHighlight.value : null))
 
   /** Null as long as the drawing is fitted, which it is again whenever the selected hub stations or the area change. */
   readonly zoom = signal<Zoom | null>(null)
@@ -121,6 +140,20 @@ export class Viewer {
     this.#dropHiddenHighlight()
     this.zoom.value = null
     this.listScroll = 0
+  }
+
+  #highlightOf(route: number, routeSpan: number | null): Highlight | null {
+    if (!this.selection.value) return null
+    const { network, shown } = this.selection.value
+    return highlightRoute(network, route, shown.ranges, routeSpan)
+  }
+
+  /** The route span selected by clicking an entry of the list, see `selectedSpan`. */
+  #spanSelectedBy({ route, routeSpan }: ListEntry) {
+    if (this.kind === 'regional' || !this.selection.value) return null
+    const { routeSpans } = this.selection.value.network.routes[route]
+    if (routeSpans.length === 1) return routeSpans[0]
+    return routeSpans.find((span) => span === routeSpan) ?? null
   }
 
   #dropHiddenHighlight() {
