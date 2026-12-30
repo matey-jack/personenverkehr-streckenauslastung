@@ -24,6 +24,7 @@ timetables. But the operational timetables might show gaps that hint at schedule
 | [Timetable.md](Timetable.md) | the plan for the graphical timetables: content, passing times, train physics |
 | [web/Spec.md](web/Spec.md) | the pages of the frontend |
 | [Todo.md](Todo.md), [web/Todo.md](web/Todo.md) | open work |
+| [GoodExamples.md](GoodExamples.md) | designs that Robert likes, as a model for new ones |
 | [ReadMeDevelopment.md](ReadMeDevelopment.md) | rules for working on the project |
 
 ## Inputs

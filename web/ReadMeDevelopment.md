@@ -30,6 +30,8 @@ The tests don't use the `mini_gtfs` of the pipeline, because it has only one lin
 - checks on the committed data files of both networks (`src/data/committedFiles.test.ts`). They also notice when the pipeline changes
   the format without the frontend.
 
+Before designing something new in the user interface, see [../GoodExamples.md](../GoodExamples.md) for what Robert likes.
+
 ## Where the data formats are documented
 
 The frontend reads two files, both written by the `network` step of the pipeline and committed. The
