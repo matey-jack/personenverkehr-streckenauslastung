@@ -21,6 +21,9 @@ The spec is [LongDistanceNetwork.md](LongDistanceNetwork.md). This plan covers t
 junctions. Mapping it to the full network is planned after the abstract network has been validated. The numbers here
 were measured on 2026-12-29 with a throwaway copy of the code, so they have no step in the pipeline that repeats them.
 
+Routes that are taking weird paths and need fixing:
+- ICE 4: too many stops in Frankfurt in weird order.
+
 ## Open questions
 
 The spec has the decisions already taken. Each question has a proposal, which the increments below assume.
@@ -34,6 +37,16 @@ To be decided before merging long-distance and regional networks:
  - should the regional network be compared week by week as well?
 
 ## Increments
+
+### 2. When a route span is selected, show stops and passed stations differently
+
+Hubs and stations should not look different in the graph. Both should be a circle as currently for the hubs.
+
+A station where most trips of a route do stop should show differently, maybe a filled circle? 
+
+to be decided: 
+ - threshold for percentage of trips of a route span stopping at a station to mark it as a stop.
+ - maybe use different colors or color saturation for different percentages of stopping trips?
 
 ### 3. Show only Germany or the entire network
 
