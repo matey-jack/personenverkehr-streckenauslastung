@@ -18,6 +18,11 @@ the other data set as follows:
 
 Line sections coming from the other data set should be visualized differently, perhaps dashed.
 
+The long distance graph should also import some regional stations and use them as junction nodes. For example, trains 
+from and of the four Frankfurt stations towards the south join at Frankfurt Stadion or Lousia (Hbf and Süd) or later at 
+Zeppelinheim and Neu Isenburg (the former joining with Flughafen).
+
+
 ## Correspondence between the networks
 
 Basically, almost all line sections of the long-distance network correspond to a path in the regional networks. Those 
@@ -33,3 +38,8 @@ that network.)
 to be designed:
  - how do we find just those line sections that the long-distance network is missing in order to correctly path its 
    trains? Maybe specifically look for initial pathings that have a "path too slow" warning?
+
+## Examples to fix
+
+Trips between Würzburg and Treuchtlichen should go via Ansbach. Currently, they can't be pathed so, because the line 
+section Ansbach to Treuchtlingen is missing.
