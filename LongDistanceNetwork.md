@@ -1,7 +1,7 @@
 # Long-distance network
 
 The plan for bringing the long-distance trains into the network. So far, the pipeline derives the abstract network
-(`./gradlew longDistanceNetwork`), and the frontend shows it, but can't filter it yet, see [Todo.md](Todo.md). There is
+(`./gradlew longDistanceNetwork`), and the frontend shows it, but only as a whole, see [Todo.md](Todo.md). There is
 also a report on the stations, see [GtfsData.md](GtfsData.md), "Long-distance stations".
 
 It has two steps: first derive an abstract network from the long-distance trips only, then map it to the full network.
@@ -84,14 +84,12 @@ Findings:
 - A top-left burger menu switches between the regional and the long-distance network. (A future version could also
   offer jumping from any station in the long-distance graph to a regional graph with all the routes stopping at that
   station.)
-- There is no selection of hub stations: without a filter, the graph shows the entire network. Stations have no on-click
-  action.
+- There is no selection of hub stations. Instead, a switch chooses between only Germany, which is the default, and the
+  entire network, see "Detail decisions". Stations have no on-click action.
 - Each station is shown, as in the regional network, also if there are several in the same city.
-- A sidebar lists all long-distance routes. Clicking one highlights it.
+- A sidebar lists the shown routes. Clicking one highlights it.
 - Most routes are named only by a number in the data. For DB Fernverkehr, the sidebar puts "ICE" in front of these
   numbers for route type 101 and "IC" for 102: "ICE 42", "IC 35a". All other names are shown as they are.
-- The sidebar has a filter for the routes shown, asking for a minimal number of trips on a minimal number of days. This
-  way, we can start from the major routes and dial it up over time.
 
 Optional feature that could be one after the merging of the networks:
 - Lines could be visually differentiated between mixed lines (with regional traffic), and pure high-speed lines (no 
@@ -106,10 +104,6 @@ Optional feature that could be one after the merging of the networks:
   - a stricter one: only hops with a minimal number of trips per day on a minimal number of days. (First suggestion: at
     least 6 trips each on at least 3 days per month of the timetable period.)
 
-  Ideally, this could be switched in the frontend, or be unified with the filter in the sidebar, which could then have
-  several criteria on regularity or minimal trip days. To be designed: the pipeline decides what becomes a line section,
-  so it has to write what the frontend needs for this.
-
   Finding: stricter rules leave out main lines that were closed for some weeks, and then no path explains the travel time
   of many trips. Within Germany:
 
@@ -122,19 +116,22 @@ Optional feature that could be one after the merging of the networks:
   | 6 trips on 3 dates of each month | 175 | 25 % |
 
   Decision: keep the 10-date rule in the pipeline, and let the frontend show only the line sections that the routes
-  shown use. Then the filter in the sidebar is enough, and the pipeline needs no second rule.
+  shown use.
 
   As in the regional network, a route uses the line sections in its regular coverage and on the paths of its main route
   spans. So a few line sections are never drawn, mostly diversions, such as Oldenburg – Leer via Westerstede-Ocholt.
 
 - **What to do with the network abroad?**
 
-  Decision: the pipeline prepares the full network, and the frontend filters it by country, because the entire
-  international network might easily be overwhelming.
-  - With no other country selected, all routes with a stop in Germany are shown, but only their line sections with an end
-    in Germany.
-  - Selecting a country adds the line sections there, of all routes stopping there, also of those that never come to
-    Germany. A route through several other countries is shown once any of them is selected.
+  Decision: the pipeline prepares the full network, and the frontend shows either only Germany (the default) or the
+  entire network, because the entire international network might easily be overwhelming. There is no selection of single
+  countries. For Germany:
+  - Only the line sections with at least one end in Germany are shown. So a route that crosses the border is drawn up to
+    the first station abroad, also when it is highlighted. If it comes back to Germany, the part in between is missing.
+  - Only the routes that use one of these line sections are shown. The list still names their real end stations, also
+    those abroad.
+  - A few of these line sections reach far abroad, because the trains don't stop in between, such as Köln – Aarau. They
+    are drawn in full.
 
   The data quality abroad will be lower: I don't plan to add manual decisions for other countries. There will also be no
   graphical timetables for the foreign lines later.
@@ -192,7 +189,7 @@ The reports, whose columns are described in `LongDistanceSections.kt`:
   decision.
 
 **Duplicates:** about 5 % of the runs over a hop are in the data more than once, mostly night trains with through coaches,
-published as a trip of each railway company. A filter by the number of trips counts them twice.
+published as a trip of each railway company.
 
 ### Manual decisions
 

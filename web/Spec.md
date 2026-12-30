@@ -11,8 +11,8 @@ page starts with the regional network. The heading names the network shown.
 
 - **Regional network:** the user selects a set of hub stations, and the page shows the network of the regional routes
   that have a main route span connected to one of them. These are the **shown routes**.
-- **Long-distance network:** all long-distance routes are shown. What differs from the following is in "Long-distance
-  network" below.
+- **Long-distance network:** the user chooses between only Germany and the entire network. What differs from the
+  following is in "Long-distance network" below.
 
 Header:
  - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
@@ -68,7 +68,13 @@ It is shown like the regional one, except for this:
 
 - There is no selection of hub stations, so the header has neither the search box nor the pills. Hub stations are drawn
   like any other station, and no station can be clicked.
-- The graph has all line sections that the shown routes use, however far away.
+- Two radio buttons above the list choose what is shown: "Germany", which is the default, or "Entire network". They stay
+  visible while the list scrolls.
+  - **Germany:** the graph has only the line sections with at least one end in Germany, and the shown routes are those
+    that use one of them. A route that crosses the border just ends at the first station abroad, without an arrow, also
+    when it is highlighted. The list still has its real end stations.
+  - **Entire network:** all long-distance routes are shown, with all line sections that they use.
+  - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
 - The list also has the few routes without a main route span, by their name only. Clicking one highlights its regular
   coverage, if it has any.
 - How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a

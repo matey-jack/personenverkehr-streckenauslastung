@@ -2,6 +2,44 @@
 
 Increments to implement, test and review one at a time. The rules for todo files are in [../Todo.md](../Todo.md).
 
+# Long-distance network viewer
+
+This is increment 3 of the plan in [../Todo.md](../Todo.md), "Long-distance network". What it does is in
+[Spec.md](Spec.md), "Long-distance network", and the reasons are in
+[../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Detail decisions".
+
+## Open question
+
+**Which stations are in Germany?** The station ID tells it: `de:`, or a numeric ID with the UIC country code 80. The
+latter are border points like "Kehl(Gr)" and "Emmerich(Gr)". Proposal: count these and, as the only exception, Basel Bad
+Bf, which has a Swiss ID. Without the border points, 6 border crossings such as Kehl(Gr) – Strasbourg would be missing,
+and 3 routes. Without the exception, only Basel Bad Bf – Basel SBB would be.
+
+## Increment: show only Germany or the entire network
+
+The IDs are in `network.json` already, so neither the pipeline nor the file formats change.
+
+1. **Decode:** `NetworkNode` gets `isInGermany`, set in `decode.ts` by a small function of the station ID, with tests for
+   each kind of ID.
+2. **Select:** a function in `select.ts` finds the routes that use a line section with an end in Germany, and
+   `selectNetwork` can leave out all other line sections. Whether a station is a junction or terminal still depends on the
+   entire network. Highlighting needs no change, because it only covers what is shown. `smallNetwork.ts` gets a border
+   for the tests, with a route that crosses it, one entirely abroad, and one that comes back.
+3. **State:** the long-distance `Viewer` gets a signal for the choice, with Germany as the default. It is kept while the
+   regional network is shown. Changing it fits the drawing again and scrolls the list to the top. The highlighted route
+   stays highlighted if it is still shown.
+4. **View:** two radio buttons, "Germany" and "Entire network", above the list of routes. They stay visible while the list
+   scrolls. The regional network doesn't have them.
+5. **Documents:** update what [ReadMeDevelopment.md](ReadMeDevelopment.md) says about selecting and about how much is shown
+   at once, and the introduction of [../LongDistanceNetwork.md](../LongDistanceNetwork.md). Delete this increment here and
+   in [../Todo.md](../Todo.md).
+
+Done when, with the data of 2026-12-30:
+
+- At the start, 95 routes and 345 line sections are shown, and with the entire network 138 routes and 675 line sections.
+- Basel SBB, Salzburg Hbf and Strasbourg are shown at the start, but nothing beyond them.
+- Highlighting a route to Switzerland draws it up to Basel SBB, and after switching to the entire network, up to its end.
+
 # Regional network viewer
 
 What it does is in [Spec.md](Spec.md), "Network viewer". The design, the data and its

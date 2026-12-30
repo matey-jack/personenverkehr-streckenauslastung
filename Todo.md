@@ -25,22 +25,9 @@ were measured on 2026-12-29 with a throwaway copy of the code, so they have no s
 
 The spec has the decisions already taken. Each question has a proposal, which the increments below assume.
 
-To be decided before increment 3:
-
-1. **What does the filter count?** Proposal: "at least N trips on at least D dates", counting both directions together.
-   It starts without a restriction. For comparison: of the 138 routes, 125 have at least 1 trip on 35 dates, 91 at least
-   4, and 71 at least 6. The duplicate trips (about 5 %) are counted twice for now.
-
 To be decided before increment 4:
 
-2. **Which country is a station in?** The station ID tells it: `de:`, `ch:` and so on, or a numeric ID with the UIC code
-   of the country. Border points like "Kehl(Gr)" and "Emmerich(Gr)" do have the German code 80.
-   Proposal: use the ID, and count only Basel Bad as German by a list of exceptions. Basel SBB and Salzburg are the
-   other ends of line sections with an end in Germany, so they are shown anyway.
-
-To be decided before increment 5:
-
-3. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
+1. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
    by length, and take the median over all hops with the section.
 
 To be decided before merging long-distance and regional networks: 
@@ -48,29 +35,11 @@ To be decided before merging long-distance and regional networks:
 
 ## Increments
 
-### 3. Filter by the number of trips
+### 3. Show only Germany or the entire network
 
-- `routes.json` gets a column with the number of trips of each route per date, sorted in descending order and without
-  the dates. The number at position D tells whether a route passes the filter. This raises `ROUTES_VERSION` for both
-  networks.
-- Two inputs above the route list, for the trips and the dates, with the number of routes shown. The graph shows only
-  what these routes use. If the highlighted route is filtered out, it is no longer highlighted. Changing the filter
-  keeps the zoom.
+This concerns only the frontend, so it is in [web/Todo.md](web/Todo.md), "Long-distance network viewer".
 
-Done when: 6 trips on 35 dates shows 71 routes without a restriction by country, and going down to 1 trip on 1 date
-shows all.
-
-### 4. Filter by country
-
-- `network.json` gets a column with the country of each node, found in the pipeline (question 2). This raises
-  `NETWORK_VERSION`.
-- The sidebar gets a list of the countries to select from, with the rule of the spec, "Detail decisions". It applies together with the
-  filter by trips.
-
-Done when: at the start, only Germany is shown, with the first stations beyond the border, and selecting Austria adds
-its lines.
-
-### 5. Manually added junctions
+### 4. Manually added junctions
 
 - Read the json5 files as in the spec, "Manually added junctions", and report all mistakes together, as for the other
   input files.
