@@ -18,34 +18,38 @@ two parts.
 # Long-distance network
 
 The spec is [LongDistanceNetwork.md](LongDistanceNetwork.md). This plan covers the abstract network, and at the end the
-junctions. Mapping it to the full network is planned after the abstract network has been validated. The numbers here
+junctions. The numbers here
 were measured on 2026-12-29 with a throwaway copy of the code, so they have no step in the pipeline that repeats them.
 
 Routes that are taking weird paths and need fixing:
 - ICE 4: too many stops in Frankfurt in weird order.
 
-## Open questions
-
-The spec has the decisions already taken. Each question has a proposal, which the increments below assume.
-
-To be decided before increment 4:
-
-1. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
-   by length, and take the median over all hops with the section.
 
 ## Increments
 
+### 1. basic network merging
+
+Task: adding some line segments to the long-distance network whose existence is derived from a path in the regional 
+network that connects two stations that are also in the long-distance network.
+
+Goal of this adding: make the paths of long-distance trips more realistic, since many of them use line sections that 
+don't exist as hops in the trip data. (They might not even be hop chains in the regional trip data; some might be 
+regional network paths consisting of line sections that have been derived from different trips.)
+
+
+### 2. more trip and stop details in the long-distance network
+
 Increment 2 is about seeing where the trips of a route span stop, and how the hops between these stops have been routed
 through other stations. It only changes the long-distance network; the regional one keeps its behavior, see "Merging
-long-distance and regional networks". Its first part, 2a, concerns only the frontend, so it is in
-[web/Todo.md](web/Todo.md).
+long-distance and regional networks". The first part is done: a route span can be selected, and its stops and hops are
+shown, see [web/Spec.md](web/Spec.md), "Long-distance network".
 
 ### 2b. Stop shares and all paths of a route span
 
 - Write the different stop sequences of each main route span to `routes.json`, each with its trip days per direction and
   its path. The frontend computes the shares from them, so that thresholds can change without running the pipeline.
 - The share of a station is that of the trips that stop there, among those whose path passes it, in trip days. The
-  station is shown by it, instead of only as a stop or passed as in 2a:
+  station is shown by it, instead of only as a stop or passed as now:
   - from 90 %: a filled circle
   - from 10 % to below 90 %: a pie with the share
   - above 0, but below 10 %: a hollow circle
@@ -73,8 +77,13 @@ Dortmund is a pie.
 Done when: for ICE 10, the hop Hamm – Hagen shows the doubt, and its tooltip says that trips take 30 minutes and are routed
 via Dortmund.
 
-### 4. Manually added junctions
+### 3. Manually added junctions
 
+Open question:
+1. **Travel times over a junction:** the input file only has lengths. Proposal: divide the median of each replaced hop
+   by length, and take the median over all hops with the section.
+
+Tasks:
 - Read the json5 files as in the spec, "Manually added junctions", and report all mistakes together, as for the other
   input files.
 - Replace the hops listed there by the new line sections, before the lines are joined. The trip pathing takes the

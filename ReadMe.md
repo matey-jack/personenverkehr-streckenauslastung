@@ -40,20 +40,21 @@ All of those are given in text files whose format we need to define.
 
 ## Program architecture
 
-We follow an incremental approach using a lot of separately running programs (all accessing the same data model).
+There's two different ways of visualizing data, but both use the same data model:
+ - for early data exploration, separate Kotlin programs write HTML or CSV outputs directly.
+ - for the network graphs and final timetables Kotlin exports JSON data which is then visualized by an interactive 
+   frontend application.
 
-The first set of programs visualizes the input data in different ways, so we can verify small cleanups, like
-station-groupings or name fixes.
+The Kotlin code in `pipeline/` has the more elaborate data model. The TypeScript frontend in `web/` has a simpler data 
+model, but it uses the same terms and definitions; it just doesn't implement all of them.
 
-The second set derives the infrastructure data and again visualizes it for verification. Later this will also allow us
-to incorporate and edit any manual additions to infrastructure and train pathing. Network diagrams are already a nice
-intermediate result to explore and enjoy.
+Our main visualizations are:
+ - network graphs which show the infrastructure as it was derived (read: guessed) from the GTFS trip data.
+ - graphical timetables for a specific path (sequence of lines) on that derived network.
 
-And the final set creates the actual timetables that we are after.
-
-These programs are the steps of the pipeline (`pipeline/`). Their visualizations for verification are HTML reports; the
-visualizations for exploring the results are the pages of the frontend (`web/`), which reads the data files the pipeline
-writes.
+The big domain challenge is to show all trains in the graphical timetables, even those (usually long-distance trains) 
+which do not stop anywhere on the selected path. The elaborate data model is needed to derive (with minimal extra 
+manual input) which paths those long-distance trains are taking on the network.
 
 ## Way of working
 

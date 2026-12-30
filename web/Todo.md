@@ -9,6 +9,20 @@ pitfalls are in [ReadMeDevelopment.md](ReadMeDevelopment.md).
 
 ## Increments
 
+### Selecting routes from tooltips
+
+This is both for regional and long-distance network graphs.
+
+Hovering over a line or line section already shows a tooltip. The route names in those tooltips should become 
+clickable and clicking on them should select those routes using the same behavior as selecting them in the side-bar. 
+(Using the same state, too.)
+
+On the long-distance network a route span needs to be selected. It'll just the first one that actually uses that line 
+section. (Or simply the first one, if none use that line section.) 
+
+To make this possible, tooltips should have a 1-second delay before disappearing. Also, clicking on a line segment 
+should make its tooltip stick for about 5 seconds.
+
 ### POSTPONE: Overly long routes
 
 New idea:
