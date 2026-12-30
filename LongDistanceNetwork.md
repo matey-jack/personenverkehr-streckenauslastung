@@ -51,9 +51,8 @@ the travel times, so we compare them week by week, see "Closures".
 - The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
   The files have the same names, in the subfolder `long-distance/`.
 - We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
-  that have no regional stops in between. (Maybe we can also extend it to "import" or map some selected regional-only
-  stations into the long-distance network when those stations are junctions for long-distance trains. That would be
-  great!)
+  that have no regional stops in between. Regional stations that are junctions for long-distance trains are imported,
+  see [NetworkMerging.md](NetworkMerging.md), "Imported junctions".
 
 ### Closures
 
@@ -81,7 +80,7 @@ Findings:
 ### Showing it
 
 - The frontend should be able to use almost the same implementation as for the regional network graph.
-- A top-left burger menu switches between the regional and the long-distance network. (A future version could also
+- A menu in the heading switches between the regional and the long-distance network. (A future version could also
   offer jumping from any station in the long-distance graph to a regional graph with all the routes stopping at that
   station.)
 - There is no selection of hub stations. Instead, a switch chooses between only Germany, which is the default, and the
@@ -280,10 +279,7 @@ are 6 of the 523 hops:
 - The 13 are nearly all on high-speed lines, so they are a good start for the manually added junctions. The exception is
   Hamburg Dammtor – Altona, because the regional network leaves out the S-Bahn Hamburg.
 
-Open questions:
-
-- Define the algorithm for this mapping.
-- Can the same file format as for the manual decisions about pathing be used?
+The algorithm and the data model are in [NetworkMerging.md](NetworkMerging.md).
 
 ## Manually added junctions
 

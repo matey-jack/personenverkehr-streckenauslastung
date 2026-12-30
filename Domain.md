@@ -62,7 +62,8 @@ Trip and route are defined as in GTFS:
 
 A route is **long-distance** or **regional** by its route type. A few agencies run long-distance trains with a regional
 route type; their routes count as long-distance. Routes of the general type "Railway" are regional or neither, depending
-on their agency. All of this is in `RouteType`.
+on their agency. All of this is in `RouteType`. (In vernacular text chat we sometimes write LD for long-distance, but 
+the checked-in code and docs will always spell it out. This is a general for other acronyms as well.)
 
 The trips of a route often have different ends. So we split a route by them:
 
@@ -144,4 +145,5 @@ These words are easily used for something else. Please don't:
 | Rules for route spans, variants, directions and hub stations | [RoutesAndHubs.md](RoutesAndHubs.md) |
 | Network derivation, trip pathing, manual decisions, warnings | [NetworkDerivation.md](NetworkDerivation.md) |
 | Abstract network for long-distance trains | [LongDistanceNetwork.md](LongDistanceNetwork.md) |
+| Merging the regional and the abstract network | [NetworkMerging.md](NetworkMerging.md) |
 | Graphical timetables | [Timetable.md](Timetable.md), and [web/Spec.md](web/Spec.md), "Graphical timetable" |

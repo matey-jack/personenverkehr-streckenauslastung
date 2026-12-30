@@ -21,6 +21,7 @@ timetables. But the operational timetables might show gaps that hint at schedule
 | [RoutesAndHubs.md](RoutesAndHubs.md) | rules for route spans, variants, directions and hub stations |
 | [NetworkDerivation.md](NetworkDerivation.md) | deriving line sections, trip pathing, manual decisions and warnings |
 | [LongDistanceNetwork.md](LongDistanceNetwork.md) | the plan for the long-distance trains |
+| [NetworkMerging.md](NetworkMerging.md) | the plan for merging the regional and the long-distance network |
 | [Timetable.md](Timetable.md) | the plan for the graphical timetables: content, passing times, train physics |
 | [web/Spec.md](web/Spec.md) | the pages of the frontend |
 | [Todo.md](Todo.md), [web/Todo.md](web/Todo.md) | open work |
