@@ -3,6 +3,12 @@ import type { Line, LineSection, Network, NetworkNode, Run } from '../data/model
 /** How far from the selected hub stations a route is drawn, as the crow flies. */
 export const MAX_HUB_DISTANCE_KM = 150
 
+/**
+ * The agencies whose routes are not shown for Germany, see `LongDistanceNetwork.md`, "Detail decisions". By agency,
+ * because the short name DRF of the European Sleeper is also that of a route of WESTbahn.
+ */
+const AGENCIES_NOT_IN_GERMANY = ['European Sleeper']
+
 /** What is shown of the network for a set of routes. */
 export interface ShownNetwork {
   /** Ascending. */
@@ -41,17 +47,19 @@ export function selectNetwork(network: Network, routes: number[], selectedHubs?:
 /**
  * The part of the network for Germany: the route spans whose path has at least one line section with both ends there, the
  * routes with such a route span, and their line sections with at least one end there. The regular coverage doesn't make
- * a route part of it, but is shown for the routes that are.
+ * a route part of it, but is shown for the routes that are. The `AGENCIES_NOT_IN_GERMANY` are left out.
  * @returns also the `network` without the other routes and route spans on its line sections and routes, so that nothing
  *   derived from it has them. All indexes stay the same.
  */
 export function selectGermany(network: Network): { network: Network; shown: ShownNetwork } {
-  const { nodes, routeSpans } = network
+  const { nodes, routes, routeSpans } = network
+  const isLeftOut = (span: number) => AGENCIES_NOT_IN_GERMANY.includes(routes[routeSpans[span].route].agency ?? '')
   const spans = new Set(
     network.lines.flatMap((line) =>
       line.sections
         .filter((_, i) => nodes[line.nodes[i]].isInGermany && nodes[line.nodes[i + 1]].isInGermany)
-        .flatMap((section) => section.routeSpans),
+        .flatMap((section) => section.routeSpans)
+        .filter((span) => !isLeftOut(span)),
     ),
   )
   const shownRoutes = new Set([...spans].map((span) => routeSpans[span].route))

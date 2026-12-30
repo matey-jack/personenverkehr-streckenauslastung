@@ -190,3 +190,12 @@ test('for Germany, leaves out the other route spans of a shown route, and other 
 test('for Germany, shows all routes with a known path if no station is abroad', () => {
   expect(selectGermany(network).shown).toEqual(selectNetwork(network, [0, 1, 2]))
 })
+
+test('for Germany, leaves out the European Sleeper and the line sections that only it uses', () => {
+  const routes = network.routes.with(0, { ...network.routes[0], agency: 'European Sleeper' })
+  const { shown } = selectGermany({ ...network, routes })
+  expect(shown.routes).toEqual([1, 2])
+  // Only RE1 runs to West.
+  expect(shown.ranges).toContainEqual({ line: WESTERN, from: 0, to: 1 })
+  expect(selectNetwork({ ...network, routes }, [0, 1, 2, 3]).routes).toContain(0)
+})

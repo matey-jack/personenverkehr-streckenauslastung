@@ -134,8 +134,13 @@ Optional feature that could be one after the merging of the networks:
   - Of all this, only the line sections with at least one end in Germany are shown. So a route that crosses the border
     is drawn up to the first station abroad, also when it is highlighted. If it comes back to Germany, the part in
     between is missing.
-  - A few of these line sections reach far abroad, because the trains don't stop in between, such as Köln – Aarau. They
-    are drawn in full.
+  - The European Sleeper ("DRF") is left out as a special case. The path of its main route span (Bruxelles – Milano) has
+    a single line section in Germany, but its regular coverage has many others all over the country. Without it, 5 line
+    sections are gone that no other route uses, all of them with few trips: three long ones, Köln – Aarau,
+    Berlin Gesundbrunnen – Deventer and Hamburg-Harburg – Liège, as well as Aachen – Verviers and
+    Berlin Gesundbrunnen – Hamburg-Harburg.
+    A general rule was no alternative: leaving out the line sections across the border that are only in the regular
+    coverage of a route would remove just two of these, Berlin Gesundbrunnen – Deventer and Hamburg-Harburg – Liège.
   - A station is in Germany if its ID starts with `de:` or is a UIC number with the country code 80, as some border
     points like "Kehl(Gr)" have. Basel Bad Bf counts as German, too, although it has a Swiss ID. (The numbers for Germany
     in this document only count the IDs with `de:`.)

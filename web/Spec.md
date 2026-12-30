@@ -75,7 +75,8 @@ It is shown like the regional one, except for this:
     in the graph and when the route is highlighted. The graph has only the line sections with at least one end in
     Germany, on the paths of these route spans or in the regular coverage of the shown routes. A route that crosses the
     border just ends at the first station abroad, without an arrow, also when it is highlighted. The list still has its
-    real end stations. The tooltip of a line section names only shown routes.
+    real end stations. The tooltip of a line section names only shown routes. The European Sleeper is left out as a
+    special case, see [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Detail decisions".
   - **Entire network:** all long-distance routes are shown, with all line sections that they use.
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
 - For the entire network, the list also has the few routes without a main route span, by their name only. Clicking one highlights its regular

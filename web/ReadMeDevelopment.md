@@ -80,7 +80,7 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
 ## How much data there is
 
 Measured on the files of 2026-12-28, to judge what needs optimizing. This is the regional network; the long-distance one
-has only 593 nodes and 138 routes, but shows 339 of its 698 line sections at once for Germany, and 675 for the entire
+has only 593 nodes and 138 routes, but shows 334 of its 698 line sections at once for Germany, and 675 for the entire
 network:
 
 | | |
