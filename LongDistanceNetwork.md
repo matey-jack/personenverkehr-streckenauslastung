@@ -51,8 +51,8 @@ the travel times, so we compare them week by week, see "Closures".
 - The output is separate from that of the regional network, both the reports with the warnings and the JSON files.
   The files have the same names, in the subfolder `long-distance/`.
 - We can already integrate the input data for junctions (see "Manually added junctions") and use it for line sections
-  that have no regional stops in between. Regional stations that are junctions for long-distance trains are imported,
-  see [NetworkMerging.md](NetworkMerging.md), "Imported junctions".
+  that have no regional stops in between. Regional stations can become nodes of the long-distance view, see
+  [NetworkMerging.md](NetworkMerging.md), "Promoted stations and pure junctions".
 
 ### Closures
 
@@ -306,7 +306,7 @@ allows the pathing algorithm to use the combination of regional and direct line 
 hop defines its own line section or not.
 
 Nobody stops at a junction, so passing it saves no time. So when we compare a hop with a path (see
-[NetworkDerivation.md](NetworkDerivation.md), "Comparing a hop with a path"), a junction that is no station doesn't count
+[NetworkDerivation.md](NetworkDerivation.md), "Comparing a hop with a path"), a pure junction doesn't count
 as a station in between.
 
 Data format:
@@ -319,6 +319,6 @@ Data format:
   station names.
 - list of hops that are to be replaced or re-routed via the new junctions. This data will also be accessed by the
   network-derivation algorithm, automatically taking the hint that this hop is to be routed via the declared subnetwork.
-  The list also tells which directions are connected at a junction without a station: a path can only go from one line
+  The list also tells which directions are connected at a pure junction: a path can only go from one line
   section to another there if one of these hops does. So at Planena, no path goes from Halle to Leipzig.
 - finally list of new sections with their length in km.

@@ -33,12 +33,13 @@ In this order, each definition only needs those before it:
 | **stopping station** | A station with two line sections. | |
 | **junction** | A node with at least three line sections. | |
 | **junction station** | A junction that is a station. In the network derived from GTFS data, all junctions are. | |
+| **pure junction** | A junction that is not a station. The GTFS data doesn't show them, so they are added manually. | |
 | **line** | A sequence of line sections from one junction or terminal to the next. All stations in between are stopping stations. | `NetLine`, web: `Line` |
 | **network** | All lines with their nodes. | |
 | **path** | A sequence of connected line sections from one station to another. It can be a single line section. | `NetworkPath` |
 | **run** | A stretch of a single line. Paths and coverages are stored as lists of runs. | `LineRun`, web: `Run` |
 
-A junction without a station usually has just three line sections, and unlike at a station, trains can't run between all
+A pure junction usually has just three line sections, and unlike at a station, trains can't run between all
 of them: where a line forks, they can't run from one branch to the other.
 
 A line in this sense is not a numbered railway line ("Strecke 3600"), which usually continues beyond junctions. In
@@ -112,19 +113,57 @@ Each step uses the results of those before it.
    to have run along any hop chain filling it, or if there is no such hop chain. Then join the line sections to lines.
 5. **Trip pathing:** find the path of each hop in each trip group. A hop that is a line section takes it. For any other
    hop, the candidate that matches its travel time best is taken.
-6. **Timetables** (not implemented yet): choose a main route span, and collect all trips on the lines of its path.
+6. **Network merging** (see below)
+7. **Timetables** (not implemented yet): choose a main route span, and collect all trips on the lines of its path.
    Estimate when they pass the stations where they don't stop, at first in proportion to the travel times of the line
    sections.
 
-Steps 4 and 5 are independent decisions. A line section can exist although some trips with this hop take another path.
-Both steps read manual decisions and report warnings. We go through these to improve the network, and then run both
-again.
+Steps 4 and 5 are done independently for the long-distance and regional networks. Step 6 then merges the results of 
+both. The target implementation only hands the merged result to the frontend, which then filters the data depending on 
+what routes are shown. (Currently, there's still a temporary implementation which passes both networks separately to 
+the frontend.) Note that the regional network already corresponds very closely to the fully merged network, just 
+missing very few line sections and stations. The long-distance network, on the other hand, is an **abstract network** 
+merely used to preprocess long-distance trip data before pathing the trips onto the regional network (and finding the 
+rare few missing line sections).
 
-So far, there are two separate networks, both made by steps 4 and 5. The **regional network** has the regional routes,
-except those of a few agencies. 
-The long-distance trains have an **abstract network** of their own. An **abstract line section** connects two
-neighbouring long-distance stops. In the full network, it can be a line section, but also a whole line with regional
-stops.
+Also note that steps 4 and 5 are independent decisions. A line section can exist although some trips with this hop take 
+another path. Both steps read manual decisions and report warnings. We go through these to improve the network, and 
+then run both again. 
+
+Open question: should the frontend have a separate "abstract view" showing that "abstract network" for debugging 
+purposes?  
+
+## Merging the networks
+
+This is not implemented yet. Both networks describe the same railway, but a long-distance train passes many stations
+that only the regional network knows. So we merge them into one **full network**, and find the path of every trip in it:
+
+1. **Start** with the regional network, and put in the manually defined subnetworks.
+2. **Map the abstract line sections:** find the path in the full network that each one stands for. For Würzburg –
+   Treuchtlingen, this is the line via Ansbach. For Hannover – Göttingen, there is none, as the trains are too fast for
+   every path. So a new line section is added to the full network.
+3. **Derive the long-distance view:** take all line sections of the full network that these paths use, and leave out the
+   stations that don't matter for long-distance trains. Two kinds of nodes are found on the way: Ansbach is one because
+   other long-distance trains stop there. Frankfurt Stadion is one because the paths from Frankfurt Süd and from Frankfurt
+   Flughafen to Mannheim meet there, so this station is promoted.
+4. **Path the other hops:** those without an abstract line section get a path in the long-distance view. If there is no
+   convincing one, we search the full network. Only this can find lines that no abstract line section uses.
+5. **Derive the long-distance view again,** now from the paths of all hops.
+
+The terms for this:
+
+| Term | Meaning | In code |
+|---|---|---|
+| **abstract network** | The network derived from the long-distance trips alone. It is only the input for the merging and is not shown afterwards. | |
+| **abstract line section** | A line section of the abstract network. It is not known yet which line the trains take. | |
+| **full network** | The network with the line sections of all trains, regional and long-distance. | |
+| **origin** | Where a node or line section of the full network comes from: the regional network, the long-distance trips, or manual input. | |
+| **mapping** | The path in the full network that an abstract line section stands for. | |
+| **long-distance-only line section** | A line section of the full network whose origin is the long-distance trips, because no regional path matches. | |
+| **long-distance view** | The part of the full network that long-distance trips use, without the stations that they all pass, except promoted stations and pure junctions. | |
+| **view section** | A line section of the long-distance view. It stands for the path between two neighbouring nodes of the view. | |
+| **promoted station** | A regional station where no long-distance trip stops, but which is a node of the long-distance view because paths of long-distance trips part there. | |
+| **regional view** | A regional excerpt of the full network, with all its lines and nodes there. | |
 
 ## Words with only one meaning
 

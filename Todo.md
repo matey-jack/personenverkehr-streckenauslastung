@@ -29,18 +29,98 @@ Example routes that are taking weird paths and need fixing:
 - ICE 4: too many stops in Frankfurt in weird order.
 
 
+## Known cases for manual input
+
+We don't try to solve these with heuristics. Add new cases here when we come across them.
+
+Subnetworks with junctions, see increment 3:
+- Planena: Halle, Leipzig, Erfurt.
+- The lines around Mannheim: Stuttgart, Vaihingen (E), Heidelberg and Karlsruhe.
+- Frankfurt Flughafen – Zeppelinheim: trains from the airport towards Mannheim join the line from Frankfurt Stadion at
+  Zeppelinheim. The regional network only has a path via Frankfurt Stadion.
+- Aschaffenburg – Würzburg: a station on the regional line becomes a junction, where the direct line begins.
+
+Decisions about line sections or pathing:
+- Frankfurt Flughafen – Wiesbaden: some trips are sent via Limburg Süd.
+- Bamberg – Erfurt, bypassing Coburg: perhaps a `section`, see increment 1h.
+- Stuttgart – Ulm: some trips of route 42 seem to take the direct line, but the decision sends all of them via Göppingen.
+
+To be checked once the mappings exist (increment 1b), as they may be wrong:
+- Frankfurt Hbf – Mannheim runs via Darmstadt in the trial (check after increment 1d).
+- Dortmund – Gelsenkirchen is mapped to the path via Bochum.
+- Nürnberg-Steinbühl becomes a promoted station, perhaps only because S-Bahn trains have tracks of their own.
+
 ## Increments
 
 ### 1. basic network merging
 
-See [NetworkMerging.md](NetworkMerging.md)
+See [NetworkMerging.md](NetworkMerging.md). Goal: make the paths of long-distance trips more realistic, as far as possible
+with derived data, before adding manual decisions. Other items can come in between these increments.
 
-Task: adding some line segments to the long-distance network whose existence is derived from a path in the regional 
-network that connects two stations that are also in the long-distance network.
+### 1a. Better ranking of the candidates
 
-Goal of this adding: make the paths of long-distance trips more realistic, since many of them use line sections that 
-don't exist as hops in the trip data. (They might not even be hop chains in the regional trip data; some might be 
-regional network paths consisting of line sections that have been derived from different trips.)
+The trip pathing takes the candidate that matches the travel time best, so a slow train gets a detour that happens to
+take as long. The more line sections the network has, the more often this happens, so this comes first.
+
+- Try other rules for long-distance trains, for example the fastest candidate that fits, perhaps with a limit on its
+  length. Compare the results in trip days.
+
+Done when: fewer trip days are on detours, but Hanau – Würzburg still runs via Fulda after 8 November.
+
+### 1b. Mapping report
+
+- Map each abstract line section to the regional network, and write a report with the path, the fit and the status.
+  Nothing else changes.
+
+Done when: Göttingen – Kassel is long-distance-only, Würzburg – Treuchtlingen has a clear mapping via Ansbach, and
+Ingolstadt – Nürnberg isn't mapped to the path via Treuchtlingen.
+
+### 1c. Long-distance view
+
+- Build the full network, and derive the long-distance view from the mappings, with promoted stations.
+- Show it in the frontend instead of the abstract network, with the origin of nodes and line sections, and with the
+  abstract line sections in the tooltips.
+- Path all other hops in it. At promoted stations, the path finder only allows the directions that regional trips or
+  mappings use. Increment 3 needs the same.
+
+Done when: trips Würzburg – Treuchtlingen run via Ansbach, the lines from Frankfurt Süd and Frankfurt Flughafen to Mannheim
+meet at Frankfurt Stadion, and there are not more trip days on detours than before.
+
+### 1d. Searching the full network
+
+- For hops without a convincing path in the long-distance view, search the full network, and derive the view again.
+- Report the hops for which each line was added.
+
+Done when: fewer trip days are on detours, Hamburg – Uelzen doesn't run via Büchen, and the newly promoted stations look
+right.
+
+### 1e. Manual decisions for the rest
+
+- Go through the remaining doubts, and add manual decisions about mappings and paths, if possible in the existing formats.
+
+### 1f. Long-distance-only lines in the regional view
+
+- Show them there, dashed, with their stations.
+
+Done when: Kassel – Fulda and Limburg Süd are shown there.
+
+### 1g. Paths for the timetables
+
+- Write the path of each long-distance trip group in the full network to a file, for the timetables.
+
+### 1h. Lines that the travel time doesn't tell apart
+
+- Find a way to detect lines such as Bamberg – Erfurt bypassing Coburg: the limits are so generous that its trips still
+  fit the regional path via Coburg. Either stricter limits for long-distance trains, or a manual `section`.
+
+### 1i. Gaps in the regional network
+
+- Line closures leave gaps in the regional network, such as Berlin Hbf – Wannsee, so that mappings take a detour. Some
+  will be gone once we have GTFS data of several years, because then each line is open in some of it. So wait for that.
+- The line Ingolstadt – Kinding – Allersberg – Nürnberg is missing, too. Until its closure on 2 November, the RE1 stopped
+  there, but our data starts on 24 October, so that is one day too few for the 10-date rule. Until we have other data,
+  Ingolstadt – Nürnberg will be long-distance-only.
+- Hamburg Dammtor – Altona is long-distance-only just because the regional network leaves out the S-Bahn Hamburg.
 
 
 ### 2. more trip and stop details in the long-distance network
@@ -94,7 +174,7 @@ Tasks:
   input files.
 - Replace the hops listed there by the new line sections, before the lines are joined. The trip pathing takes the
   declared subnetwork for them.
-- At a junction without a station, the path finder only allows the directions that the listed hops use.
+- At a pure junction, the path finder only allows the directions that the listed hops use.
 - Write the junctions as nodes with `isStation` false; the frontend shows them differently from stations.
 - Start with Planena (Halle, Leipzig, Erfurt), as it needs only one junction. Then the lines around Mannheim, which
   replace the makeshift pathing decision for Stuttgart – Mannheim.
