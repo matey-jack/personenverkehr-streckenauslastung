@@ -14,15 +14,6 @@ We need to have a clear domain model and not leak any old stuff into it.
 
 # Next steps
 
- - convert the .nq files to something more efficient and also filter all data to keep only Germany and the current 
-   version (2027).
-     - "only Germany" means every element that is in Germany plus every border line up and including to the first 
-       foreign station. 
-     - entities and data fields that we need include line sections, individual tracks, junctions, stations; their 
-       positions, lengths, max, speed, track direction, and gradientProfiles. ==> when in doubt about a data field, 
-       bring it. 
-     - TODO: there might be more, I need to learn about the data model
-
  - build a small infrastructure viewer: UX like the old regional network graph, but no routes, only infrastructure 
    data. Hovering a line section should show all the attributes. Lines should have different styles according to 
    number of tracks (single/double or parallel lines), electrification, max speed.

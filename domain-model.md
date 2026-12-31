@@ -2,11 +2,16 @@
 
 ## Infrastructure
 
-TODO: learn about the ERA RINF terminology
+Our infrastructure data is from RINF, the register of the European Union Agency for Railways (ERA). Its terms and how
+they relate are in the [RINF visual glossary](rinf-glossary.html); open it in a browser.
+
+Where a line crosses the German border, the data has a border point at which the line section of each country ends.
+Nearly all border points are in the data of both countries, with the same ID. For now, we only use what is marked as
+German in the input data, so our network ends at the border points.
 
 German railway lines have one or two tracks; several lines can run in parallel for a total of more than two tracks. In 
-that case each track on such a section belongs to exactly one of the lines. The lines will also often have their own 
-longitudinal reckoning. TODO: check if that is in the data. 
+that case each track on such a section belongs to exactly one of the lines. Each line also has its own 
+longitudinal reckoning.
 
 ## GTFS Timetable
 

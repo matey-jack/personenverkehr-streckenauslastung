@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>RINF visual glossary</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1220);--ink:light-dark(#121a2b,#e9edf6);--soft:light-dark(#4a5468,#a9b4c9);--rule:light-dark(#cfd5e0,#2d374d);--sign:light-dark(#0a3a8c,#0a2c6b);--link:light-dark(#0a3a8c,#9dbdff);--tint:light-dark(#ffe45c,#ffd91a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.sign{background:var(--sign);color:#fff}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 12px}
+h2{font-size:clamp(25px,3.4vw,34px);line-height:1.1;font-weight:800;margin:0 0 10px}
+h3{font-size:22px;line-height:1.2;margin:0}
+p{max-width:68ch;margin:0 0 14px}figure{margin:24px 0 0}figcaption{font-size:15px;margin-top:12px;max-width:75ch}
+.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:700px;height:auto}
+a{color:var(--link);text-underline-offset:3px}a:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+svg text{font-family:Overpass,"Segoe UI",sans-serif}svg a:hover rect.f{stroke:#ffe45c;stroke-width:4}
+article{display:grid;grid-template-columns:270px 1fr;gap:6px 36px;padding:24px 0;border-top:1px solid var(--rule)}
+article p{margin:0 0 8px}article ul{margin:0 0 8px;padding:0;list-style:none}article li{padding:2px 0}
+.de{font-weight:600}.m{color:var(--soft);font-size:15px}b.v{background:var(--tint);color:#121a2b;padding:1px 6px;font-weight:600}
+code{font-size:15px;overflow-wrap:anywhere}
+.bar{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;font-size:15px;margin:5px 0;max-width:560px}
+.bar i{display:inline-block;height:14px;background:var(--link);margin-right:8px;vertical-align:-1px}
+.traps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 40px;margin-top:22px}
+.traps h3{font-size:19px;margin-bottom:6px}.traps p{font-size:16px}
+@media(max-width:760px){article{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band sign"><div class="in">
+<h1>RINF visual glossary</h1>
+<p>What the European railway infrastructure register says about Germany, reduced to the parts this project needs. Read each arrow as a sentence: “a section of line <em>starts at</em> an operational point”.</p>
+<figure><div class="scroll"><svg id="map" viewBox="0 0 920 640" role="img" aria-label="Map of the main RINF terms. A section of line starts and ends at operational points, belongs to one line and has one or two running tracks."></svg></div>
+<figcaption>Stacked boxes exist once per validity period, so most things appear twice in the raw data. Select a box to jump to its entry.</figcaption></figure>
+</div></header>
+
+<section class="band"><div class="in">
+<h2>One real example</h2>
+<p>Line 4700 (Stuttgart – Ulm) between Reichenbach (Fils) and Ebersbach (Fils), from 2027.</p>
+<figure><div class="scroll"><svg id="ex" viewBox="0 0 920 350" role="img" aria-label="Two operational points joined by a 4.7 km section of line with two running tracks at 150 km/h. Platforms are inside the operational points."></svg></div>
+<figcaption>Drawn schematically: the data doesn't say how the tracks inside a station connect to those outside. Only tracks with a platform are shown.</figcaption></figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+<h2>The terms</h2>
+<p>Counts are for DB InfraGO's network, valid from 2027. Each ERA link goes to that one definition.</p>
+<div id="terms"></div>
+</div></section>
+
+<section class="band sign" style="--link:#fff"><div class="in">
+<h2>What to watch out for</h2>
+<div class="traps">
+<div><h3>Filter by validity first</h3><p>There is one copy for 2026 and one from 2027, with different IDs. The <code>canonicalURI</code> is the same for both copies of an operational point.</p></div>
+<div><h3>Lengths are rounded</h3><p>Section lengths are given to 0.1 km, and 332 sections have length 0. The kilometre positions are exact to the metre. Both agree within rounding for 97% of the sections.</p></div>
+<div><h3>36 lengths disagree by over 1 km</h3><p>Plochingen – Reichenbach is 4.4 km long, but its positions are 5.1 km apart. Jumps in the line's kilometre count are a likely cause; I have not confirmed that.</p></div>
+<div><h3>Lines are drawn straight</h3><p>The shape of every section is just its two end points. Curves would have to come from another source.</p></div>
+<div><h3>More than two tracks means several lines</h3><p>No section has more than two tracks. 977 pairs of neighbouring points are joined by two or more sections.</p></div>
+<div><h3>One speed per section</h3><p>It is a nominal maximum, always the same in both directions. Tracks inside stations have no speed at all.</p></div>
+<div><h3>Not in the German data</h3><p>Signals, individual switches, and which track connects to which. All sections claim to have no level crossings, which can't be right. Sidings are listed for 2026 only.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in">
+<h2>Read more</h2>
+<p><a href="https://rinf.data.era.europa.eu/era-vocabulary/rinf-appGuide/">RINF application guide</a>: ERA's list of the parameters, by topic.<br>
+<a href="https://era.europa.eu/domains/registers/rinf_en">What RINF is</a>: ERA's short overview.<br>
+<a href="https://rinf.data.era.europa.eu/era-vocabulary/">The full ontology</a>, version 4.0.2, for looking things up.</p>
+<p class="m">Source: ERA's RINF export (export-rinfkg.nq), the part supplied by DB InfraGO (graph 0080). Plain-language definitions and German terms are mine, not ERA's.</p>
+</div></section>
+<script>{
+const ERA='https://rinf.data.era.europa.eu/era-vocabulary/#http://data.europa.eu/949/';
+const B={ // id: x, y, title, sub, stacked, accent
+ line:[10,20,'Line','Strecke'],km:[360,20,'Kilometre position','Streckenkilometer'],loc:[710,20,'Primary location','Primary Location Code'],
+ section:[10,205,'Section of line','Streckenabschnitt',1,1],op:[360,205,'Operational point','Betriebsstelle',1,1],map:[710,205,'Map position','Koordinaten'],
+ track:[10,390,'Track on a section','Streckengleis',1],strack:[360,390,'Track in a station','Bahnhofsgleis',1],platform:[710,390,'Platform edge','Bahnsteigkante',1],
+ power:[10,555,'Contact line system','Oberleitung'],tunnel:[360,555,'Tunnel','Tunnel',1]};
+const W=200,H=64,t=(x,y,s,a='start',o='')=>`<text x="${x}" y="${y}" text-anchor="${a}" ${o}>${s}</text>`;
+const go={track:'track',strack:'track',map:'km',km:'km'};
+const box=([id,[x,y,n,d,st,ac]])=>`<a href="#${go[id]||id}">${st?`<rect x="${x+7}" y="${y-7}" width="${W}" height="${H}" rx="4" fill="#7ea3e0" stroke="#fff"/>`:''}<rect class="f" x="${x}" y="${y}" width="${W}" height="${H}" rx="4" fill="${ac?'#ffe45c':'#fff'}"/>${t(x+W/2,y+28,n,'middle','font-size="18" font-weight="800" fill="#121a2b"')}${t(x+W/2,y+49,d,'middle','font-size="15" fill="#3b465c"')}</a>`;
+const E=[ // path, label x, y, lines, anchor
+ ['M110 198V90',122,140,['belongs to','exactly one'],'start'],
+ ['M217 222H354',285,214,['starts at'],'middle'],['M217 252H354',285,272,['ends at'],'middle'],
+ ['M460 198V90',472,140,['lies at,','once per line'],'start'],
+ ['M360 52H216',288,42,['is measured along'],'middle'],
+ ['M567 212L704 92',652,160,['is identified in','train messages by'],'start'],
+ ['M567 240H704',636,262,['is found at'],'middle'],
+ ['M110 269V381',122,322,['has one','or two'],'start'],
+ ['M460 269V381',472,330,['contains'],'start'],
+ ['M567 422H704',636,412,['runs along'],'middle'],
+ ['M110 454V549',122,506,['is powered by'],'start'],
+ ['M217 440L356 560',300,496,['can pass through'],'start']];
+map.innerHTML='<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>'+
+ E.map(([p,x,y,l,a])=>`<path d="${p}" fill="none" stroke="#fff" stroke-width="2" marker-end="url(#h)"/>`+l.map((s,i)=>t(x,y+i*18,s,a,'font-size="15.5" fill="#fff"')).join('')).join('')+Object.entries(B).map(box).join('');
+
+const ink='var(--ink)',soft='var(--soft)',s15='font-size="15" fill="var(--soft)"',s17='font-size="17" font-weight="600" fill="var(--ink)"';
+const plat=(x,y,n)=>`<rect x="${x}" y="${y}" width="96" height="12" fill="var(--link)"/>`;
+ex.innerHTML=`<defs><marker id="k" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker></defs>
+<rect x="10" y="80" width="210" height="150" rx="4" fill="var(--tint)" fill-opacity=".3" stroke="${ink}"/><rect x="700" y="80" width="210" height="150" rx="4" fill="var(--tint)" fill-opacity=".3" stroke="${ink}"/>
+${t(115,24,'Reichenbach (Fils)','middle',s17)}${t(115,46,'operational point DE00TRF','middle',s15)}${t(115,67,'passenger stop','middle',s15)}
+${t(805,24,'Ebersbach (Fils)','middle',s17)}${t(805,46,'operational point DE00TEC','middle',s15)}${t(805,67,'station','middle',s15)}
+${t(460,46,'section of line, 4.7 km','middle',s17)}
+<path d="M225 62V72H695V62" fill="none" stroke="${soft}"/>
+<g stroke="${ink}" stroke-width="4"><path d="M30 135H200M30 180H200M720 120H890M720 155H890M720 190H890"/><path d="M235 180H460" marker-end="url(#k)"/><path d="M455 180H685"/><path d="M685 135H460" marker-end="url(#k)"/><path d="M465 135H235"/></g>
+${plat(67,115)}${plat(67,188)}${plat(757,100)}${plat(757,135)}${plat(757,198)}
+${t(115,160,'tracks 2 and 1','middle',s15)}${t(805,176,'','middle',s15)}
+${t(460,122,'“opposite track”, 150 km/h','middle',s15)}${t(460,206,'“directional track”, 150 km/h','middle',s15)}
+${t(115,222,'platform edges in blue','middle',s15)}${t(805,225,'','middle',s15)}
+<path d="M20 275H900" stroke="${ink}" stroke-width="2" marker-end="url(#k)"/><path d="M115 266V284M805 266V284" stroke="${ink}" stroke-width="2"/>
+${t(115,306,'km 27.363','middle',s17)}${t(805,306,'km 31.994','middle',s17)}${t(460,306,'positions measured along line 4700','middle',s15)}
+${t(460,334,'Kilometres increase from the start to the end of a section, which defines the direction of its tracks.','middle',s15)}`;
+
+const T=[
+['op','Operational point','Betriebsstelle','OperationalPoint','9,651','We often call it “node”',
+ 'A named place that matters for running trains: a station, a halt, a junction, or just the spot where two lines meet.',
+ [['contains','tracks, which can have platform edges'],['lies at','a kilometre position on each line that touches it'],['is identified in train messages by','a primary location (not all have one)']],
+ 'opName, uopid (DE00TGO is Göppingen: the country, then DB\'s abbreviation TGO, padded with zeros), opType','TYPES'],
+['section','Section of line','Streckenabschnitt','SectionOfLine','11,861','We often call it “line section”',
+ 'The stretch of one line between two neighbouring operational points. Together, the sections are the edges of the network graph.',
+ [['starts at / ends at','two operational points, in the direction of increasing kilometres'],['belongs to','exactly one line'],['has','one track (5,387 sections) or two (6,474)']],
+ 'lengthOfSectionOfLine, opStart, opEnd, nationalLine'],
+['line','Line','Strecke','LinearPositioningSystem','1,586 in both periods','',
+ 'A numbered railway line, such as 4700. ERA treats it as a measuring tape: something along which positions are given. Hence its odd class name.',
+ [['is made up of','sections of line'],['is marked by','kilometre posts, its own set for each line']],'lineId'],
+['km','Kilometre and map position','Streckenkilometer, Koordinaten','LinearPositioningSystemCoordinate','','',
+ 'Where something is, given in two ways: as a distance along a line, and as latitude and longitude. A place on three lines, like Plochingen, has three kilometre positions.',
+ [['is measured from','a kilometre post, plus an offset in metres'],['is measured along','one line']],'kilometer, offsetFromKilometricPost, lat, long'],
+['track','Running track','Gleis','RunningTrack','18,335 on sections, 82,532 in stations','',
+ 'One class for two rather different things. Tracks on a section carry nearly all the technical data. Tracks inside an operational point have little more than a number.',
+ [['is part of','either a section of line or an operational point'],['is powered by','a contact line system (tracks on sections only)'],['runs along','platform edges'],['can pass through','tunnels']],
+ 'maximumPermittedSpeed, trackDirection (N with the kilometres, O against, B both), gradientProfile, trackId'],
+['power','Contact line system','Oberleitung oder Stromschiene','ContactLineSystem','','',
+ 'How a track is electrified. Each track has its own entry, even if it says “not electrified”.',
+ [['powers','one track: 13,487 by overhead line, 615 by third rail, 4,226 not at all']],'contactLineSystemType, energySupplySystem'],
+['platform','Platform edge','Bahnsteigkante','PlatformEdge','6,598','',
+ 'The side of a platform that faces one track. An island platform therefore counts as two.',
+ [['is part of','a track in a station']],'platformId, lengthOfPlatform, platformHeight'],
+['tunnel','Tunnel','Tunnel','Tunnel','1,415','','A tunnel as seen from one track: a double-track tunnel can be listed twice.',
+ [['is part of','a track on a section']],'lengthOfTunnel, tunnelIdentification'],
+['loc','Primary location','Primary Location Code','PrimaryLocation','','',
+ 'The same places under the code that railway companies use when they exchange train data. Göppingen is DE13838.',
+ [['identifies','an operational point']],'primaryLocationCode'],
+['validity','Validity period','Gültigkeitszeitraum','TemporalFeature','3','',
+ 'The dates for which an entry holds: the year 2026, from 2027 on, or (for a few entries) from 2026 on.',
+ [['limits','operational points, sections, tracks, platform edges and tunnels']],'hasBeginning, hasEnd'],
+];
+const types=[['station',3696],['passenger stop',2893],['switch',2644],['junction',328],['border point',46],['technical change',44]];
+terms.innerHTML=T.map(([id,n,de,c,k,ours,d,r,f,x])=>`<article id="${id}"><div><h3>${n}</h3><div class="de">${de}</div><div class="m">${k?k+'<br>':''}${ours?ours+'<br>':''}<a href="${ERA+c}">ERA: ${c}</a></div></div><div><p>${d}</p><ul>${r.map(([v,o])=>`<li><b class="v">${v}</b> ${o}</li>`).join('')}</ul>${x?types.map(([a,b])=>`<div class="bar"><span>${a}</span><span><i style="width:${b/3696*75}%"></i>${b.toLocaleString('en')}</span></div>`).join('')+'<p class="m">“Switch” sounds minor, but 1,825 of them join two lines, with names like StrUeb4700_4710_5099. Leave them out and the network falls apart.</p>':''}<p class="m">Useful fields: <code>${f}</code></p></div></article>`).join('');
+}</script></body></html>
