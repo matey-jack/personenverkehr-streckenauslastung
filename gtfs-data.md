@@ -21,7 +21,7 @@ Fun fact: I really had to run this only one time. Thereafter, I worked from the 
 ## Pre-processing
 
 The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in
-[pipeline/ReadMe.md](pipeline/README.md), "Running". Every step of the pipeline applies the following rules when loading
+[pipeline/README.md](pipeline/README.md), "Running". Every step of the pipeline applies the following rules when loading
 it, so all their output agrees on stations, names and days. The rules are implemented once, in `Preprocessing.kt`, which also has the lists of fixes. For the reasons for the
 fixes, see "Findings". (Exception: `routeCounts` shows the route names as they are in the data.)
 
@@ -35,15 +35,14 @@ fixes, see "Findings". (Exception: `routeCounts` shows the route names as they a
 - **Stops:** several stops of a trip in a row at the same station are one stop, from the first arrival to the last
   departure.
 - **Route names:** a few short names are replaced (`routeNameFixes`). Then the variants of a route get their suffixes
-  (see [RoutesAndHubs.md](RoutesAndHubs.md), "Variants"). These are computed from all rail routes in every step, so that
+  (`routeSuffixes`). These are computed from all rail routes in every step, so that
   a regional route has the same suffix whether or not the step loads the other routes. The reports of `tripGroups` and
   `specialRoutes` show the short names without suffixes.
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
-- **Route types:** the long-distance routes known only by their agency (see [RoutesAndHubs.md](RoutesAndHubs.md),
-  "Regional and long-distance routes") count as long-distance ones, but keep their `route_type` code. In the same way,
-  some routes of the type "Railway" count as regional.
-  This is defined in `RouteTypes.kt`.
+- **Route types:** the routes of a few agencies count as long-distance ones, although they have a regional
+  `route_type`. In the same way, some routes of the type "Railway" count as regional. This is defined in
+  `RouteTypes.kt`.
 
 ## Findings
 
@@ -149,8 +148,7 @@ In the Delfi data set of 2026-11-09 every service covers the same seven weeks, 2
 rail services, 3,505 have no weekly pattern at all and run only on the dates added for them. Such services are one-offs
 and construction timetables, but also regular trips that Delfi publishes as a list of dates.
 
-So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
-[domain-model.md](domain-model.md), "Timetable terms").
+So the number of trips says little about how typical a kind of trip is; the number of days they run does.
 
 ### Diversions
 

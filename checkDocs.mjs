@@ -2,7 +2,8 @@
 // has what". It needs no packages. It finds:
 // - links to files that don't exist (upper and lower case matter, also on Windows),
 // - references to headings that don't exist, like: see [X.md](X.md), "Heading", or in a comment: see X.md, "Heading",
-// - names in the "In code" columns and the text of domain-model.md that are not in the code.
+// - names in the "In code" columns and the text of domain-model.md that are not in the code. Single letters are
+//   variables of formulas and not checked.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { posix } from 'node:path'
@@ -63,7 +64,7 @@ for (const file of code) {
 }
 
 const source = code.filter((file) => /^(pipeline|web)\/src\//.test(file)).map(read).join('\n')
-const names = [...read('domain-model.md').matchAll(/`([^`\n]+)`/g)].flatMap((match) => match[1].split('.'))
+const names = [...read('domain-model.md').matchAll(/`([^`\n]+)`/g)].flatMap((match) => match[1].split('.')).filter((name) => name.length > 1)
 for (const name of new Set(names)) {
   if (!new RegExp(`\\b${name.replace(/\W/g, '\\$&')}\\b`).test(source)) {
     problems.push(`domain-model.md: no \`${name}\` in the code`)

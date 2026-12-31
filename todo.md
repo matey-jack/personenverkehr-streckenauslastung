@@ -14,5 +14,4 @@ We need to have a clear domain model and not leak any old stuff into it.
 
 # Next steps
 
- - fix links
  - convert the

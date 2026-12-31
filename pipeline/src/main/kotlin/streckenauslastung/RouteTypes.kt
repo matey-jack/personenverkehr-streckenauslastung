@@ -2,7 +2,7 @@ package streckenauslastung
 
 /**
  * The type of a route: the GTFS route_type [code], and whether the route is one of the "other long-distance" or "other
- * regional" ones, which are known only by their agency (see RoutesAndHubs.md, "Regional and long-distance routes").
+ * regional" ones, which are known only by their agency.
  * It [isUnknownRailway] if it has the type "Railway" and its agency is neither one of the [regionalRailwayAgencies] nor
  * one of the [otherRailwayAgencies], so that we don't know whether it is regional. Made by [routeType].
  */
@@ -26,25 +26,20 @@ internal fun routeType(code: Int, agency: String?) = RouteType(
     isUnknownRailway = code == RAILWAY_ROUTE_TYPE && agency !in regionalRailwayAgencies + otherRailwayAgencies,
 )
 
-/**
- * The codes of the route types that are always long-distance ones (see RoutesAndHubs.md, "Regional and long-distance
- * routes").
- */
+/** The codes of the route types that are always long-distance ones. */
 internal val longDistanceRouteTypes = 101..103
 
 /** The agencies whose trains are long-distance ones, although they have a regional route type. */
 internal val longDistanceAgencies = setOf("European Sleeper", "WESTbahn")
 
-/**
- * The codes of the route types that regional routes have (see RoutesAndHubs.md, "Regional and long-distance routes").
- */
+/** The codes of the route types that regional routes have, unless their agency tells otherwise. */
 internal val regionalRouteTypes = listOf(106, 109)
 
 /** The code of the general route type "Railway", which only the agency tells more about. */
 internal const val RAILWAY_ROUTE_TYPE = 100
 
 /**
- * The agencies whose routes of the type "Railway" are regional ones (see GtfsData.md, "Route type 100 is a mixed bag").
+ * The agencies whose routes of the type "Railway" are regional ones (see gtfs-data.md, "Route type 100 is a mixed bag").
  * The names are as in the data, with the double space. Two of them end with a "1" there, which looks like an accident, so
  * they are also listed without it, in case a later timetable has them that way.
  */
@@ -59,7 +54,7 @@ internal val regionalRailwayAgencies = setOf(
 )
 
 /**
- * The agencies whose routes of the type "Railway" are neither regional nor long-distance ones (see GtfsData.md, "Route
+ * The agencies whose routes of the type "Railway" are neither regional nor long-distance ones (see gtfs-data.md, "Route
  * type 100 is a mixed bag"). They are listed so that the agencies that are new in a timetable can be told apart from
  * them, see [RouteType.isUnknownRailway].
  */

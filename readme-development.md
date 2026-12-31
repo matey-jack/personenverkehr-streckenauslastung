@@ -1,7 +1,7 @@
 # Development
 
 Notes on how we work on the code, in the whole repository. Each part adds its own:
-[pipeline/ReadMeDevelopment.md](pipeline/readme-development.md) and [web/ReadMeDevelopment.md](web/ReadMeDevelopment.md).
+[pipeline/readme-development.md](pipeline/readme-development.md) and [web/ReadMeDevelopment.md](web/ReadMeDevelopment.md).
 
 ## Git: no merges
 
@@ -23,7 +23,7 @@ For the frontend: one for each group of packages that belong together, including
 
 ## Which document has what
 
-The documents are listed in [README.md](README.md), "Documents". File names are in kebab-case, except `CLAUDE.md` and 
+File names are in kebab-case, except `CLAUDE.md` and 
 `README.md`.
 
 - Domain knowledge, rules and algorithms are in the top-level documents, also if only one part implements them. The
@@ -33,7 +33,7 @@ The documents are listed in [README.md](README.md), "Documents". File names are 
 - `todo.md` has open work only. Finished items are deleted; rules that outlive them go to one of the other documents.
 - File formats are described in the KDoc of the code that writes them, and the values of tunable parameters are only in the code: documents name the variable instead of repeating them.
 - Code comments and documents refer to a section by the name of the document and the heading, for example: see
-  `NetworkDerivation.md`, "Manual decisions". `node checkDocs.mjs` finds references that lead nowhere, broken links,
+  `gtfs-data.md`, "Station names". `node checkDocs.mjs` finds references that lead nowhere, broken links,
   and names in `domain-model.md` that are not in the code. GitHub Actions runs it on every pull request and every push to
   `main`.
 

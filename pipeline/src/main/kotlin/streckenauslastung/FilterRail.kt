@@ -7,7 +7,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 /**
- * Basic data filtering (see GtfsData.md, "Filtering").
+ * Basic data filtering (see gtfs-data.md, "Filtering").
  *
  * Keeps only routes with route_type 100..199 (rail, see ExtendedGtfsRouteTypes.md), then the trips, stop_times,
  * stops, calendar data and agencies that belong to them. Output: one Parquet file per GTFS table in [outDir].
@@ -86,7 +86,7 @@ fun main(args: Array<String>) {
     require(args.size == 2) { "usage: FilterRail <gtfs-dir> <out-dir>" }
     val gtfsDir = Path.of(args[0])
     require(gtfsDir.resolve("routes.txt").exists()) {
-        "No routes.txt in '$gtfsDir'. Download and unpack the GTFS data set first (see pipeline/ReadMe.md)."
+        "No routes.txt in '$gtfsDir'. Download and unpack the GTFS data set first (see pipeline/README.md)."
     }
     filterRail(gtfsDir, Path.of(args[1]))
 }

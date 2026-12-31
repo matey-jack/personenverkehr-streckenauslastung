@@ -41,8 +41,8 @@ Main area:
 
 Sidebar:
 - A list of all shown routes in natural order of their names (RE3 before RE16), each with the end stations of all its
-  main route spans. The names have the suffixes of variants (see [../RoutesAndHubs.md](../RoutesAndHubs.md),
-  "Variants"), as on the hub stations page of the pipeline. A vertical strip in front of each pair of end stations, as
+  main route spans. The names have suffixes that tell apart variants: routes of the same name that share a
+  station. A vertical strip in front of each pair of end stations, as
   high as its text, shows which lines belong together. Clicking one highlights it, until it is clicked again, and dims
   the rest.
   - The first main route spans, up to `MAX_COLORED_SPANS`, each have a color of their own: their paths are drawn bold in it,
@@ -93,7 +93,7 @@ It is shown like the regional one, except for this:
     Germany, on the paths of these route spans or in the regular coverage of the shown routes. A route that crosses the
     border just ends at the first station abroad, without an arrow, also when it is highlighted. The list still has its
     real end stations. The tooltip of a line section names only shown routes. The European Sleeper is left out as a
-    special case, see [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Detail decisions".
+    special case.
   - **Entire network:** all long-distance routes are shown, with all line sections that they use.
   - Changing it fits the drawing again. The highlighted route stays highlighted if it is still shown.
 - The list is divided into the categories "InterCity", "ICE" and "Others", in this order and with a divider in between.
@@ -120,8 +120,9 @@ It is shown like the regional one, except for this:
   - Clicking a route in the tooltip of a line section selects its first main route span whose path uses this line
     section. If there is none, it selects the first one of the route, and for a route without any, it highlights the
     regular coverage.
-- How the routes are named is in [../LongDistanceNetwork.md](../LongDistanceNetwork.md), "Showing it". The tooltip of a
-  line section uses the names with "IC" and "ICE", because it has no categories.
+- The routes of DB Fernverkehr that are named only by a number get "IC" or "ICE" in front of it, by their route type.
+  Routes of other agencies whose names look like these get the acronym of their agency instead. The list leaves out "IC"
+  and "ICE" in the first two categories, but the tooltip of a line section uses them, because it has no categories.
 
 ## Overly long routes
 
@@ -147,7 +148,7 @@ NOTE: we might do both network graphs first (definitely the regional one) to jud
 from that might change the following spec.
 
 What the timetable contains and how the passing times are estimated is in
-[../Timetable.md](../timetable-output.md). This is how it is presented.
+[../timetable-output.md](../timetable-output.md). This is how it is presented.
 
 Selection:
 - The user chooses the start and end of the timetable by selecting a main route span.

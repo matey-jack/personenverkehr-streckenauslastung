@@ -17,7 +17,7 @@ timetables. But the operational timetables might show gaps that hint at schedule
 ## Way of working
 
 I am always writing the spec and docs first, often using present tense even for things that are not implemented yet.
-There's [Todo.md](todo.md) which breaks the things to implement into increments that I'll test and review individually.
+There's [todo.md](todo.md) which breaks the things to implement into increments that I'll test and review individually.
 
 The rules for working on the code (for example: no merges) are described in
-[ReadMeDevelopment.md](readme-development.md).
+[readme-development.md](readme-development.md).

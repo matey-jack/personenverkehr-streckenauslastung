@@ -1,6 +1,6 @@
 # Todo of the frontend
 
-Increments to implement, test and review one at a time. The rules for todo files are in [../Todo.md](../todo.md).
+Increments to implement, test and review one at a time. The rules for todo files are in [../todo.md](../todo.md).
 
 # Regional network viewer
 
@@ -27,8 +27,7 @@ Old idea:
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After
 selecting a hub station further north on it, it is drawn further.
 
-After this, the viewer is complete, and the review of the warnings on the real data (see [../Todo.md](../todo.md)) can
-use it.
+After this, the viewer is complete.
 
 ### POSTPONE: straight mode
 
