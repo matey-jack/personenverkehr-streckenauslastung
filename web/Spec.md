@@ -1,7 +1,7 @@
 # Frontend spec
 
-The pages of the frontend. The aim and the architecture are in [../ReadMe.md](../ReadMe.md), the terms used
-here in [../Domain.md](../Domain.md).
+The pages of the frontend. The aim and the architecture are in [../README.md](../README.md), the terms used
+here in [../domain-model.md](../domain-model.md).
 
 # Network viewer
 
@@ -147,7 +147,7 @@ NOTE: we might do both network graphs first (definitely the regional one) to jud
 from that might change the following spec.
 
 What the timetable contains and how the passing times are estimated is in
-[../Timetable.md](../Timetable.md). This is how it is presented.
+[../Timetable.md](../timetable-output.md). This is how it is presented.
 
 Selection:
 - The user chooses the start and end of the timetable by selecting a main route span.

@@ -1,6 +1,6 @@
 # Frontend
 
-The web pages that show the data written by the [pipeline](../pipeline/ReadMe.md). So far, there is one page, the
+The web pages that show the data written by the [pipeline](../pipeline/README.md). So far, there is one page, the
 network viewer, which is not complete yet.
 What the pages do is in [Spec.md](Spec.md), the next steps are in [Todo.md](Todo.md).
 Everything below refers to this folder; run the commands in it.

@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * The trips of the route [routeId] that stop at the same [stations] in the same order (a "trip group" in
- * Domain.md, like [TripGroup], but with the times of each trip), with their number on each date and whether one of them
+ * domain-model.md, like [TripGroup], but with the times of each trip), with their number on each date and whether one of them
  * has a [weekly] pattern.
  *
  * If the trips are compared week by week (see NetworkDerivation.md, "Comparing week by week"), these are only the trips

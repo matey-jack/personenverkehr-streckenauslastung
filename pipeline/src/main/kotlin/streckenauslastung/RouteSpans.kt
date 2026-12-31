@@ -7,7 +7,7 @@ import java.nio.file.Path
 import java.util.Locale
 
 /**
- * Writes the main route spans of all rail routes (see Domain.md, "Timetable terms").
+ * Writes the main route spans of all rail routes (see domain-model.md, "Timetable terms").
  *
  * Output CSV columns: route_id, route_name (the short name with the suffix that tells the route apart
  * from its variants), route_type, then for the route span:

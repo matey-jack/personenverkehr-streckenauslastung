@@ -6,11 +6,11 @@ import java.nio.file.Path
 import java.time.LocalDate
 import kotlin.math.abs
 
-/** What runs on the same weekday in at least this many weeks is regular (see Domain.md, "Timetable terms"). */
+/** What runs on the same weekday in at least this many weeks is regular (see domain-model.md, "Timetable terms"). */
 internal const val REGULAR_WEEKS = 5
 
 /**
- * A main route span needs at least this many regular trips, unless it is the primary one (see Domain.md,
+ * A main route span needs at least this many regular trips, unless it is the primary one (see domain-model.md,
  * "Timetable terms").
  */
 internal const val MIN_MAIN_TRIPS = 8
@@ -58,7 +58,7 @@ internal class Distribution(counts: Map<Long, Long>) {
 }
 
 /**
- * A main route span (see Domain.md, "Timetable terms"). It has no name of its own, but is told apart by its two ends.
+ * A main route span (see domain-model.md, "Timetable terms"). It has no name of its own, but is told apart by its two ends.
  * [stationIds] is its typical stop sequence, from its start to its end, and [stationNames] are their names.
  * [intermediateStops] and [travelSecs] are counted over the trips between its two ends, and [regularTrips]
  * is their number as given by the function of that name.
@@ -145,7 +145,7 @@ internal class Route(
 }
 
 /**
- * The typical stop sequence from [start] to [end] (see Domain.md, "Timetable terms") among [groups]. If
+ * The typical stop sequence from [start] to [end] (see domain-model.md, "Timetable terms") among [groups]. If
  * [start] and [end] are the same station, the [groups] are those of the route span itself, taken whole.
  */
 internal fun typicalStopSequence(start: String, end: String, groups: List<TripGroup>): List<String> {

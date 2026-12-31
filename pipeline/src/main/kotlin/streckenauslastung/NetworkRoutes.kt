@@ -104,7 +104,7 @@ private fun singleSections(path: List<LineRun>): Set<LineRun> = path.flatMap { (
 }.toSet()
 
 /**
- * The sections of [usage] with regular trips (see Domain.md, "Timetable terms"), given the number of trips on each
+ * The sections of [usage] with regular trips (see domain-model.md, "Timetable terms"), given the number of trips on each
  * date, with neighbouring sections joined.
  */
 internal fun regularCoverage(usage: Map<LineRun, Map<LocalDate, Int>>): List<LineRun> =
@@ -153,11 +153,11 @@ internal class HubColumns(val node: List<Int>, val rank: List<Int>)
  *   the line is listed.
  * - [routes]: the GTFS route ID, name (the short name after the fixes of `Preprocessing.kt`, with the suffix that tells
  *   the route apart from its variants), route type and agency name of each route, sorted by route type, short
- *   name, suffix, then ID. Its `coverage` is its regular coverage (see Domain.md, "Timetable terms"): the
+ *   name, suffix, then ID. Its `coverage` is its regular coverage (see domain-model.md, "Timetable terms"): the
  *   line sections that the paths of its trips use on the same weekday in at least [REGULAR_WEEKS] weeks, as runs with
  *   `from < to`, sorted by line and position. A line with a gap has several runs. It is empty for a route without
  *   regularly used sections.
- * - [mainRouteSpans]: the main route spans of these routes (see Domain.md, "Timetable terms"), without those that
+ * - [mainRouteSpans]: the main route spans of these routes (see domain-model.md, "Timetable terms"), without those that
  *   `listedSpans` in `Routes.kt` leaves out as duplicates, so a route can have none: the index of its
  *   route, its trip days, its typical stop sequence as nodes (null for a
  *   station that is no node) and its path (null if a hop is unconnectable).

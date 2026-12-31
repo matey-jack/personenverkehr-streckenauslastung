@@ -1,6 +1,6 @@
 # Development of the pipeline
 
-Notes on how we work on the Kotlin code, in addition to the project-wide ones in [../ReadMeDevelopment.md](../ReadMeDevelopment.md). For what the pipeline does and how to run it, see [ReadMe.md](ReadMe.md).
+Notes on how we work on the Kotlin code, in addition to the project-wide ones in [../ReadMeDevelopment.md](../readme-development.md). For what the pipeline does and how to run it, see [ReadMe.md](README.md).
 
 ## Dependency versions
 
@@ -12,7 +12,7 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 Each step of the pipeline is a file with a `main` function, registered in `build.gradle.kts`. It has only what is
 particular to its output. What several steps share is in files of its own:
 
-- `Preprocessing.kt`: the data pre-processing (see [../GtfsData.md](../GtfsData.md), "Pre-processing"): stations, names (with the suffixes of route variants), the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
+- `Preprocessing.kt`: the data pre-processing (see [../GtfsData.md](../gtfs-data.md), "Pre-processing"): stations, names (with the suffixes of route variants), the stops of each trip and the days it runs, as tables. New steps load the data through these tables, not from the raw `routes`, `stops` or `stop_times`.
 - `RouteTypes.kt`: the type of a route (`RouteType`), which routes are long-distance ones, and which types and agencies the regional network has.
 - `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, the typical stop sequence, and which main route spans are shown (`listedSpans`).
 - `NetworkInput.kt`: loads the trips that a network is derived from, given which routes it has.
@@ -36,7 +36,7 @@ Things to watch out for:
 
 ## Data exploration
 
-Questions about the data are answered with Kotlin code in the repository, not with throwaway scripts, so that everyone sees the same result: a step in the `pipeline` task group that writes a report to `data/reports/` and prints a short summary. A report is a CSV file, or an HTML page for browsing: one self-contained file written with kotlinx.html, with its style and script in `src/main/resources`. Each step gets a row in the task table of [ReadMe.md](ReadMe.md) and a test against `mini_gtfs`.
+Questions about the data are answered with Kotlin code in the repository, not with throwaway scripts, so that everyone sees the same result: a step in the `pipeline` task group that writes a report to `data/reports/` and prints a short summary. A report is a CSV file, or an HTML page for browsing: one self-contained file written with kotlinx.html, with its style and script in `src/main/resources`. Each step gets a row in the task table of [ReadMe.md](README.md) and a test against `mini_gtfs`.
 
 - On an HTML page with headings and tables, decide what has to stay visible while scrolling (page heading, navigation, section heading, table header) and make it stick to the top.
 - Tooltips on an HTML page are set with `tooltip` (in `ReportFormats.kt`) and shown by `tooltip.js`, not with `title`, which appears late and in small print.

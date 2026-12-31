@@ -1,7 +1,7 @@
 # Development of the frontend
 
 Notes on how we work on the TypeScript code, in addition to the project-wide ones in
-[../ReadMeDevelopment.md](../ReadMeDevelopment.md). What the pages do is in [Spec.md](Spec.md), the open work in
+[../ReadMeDevelopment.md](../readme-development.md). What the pages do is in [Spec.md](Spec.md), the open work in
 [Todo.md](Todo.md).
 
 ## Design
@@ -45,12 +45,12 @@ Their formats are described only in the KDoc of the classes that write them; the
 
 Where the content comes from:
 
-- Terms (line, junction, main route span, regular coverage, …): [../Domain.md](../Domain.md).
+- Terms (line, junction, main route span, regular coverage, …): [../domain-model.md](../domain-model.md).
 - Line sections, the 10-date rule and paths: [../NetworkDerivation.md](../NetworkDerivation.md), "The regional network"
   and "Finding the path of a trip".
 - Hub stations, their rank, and when a main route span is "connected" to a station:
   [../RoutesAndHubs.md](../RoutesAndHubs.md), "Hub stations".
-- Known oddities: [../GtfsData.md](../GtfsData.md), and for the derived network
+- Known oddities: [../GtfsData.md](../gtfs-data.md), and for the derived network
   the reports in [../pipeline/data/reports/](../pipeline/data/reports/) that are explained in
   [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings".
 

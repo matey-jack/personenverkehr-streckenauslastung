@@ -21,7 +21,7 @@ Fun fact: I really had to run this only one time. Thereafter, I worked from the 
 ## Pre-processing
 
 The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in
-[pipeline/ReadMe.md](pipeline/ReadMe.md), "Running". Every step of the pipeline applies the following rules when loading
+[pipeline/ReadMe.md](pipeline/README.md), "Running". Every step of the pipeline applies the following rules when loading
 it, so everything written for users (the HTML reports and the data files of the frontend) agrees on stations, names and
 days. The rules are implemented once, in `Preprocessing.kt`, which also has the lists of fixes. For the reasons for the
 fixes, see "Findings". (Exception: `routeCounts` shows the route names as they are in the data.)
@@ -156,7 +156,7 @@ rail services, 3,505 have no weekly pattern at all and run only on the dates add
 and construction timetables, but also regular trips that Delfi publishes as a list of dates.
 
 So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
-[Domain.md](Domain.md), "Timetable terms").
+[domain-model.md](domain-model.md), "Timetable terms").
 
 ### Diversions that became line sections
 

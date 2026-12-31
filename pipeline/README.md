@@ -42,7 +42,7 @@ On every push to `main`, GitHub Actions writes the HTML reports and deploys them
 
 `./gradlew test` runs the tests against a tiny hand-made GTFS data set in `src/test/resources/mini_gtfs`.
 
-Static checks, CI and the rules for working on the pipeline are described in [ReadMeDevelopment.md](ReadMeDevelopment.md).
+Static checks, CI and the rules for working on the pipeline are described in [ReadMeDevelopment.md](readme-development.md).
 
 Data conventions in the Parquet files:
 - All GTFS columns are kept as text, so IDs keep any leading zeros. Exceptions: `route_type` and `stop_sequence` are integers.
