@@ -22,8 +22,7 @@ Fun fact: I really had to run this only one time. Thereafter, I worked from the 
 
 The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in
 [pipeline/ReadMe.md](pipeline/README.md), "Running". Every step of the pipeline applies the following rules when loading
-it, so everything written for users (the HTML reports and the data files of the frontend) agrees on stations, names and
-days. The rules are implemented once, in `Preprocessing.kt`, which also has the lists of fixes. For the reasons for the
+it, so all their output agrees on stations, names and days. The rules are implemented once, in `Preprocessing.kt`, which also has the lists of fixes. For the reasons for the
 fixes, see "Findings". (Exception: `routeCounts` shows the route names as they are in the data.)
 
 - **Stations:** each stop is mapped to its station. That is its parent station or, if it has none, the stop itself,
@@ -37,17 +36,14 @@ fixes, see "Findings". (Exception: `routeCounts` shows the route names as they a
   departure.
 - **Route names:** a few short names are replaced (`routeNameFixes`). Then the variants of a route get their suffixes
   (see [RoutesAndHubs.md](RoutesAndHubs.md), "Variants"). These are computed from all rail routes in every step, so that
-  a regional route has the same suffix whether or not the step loads the other routes. The reports of `tripGroups`,
-  `specialRoutes` and `longDistanceStations` show the short names without suffixes.
+  a regional route has the same suffix whether or not the step loads the other routes. The reports of `tripGroups` and
+  `specialRoutes` show the short names without suffixes.
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
 - **Route types:** the long-distance routes known only by their agency (see [RoutesAndHubs.md](RoutesAndHubs.md),
   "Regional and long-distance routes") get a type of their own, "Other Long Distance", but keep their `route_type` code.
   The same goes for the regional routes of the type "Railway" and "Other Regional".
-  This and the types and agencies of the regional network are defined in `RouteTypes.kt`.
-
-The regional network leaves out some more trips, see [NetworkDerivation.md](NetworkDerivation.md), "The regional
-network".
+  This is defined in `RouteTypes.kt`.
 
 ## Findings
 
@@ -79,8 +75,6 @@ refer to the filtered rail data in `data/rail`.
 
 ### Long-distance stations
 
-What `./gradlew longDistanceStations` shows:
-
 - Long-distance and regional trips often stop at different stop IDs of a station, but these share the station part of
   the ID. So once stops are mapped to stations, regional routes stop at each of the 50 stations with the most
   long-distance trip days.
@@ -106,12 +100,12 @@ some have ICE, IC, or EN or a diverse set of other prefixes.
 
 ### Trains with a regional route type that are not regional
 
-- European Sleeper and WESTbahn have route type 106 and the short name DRF. Their non-stop hops, such as Köln – Aarau,
-  would become line sections of the regional network. The same goes for a steam special Schorndorf – Erfurt of
-  "Nebenbahn Gaildorf-Untergröningen", except that it runs on too few dates.
+- European Sleeper and WESTbahn have route type 106 and the short name DRF. They run far
+  without stopping, for example from Köln to Aarau. A steam special Schorndorf – Erfurt of "Nebenbahn
+  Gaildorf-Untergröningen" is no regional train either.
 - The short name does not tell them apart: DRF is also the car shuttle to Sylt.
 - IC17, IC35, IC56 and IC87 of "DB Fernverkehr (Codesharing)" have type 106 too, but many of their trips stop like
-  regional trains. They stay in: without IC87, a false line section Bondorf – Horb appears.
+  regional trains, so they count as regional.
 - The longest trips of the other regional routes are those of RE8 (356 km) and RE3 (349 km).
 - `./gradlew specialRoutes` lists the regional routes with unusual names. Beyond the agencies above, it shows no
   long-distance trains, but regional trains of neighbouring countries, tram-trains and museum railways. The longest is
@@ -134,7 +128,7 @@ routes is a long-distance one, and all routes of an agency are of the same kind:
 
 - **Regional trains** (11 routes, `regionalRailwayAgencies`): RB46, RB47, RB61, RB64 and RB65 around Stuttgart, the
   tram-trains C11, C13, C14 and C15 of Chemnitz, RB54 Aulendorf – Pfullendorf, and the Wendelsteinbahn. RB54 runs on only
-  3 dates, so the 10-date rule leaves its line out of the network.
+  3 dates.
 - **Czech trains** (23): 22 routes of "CD", which is Ceske Drahy under another name, and L24 of "Trilex", which runs
   entirely in Czechia. Only CD 083 comes to Germany, mostly with the same trains as U28 of DB Regio.
 - **Duplicates** (2): Lößnitzgrundbahn and Weißeritztalbahn of "DB-Nahverkehr". The same trips are there with type 106,
@@ -158,10 +152,9 @@ and construction timetables, but also regular trips that Delfi publishes as a li
 So the number of trips says little about how typical a kind of trip is; the number of days they run does (see
 [domain-model.md](domain-model.md), "Timetable terms").
 
-### Diversions that became line sections
+### Diversions
 
-These line sections come only from trips without a weekly pattern, on 10 to 13 scattered dates. They are trains diverted
-because of construction, over tracks that exist, so they stay in the network:
+Some trips without a weekly pattern, on 10 to 13 scattered dates, are trains diverted because of construction:
 
 - Dormagen – Köln Süd: RE5, RE6 and RE7 passing Köln Hbf by.
 - Langhagen – Plaaz: RE5 and RE50 between Waren (Müritz) and Rostock without Güstrow.
@@ -179,26 +172,6 @@ because of construction, over tracks that exist, so they stay in the network:
   those of the Ringbahn.
 - A station where no main route span stops is often served only at the edge of the day: the only train stopping at every
   station of the RE2 line leaves Cottbus at 03:42.
-
-### Measurements behind the network derivation
-
-These numbers led to some of the rules in [NetworkDerivation.md](NetworkDerivation.md). They were measured on 2026-12-29
-with the rules and manual decisions of that day, so they change with those.
-
-- **10-date rule:** requiring `REGULAR_WEEKS` instead would remove about 180 line sections, most of them real.
-- **Trips take the line section of their hop:** of all trip days on hops with a line section, 1.1 % also fit another
-  path (108 of 6,848 hops). Only 0.02 % are also more than 3 minutes slower than the trips that clearly take the line
-  section (19 hops). Some hops have no such trips to compare with. So about 20 hops are reported instead of 108.
-- **Hops without a line section of their own:** about 1,700, for which the travel time decides.
-- **Via stations:** one station was enough for 635 of the 667 paths in question that are no line section, and two for 29
-  more.
-- **`detour`:** a path more than twice as long as the crow flies, for hops of at least 3 km, finds 48 hops. 18 of them
-  have no other warning about the hop, although several look wrong, for example Dortmund-Mengede – Dortmund Hbf and
-  Flughafen München – Freising.
-- **`mixed-paths`:** 160 pairs of hop and route, 51 of them without another doubt about pathing.
-- **`unproven-section`:** 55 line sections, many of them one-minute hops of the trams in Karlsruhe and Heilbronn. If only
-  trips that are too fast counted as evidence, it would be 81.
-- **Warnings left out:** no line section is faster than 140 km/h. More than 100 pairs of station IDs are close together.
 
 ## Regional transport authorities
 

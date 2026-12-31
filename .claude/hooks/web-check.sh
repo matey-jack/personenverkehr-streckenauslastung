@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook: when Claude finishes a turn and files of the frontend or the data files it
-# reads have changed (uncommitted, or committed but not yet pushed), run `npm run check` (types,
+# Claude Code Stop hook: when Claude finishes a turn and files of the frontend
+# have changed (uncommitted, or committed but not yet pushed), run `npm run check` (types,
 # formatting, lint rules) and `npm test` in web/.
 # On failure it behaves like gradle-check.sh: exit code 2 makes Claude continue and fix the problem,
 # and if the checks fail again on that follow-up stop, it only warns the user.
@@ -8,9 +8,8 @@ set -u
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 input=$(cat)
 
-paths=(web pipeline/data/network)
-changed=$(git status --porcelain -- "${paths[@]}"
-    git diff --name-only '@{upstream}...HEAD' -- "${paths[@]}" 2>/dev/null)
+changed=$(git status --porcelain -- web
+    git diff --name-only '@{upstream}...HEAD' -- web 2>/dev/null)
 [ -z "$changed" ] && exit 0
 cd web || exit 0
 

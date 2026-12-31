@@ -16,6 +16,4 @@ We need to have a clear domain model and not leak any old stuff into it.
 
  - remove old code for network derivation and merging.
  - fix links
- - move the json files loaded by the frontend into web/, so that we can still use the old frontend while building the 
-   new backend. 
  - convert the 

@@ -1,7 +1,5 @@
 plugins {
     kotlin("jvm") version "2.5.0"
-    // @Serializable classes for the JSON files of the network (see Network.kt).
-    kotlin("plugin.serialization") version "2.5.0"
     // Formatter and linter; `./gradlew ktlintFormat` fixes most findings, `check` runs `ktlintCheck`.
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
 }
@@ -12,8 +10,6 @@ repositories {
 
 dependencies {
     implementation("org.duckdb:duckdb_jdbc:2.0.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation(kotlin("test"))
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
@@ -92,29 +88,6 @@ registerStep(
 }
 
 registerStep(
-    "hubStations",
-    "streckenauslastung.HubStationsKt",
-    "Exploration: write an HTML page of the stations where several main route spans start or end.",
-) {
-    listOf(
-        (findProperty("rail") ?: "data/rail").toString(),
-        (findProperty("out") ?: "data/reports/hub_stations.html").toString(),
-    )
-}
-
-registerStep(
-    "longDistanceStations",
-    "streckenauslastung.LongDistanceStationsKt",
-    "Exploration: write an HTML page of the stations with the most long-distance trips.",
-) {
-    listOf(
-        (findProperty("rail") ?: "data/rail").toString(),
-        (findProperty("out") ?: "data/reports/long-distance_stations.html").toString(),
-        (findProperty("top") ?: "150").toString(),
-    )
-}
-
-registerStep(
     "routeCounts",
     "streckenauslastung.RouteCountsKt",
     "Exploration: print the numbers of rail routes by short-name prefix, route_type and agency.",
@@ -130,54 +103,5 @@ registerStep(
     listOf(
         (findProperty("rail") ?: "data/rail").toString(),
         (findProperty("out") ?: "data/reports/special_routes.csv").toString(),
-    )
-}
-
-// The steps deriving a network have the same options and file names, but folders of their own: [folder] is empty or ends
-// with a slash.
-fun registerNetworkStep(name: String, mainClass: String, description: String, folder: String) =
-    registerStep(name, mainClass, description) {
-        listOf(
-            (findProperty("rail") ?: "data/rail").toString(),
-            (findProperty("out") ?: "data/network/${folder}network.json").toString(),
-            (findProperty("routesOut") ?: "data/network/${folder}routes.json").toString(),
-            (findProperty("reports") ?: "data/reports/$folder").toString(),
-            (findProperty("lineSectionDecisions") ?: "data/manual/${folder}line-section-decisions.csv").toString(),
-            (findProperty("pathingDecisions") ?: "data/manual/${folder}pathing-decisions.csv").toString(),
-            // Empty values stand for the defaults in SavingLimits.kt and NetworkStep.kt.
-            (findProperty("limits") ?: "").toString(),
-            (findProperty("minDates") ?: "").toString(),
-            (findProperty("pathCandidates") ?: "").toString(),
-        )
-    }
-
-registerNetworkStep(
-    "network",
-    "streckenauslastung.RegionalNetworkKt",
-    "Derive the regional rail network and the routes on it, write them as JSON, with a report of the warnings.",
-    folder = "",
-)
-
-registerNetworkStep(
-    "longDistanceNetwork",
-    "streckenauslastung.LongDistanceNetworkKt",
-    "Derive the abstract network of the long-distance trains and the routes on it, in the same way as `network`.",
-    folder = "long-distance/",
-)
-
-registerStep(
-    "longDistanceSections",
-    "streckenauslastung.LongDistanceSectionsKt",
-    "Exploration: try out the network derivation on the long-distance trips.",
-) {
-    listOf(
-        (findProperty("rail") ?: "data/rail").toString(),
-        (findProperty("reports") ?: "data/reports").toString(),
-        // Empty values stand for the default and for all dates.
-        (findProperty("minDates") ?: "").toString(),
-        (findProperty("from") ?: "").toString(),
-        (findProperty("to") ?: "").toString(),
-        // Whether trips are compared only with those of the same week.
-        (findProperty("byWeek") ?: "true").toString(),
     )
 }

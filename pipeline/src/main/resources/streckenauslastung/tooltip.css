@@ -1,7 +1,0 @@
-[data-tooltip] { cursor: help; }
-#tooltip {
-  position: fixed; z-index: 3; box-sizing: border-box; max-width: min(40em, 100vw); padding: 0.3em 0.6em;
-  border: 1px solid #8888; border-radius: 0.3em; background: Canvas; color: CanvasText;
-  font-size: 15px; line-height: 1.35; white-space: pre-line; pointer-events: none;
-}
-#tooltip[hidden] { display: none; }

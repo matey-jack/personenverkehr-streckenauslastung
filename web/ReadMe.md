@@ -1,6 +1,6 @@
 # Frontend
 
-The web pages that show the data written by the [pipeline](../pipeline/README.md). So far, there is one page, the
+The web pages that show the railway network and the routes on it. So far, there is one page, the
 network viewer, which is not complete yet.
 What the pages do is in [Spec.md](Spec.md), the next steps are in [Todo.md](Todo.md).
 Everything below refers to this folder; run the commands in it.
@@ -24,7 +24,6 @@ This needs a current [Node.js](https://nodejs.org/). Install the dependencies wi
 | `npm run build`   | writes the site to `dist/`                                                 |
 | `npm run preview` | serves the built site                                                      |
 
-The data files come from [../pipeline/data/network/](../pipeline/data/network/), which is committed. So the frontend can
-be worked on without running the pipeline.
+The data files are in [public/](public/). They are fixed: the [pipeline](../pipeline/README.md) doesn't write them.
 
 The rules for working on the frontend are in [ReadMeDevelopment.md](ReadMeDevelopment.md).

@@ -1,5 +1,0 @@
-from_id,from_name,to_id,to_name,route,via_ids,via_names,comment
-de:08111:6115,Stuttgart Hbf,de:08222:2417,Mannheim Hbf,,de:08118:5879,Vaihingen (E),"otherwise, many trips run via Bruchsal and Heidelberg, because most trips from Vaihingen (E) to Mannheim are slow in some weeks"
-de:06412:11511,Frankfurt (Main) Flughafen Fernbahnhof,de:06435:4503,Hanau Hbf,,de:06412:912,Frankfurt (Main) Südbahnhof,"otherwise, most trips run via Frankfurt Hbf"
-de:08111:6115,Stuttgart Hbf,de:08421:1008,Ulm Hbf,42,de:08117:154,Göppingen,"slow trips, not on the direct line"
-de:08111:6115,Stuttgart Hbf,de:08421:1008,Ulm Hbf,62,de:08117:154,Göppingen,"slow trips, not on the direct line"

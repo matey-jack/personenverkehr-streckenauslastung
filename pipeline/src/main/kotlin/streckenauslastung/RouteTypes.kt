@@ -78,8 +78,8 @@ internal val regionalRailwayAgencies = setOf(
 
 /**
  * The agencies whose routes of the type "Railway" are neither regional nor long-distance ones (see GtfsData.md, "Route
- * type 100 is a mixed bag"). They are listed so that the `network` step can report the agencies that are new in a
- * timetable.
+ * type 100 is a mixed bag"). They are listed so that the agencies that are new in a timetable can be told apart from
+ * them, see [RouteType.isUnknownRailway].
  */
 internal val otherRailwayAgencies = setOf(
     // Foreign trains, left out for the same reason as those of the [foreignAgencies].
@@ -98,21 +98,20 @@ internal val otherRailwayAgencies = setOf(
 )
 
 /**
- * The agencies whose trips are left out of the regional network (see NetworkDerivation.md, "The regional network").
+ * The agencies whose trains are left out because they run on tracks of their own beside the main lines.
  */
 internal val agenciesOnOwnTracks = setOf("S-Bahn Berlin GmbH", "S-Bahn Hamburg")
 
 /**
- * The agencies whose trains have a regional route type, but are no regional trains (see NetworkDerivation.md, "The
- * regional network"): the [longDistanceAgencies] and others. The `specialRoutes` step helps to keep these lists up to
- * date.
+ * The agencies whose trains have a regional route type, but are no regional trains: the [longDistanceAgencies] and
+ * others. The `specialRoutes` step helps to keep these lists up to date.
  */
 internal val agenciesNotRegional = longDistanceAgencies + setOf(
     "Nebenbahn Gaildorf-Untergröningen", // steam specials, one of them Schorndorf – Erfurt
 )
 
-/** The foreign agencies whose regional trains are left out, to focus on the German part of the network. */
+/** The foreign agencies whose regional trains are left out, to focus on Germany. */
 internal val foreignAgencies = setOf("Ceske Drahy")
 
-/** All agencies left out of the regional network. */
+/** All agencies whose trains are left out of the regional ones. */
 internal val excludedAgencies = agenciesOnOwnTracks + agenciesNotRegional + foreignAgencies

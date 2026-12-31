@@ -27,34 +27,14 @@ other state is a `computed`.
 The tests don't use the `mini_gtfs` of the pipeline, because it has only one line and no hub station. Instead there are:
 
 - a small network written by hand (`src/testing/smallNetwork.ts`), which has the special cases;
-- checks on the committed data files of both networks (`src/data/committedFiles.test.ts`). They also notice when the pipeline changes
-  the format without the frontend.
+- checks on the committed data files of both networks (`src/data/committedFiles.test.ts`).
 
 Before designing something new in the user interface, see [../GoodExamples.md](../GoodExamples.md) for what Robert likes.
 
-## Where the data formats are documented
+## The data files
 
-The frontend reads two files, both written by the `network` step of the pipeline and committed. The
-`longDistanceNetwork` step writes the same two files for the long-distance trains to the subfolder `long-distance/`.
-Their formats are described only in the KDoc of the classes that write them; the TypeScript types mirror these classes.
-
-| File | Format | What it has |
-|---|---|---|
-| [network.json](../pipeline/data/network/network.json) | KDoc of `NetworkFile` in [Network.kt](../pipeline/src/main/kotlin/streckenauslastung/Network.kt) | nodes with coordinates, lines with the travel times of their sections |
-| [routes.json](../pipeline/data/network/routes.json) | KDoc of `RoutesFile` in [NetworkRoutes.kt](../pipeline/src/main/kotlin/streckenauslastung/NetworkRoutes.kt) | routes with their regular coverage, main route spans with their paths, regional hub stations |
-
-Where the content comes from:
-
-- Terms (line, junction, main route span, regular coverage, …): [../domain-model.md](../domain-model.md).
-- Line sections, the 10-date rule and paths: [../NetworkDerivation.md](../NetworkDerivation.md), "The regional network"
-  and "Finding the path of a trip".
-- Hub stations, their rank, and when a main route span is "connected" to a station:
-  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Hub stations".
-- Known oddities: [../GtfsData.md](../gtfs-data.md), and for the derived network
-  the reports in [../pipeline/data/reports/](../pipeline/data/reports/) that are explained in
-  [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings".
-
-To write the files again, run `./gradlew network longDistanceNetwork` in `pipeline/`.
+Each network has two files in `public/`, those of the long-distance network in the subfolder `long-distance/`. Their formats
+are described in `src/data/files.ts`.
 
 ## Things to watch out for in the data
 
@@ -64,12 +44,10 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
   part of the path of a main route span: a primary route span need not be regular.
 - `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing. A route
   with neither a path nor regular coverage is listed, but nothing of it can be drawn.
-- A route can have no main route span, if the pipeline left all of them out as duplicates of another route's (see
-  [../RoutesAndHubs.md](../RoutesAndHubs.md), "Which main route spans are shown"). In the regional network, it is never listed,
+- A route can have no main route span, if all of them are left out as duplicates of another route's. In the regional network, it is never listed,
   only its regular coverage counts; in the long-distance network, it is listed by its name only, but not for Germany.
 - A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
-- A path can use the same section twice (see the reversals and `repeated-section` in
-  [../NetworkDerivation.md](../NetworkDerivation.md), "Warnings").
+- A path can use the same section twice, where a train reverses.
 - Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
   that is shown.
 - Many hub stations are neither a junction nor a terminal.
@@ -77,7 +55,7 @@ To write the files again, run `./gradlew network longDistanceNetwork` in `pipeli
 - Most names of DB Fernverkehr's routes are only a number. Show names with `displayName`, which completes them, or
   under the heading of their category with `nameInCategory`.
 - The name of a route includes the suffix of a variant: `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
-  Letters can be missing, because the pipeline numbers all rail routes, not only the regional ones.
+  Letters can be missing, because all rail routes are numbered, not only the regional ones.
 - Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
 
 ## How much data there is
@@ -104,15 +82,14 @@ network:
 
 So everything can be decoded and indexed on loading, and one SVG element per piece of line is fine.
 
-The pipeline leaves out the few international trains that would stretch the drawing much further, like European Sleeper
+The files leave out the few international trains that would stretch the drawing much further, like European Sleeper
 and WESTbahn (`excludedAgencies` in `network.json`). The longest line section left is 77 km (Dörfles-Esbach – Erfurt
 Hbf). How the viewer deals with long routes is in [Spec.md](Spec.md), "Overly long routes".
 
 ## Setup
 
-- The public folder of Vite is `../pipeline/data/network`: the data files are served in development and copied into the
-  build. There can be only one, so there is no `public/` folder here. Other files, like the icon, are in `src/` and
-  referred to by their path, so that Vite bundles them.
+- `public/` has only the data files, which are served in development and copied into the build. Other files, like the
+  icon, are in `src/` and referred to by their path, so that Vite bundles them.
 - The site is deployed to a subfolder, so `base` is `'./'`. Fetch the data files relative to `import.meta.env.BASE_URL`.
 - `strict` is the default of the TypeScript version we use, so it is on without being set.
 - Files have LF line endings, also on Windows (`.gitattributes`), because Biome checks them.
@@ -128,6 +105,5 @@ Code finishes a turn in which files of `web/` or the data files changed, a Stop 
 
 ## Deployment
 
-On every push to `main`, GitHub Actions runs the two network steps of the pipeline, builds the frontend with the data files
-just written, and deploys it to GitHub Pages under `app/`, beside the HTML reports of the pipeline
-(`../.github/workflows/pages.yml`).
+On every push to `main`, GitHub Actions builds the frontend and deploys it to GitHub Pages under `app/`, with a start page
+that leads there (`../.github/workflows/pages.yml`).

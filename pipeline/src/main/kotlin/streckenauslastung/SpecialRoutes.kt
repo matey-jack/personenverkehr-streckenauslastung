@@ -14,7 +14,7 @@ private val usualPrefixes = setOf("RE", "RB", "MEX", "IC", "RS", "S", "A")
  *
  * Output CSV columns:
  *  - `route_short_name`, `route_type`, `agency`;
- *  - `excluded`: whether the agency is left out of the regional network;
+ *  - `excluded`: whether the agency is one of the [excludedAgencies];
  *  - `num_trips`, `num_trip_days`: of the whole route;
  *  - `km`, `num_stops`, `first_station`, `last_station`: of its longest trip, with the length as in [tripKm];
  *  - `route_id`.
@@ -24,7 +24,10 @@ private val usualPrefixes = setOf("RE", "RB", "MEX", "IC", "RS", "S", "A")
 fun specialRoutes(railDir: Path, outFile: Path) {
     class Row(val km: Double, val routeId: String, val excluded: Boolean, val fields: List<Any>)
 
-    val input = loadRegionalTrips(railDir, without = emptySet())
+    val railwayAgencies = sqlStrings(regionalRailwayAgencies)
+    val hasRegionalType = "r.route_type IN (${regionalRouteTypes.joinToString()})"
+    val isRegionalRailway = "r.route_type = $RAILWAY_ROUTE_TYPE AND r.agency_name IN ($railwayAgencies)"
+    val input = loadTrips(railDir, "$hasRegionalType OR ($isRegionalRailway)")
     val rows = input.trips.groupBy { it.routeId }.mapNotNull { (id, trips) ->
         val route = input.routes.getValue(id)
         if (route.shortName.takeWhile { !it.isDigit() }.trim() in usualPrefixes) return@mapNotNull null

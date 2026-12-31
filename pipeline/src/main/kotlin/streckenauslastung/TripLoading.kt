@@ -36,15 +36,13 @@ internal class LoadedTrip(
 internal class StationInfo(val name: String, val lat: Double?, val lon: Double?)
 
 /**
- * The trips that a network is derived from, with their routes, all stations of the rail data, the number of [untimed] trips
- * left out, and the [unknownRailwayAgencies]: those of the routes with [RouteType.isUnknownRailway].
+ * The loaded [trips] with their [routes], all [stations] of the rail data, and the number of [untimed] trips left out.
  */
-internal class NetworkInput(
+internal class LoadedTrips(
     val trips: List<LoadedTrip>,
     val routes: Map<String, RouteInfo>,
     val stations: Map<String, StationInfo>,
     val untimed: Int,
-    val unknownRailwayAgencies: Set<String> = emptySet(),
 )
 
 /** The [strings] as a list for the SQL operator IN. */
@@ -52,10 +50,10 @@ internal fun sqlStrings(strings: Set<String>) = strings.joinToString { "'${it.re
 
 /**
  * Loads the trips of the routes for which the SQL condition [routeCondition] on `rail_routes r` holds, if they run on at
- * least one day, with their stops mapped to stations as for the hub stations. Trips without an arrival or departure time
+ * least one day, with their stops mapped to stations (see [createRailTables]). Trips without an arrival or departure time
  * at some stop are left out.
  */
-internal fun loadTrips(railDir: Path, routeCondition: String): NetworkInput {
+internal fun loadTrips(railDir: Path, routeCondition: String): LoadedTrips {
     fun p(name: String) = sqlPath(railDir.resolve("$name.parquet"))
 
     fun secsList(array: java.sql.Array): List<Long>? =
@@ -65,7 +63,6 @@ internal fun loadTrips(railDir: Path, routeCondition: String): NetworkInput {
     var untimed = 0
     val stations = HashMap<String, StationInfo>()
     val routes = HashMap<String, RouteInfo>()
-    val unknownAgencies = sortedSetOf<String>()
 
     openDuckDb().use { db ->
         createRailTables(db, railDir)
@@ -109,7 +106,6 @@ internal fun loadTrips(railDir: Path, routeCondition: String): NetworkInput {
             val agency = rs.getString(4)
             val type = routeType(rs.getInt(3), agency)
             routes[rs.getString(1)] = RouteInfo(rs.getString(2) ?: "", type, agency, rs.getString(5))
-            if (type.isUnknownRailway) unknownAgencies += agency ?: "(no agency)"
         }
         db.forEachRow("SELECT station_id, station_name, lat, lon FROM stations") { rs ->
             fun double(column: Int) = rs.getDouble(column).takeUnless { rs.wasNull() }
@@ -117,22 +113,7 @@ internal fun loadTrips(railDir: Path, routeCondition: String): NetworkInput {
         }
     }
     val used = trips.map { it.routeId }.toSet()
-    return NetworkInput(trips, routes.filterKeys { it in used }, stations, untimed, unknownAgencies)
-}
-
-/** The [input] without the trips that have a hop with the decision [Decision.IGNORE], and without routes left empty. */
-internal fun withoutIgnored(input: NetworkInput, decisions: Map<Hop, Decision>): NetworkInput {
-    val ignored = decisions.filterValues { it == Decision.IGNORE }.keys
-    if (ignored.isEmpty()) return input
-    val trips = input.trips.filter { trip -> hops(trip.stations).none { it in ignored } }
-    val routes = trips.map { it.routeId }.toSet()
-    return NetworkInput(
-        trips,
-        input.routes.filterKeys { it in routes },
-        input.stations,
-        input.untimed,
-        input.unknownRailwayAgencies,
-    )
+    return LoadedTrips(trips, routes.filterKeys { it in used }, stations, untimed)
 }
 
 /** The distance between two stations as the crow flies, in kilometres; 0 if one of them has no coordinates. */

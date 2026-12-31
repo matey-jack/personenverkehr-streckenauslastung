@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import longDistanceNetworkText from '../../../pipeline/data/network/long-distance/network.json?raw'
-import longDistanceRoutesText from '../../../pipeline/data/network/long-distance/routes.json?raw'
-import networkText from '../../../pipeline/data/network/network.json?raw'
-import routesText from '../../../pipeline/data/network/routes.json?raw'
+import longDistanceNetworkText from '../../public/long-distance/network.json?raw'
+import longDistanceRoutesText from '../../public/long-distance/routes.json?raw'
+import networkText from '../../public/network.json?raw'
+import routesText from '../../public/routes.json?raw'
 import { hopPaths } from '../network/hops.ts'
 import { decode } from './decode.ts'
 import { checkNetworkFile, checkRoutesFile } from './files.ts'
 import type { Run } from './model.ts'
 
-// Checks on the committed data files, to notice when the pipeline changes the format without the frontend. They must
-// hold for any data, so they don't check numbers that change with the data set.
+// Checks on the committed data files, to notice when their format doesn't match the frontend. They must hold for any data,
+// so they don't check numbers that change with the data set.
 
 describe.each([
   ['regional', networkText, routesText],

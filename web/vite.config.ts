@@ -5,8 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   // The site is deployed to a subfolder.
   base: './',
-  // The data files of the pipeline, served in development and copied into the build.
-  publicDir: '../pipeline/data/network',
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

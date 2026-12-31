@@ -4,7 +4,7 @@ import type { Line, LineSection, Network, NetworkNode, Run } from '../data/model
 export const MAX_HUB_DISTANCE_KM = 150
 
 /**
- * The agencies whose routes are not shown for Germany, see `LongDistanceNetwork.md`, "Detail decisions". By agency,
+ * The agencies whose routes are not shown for Germany. By agency,
  * because the short name DRF of the European Sleeper is also that of a route of WESTbahn.
  */
 const AGENCIES_NOT_IN_GERMANY = ['European Sleeper']
