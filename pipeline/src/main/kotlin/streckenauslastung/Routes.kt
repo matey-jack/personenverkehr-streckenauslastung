@@ -214,14 +214,11 @@ private fun commonDirection(a: List<String>, b: List<String>): Int {
     return shared.indices.sumOf { i -> (i + 1 until shared.size).sumOf { j -> shared[j].compareTo(shared[i]) } }
 }
 
-/** The rail routes and the names of their stations by station ID. */
-internal class Routes(val routes: List<Route>, val stationNames: Map<String, String>)
-
 /**
  * Loads the routes with the trip groups that run on at least one day, sorted by route_type, short name, suffix, then
  * route_id.
  */
-internal fun loadRoutes(railDir: Path): Routes {
+internal fun loadRoutes(railDir: Path): List<Route> {
     class Row(val id: String, val info: RouteInfo, val groups: MutableList<TripGroup>)
 
     val rows = LinkedHashMap<String, Row>()
@@ -252,27 +249,7 @@ internal fun loadRoutes(railDir: Path): Routes {
             stationNames[rs.getString(1)] = rs.getString(2)
         }
     }
-    val routes = rows.values.map {
+    return rows.values.map {
         Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.agency, it.info.suffix)
     }
-    return Routes(routes, stationNames)
-}
-
-/**
- * The main route spans to show, each with its route, in the order of [routes]. Of those with
- * the same route type, short name and ends, only the one with the most trip days is listed. Their short names are
- * compared without the suffix, which would tell apart the very routes that have the same trains.
- *
- * This is the only place that decides which route spans the hub stations page and the frontend show.
- */
-internal fun listedSpans(routes: List<Route>): List<Pair<Route, RouteSpan>> {
-    val spans = routes.flatMap { route -> route.mainSpans.map { route to it } }
-    val listed = spans
-        .groupBy { (route, span) ->
-            Triple(route.type, route.shortName, setOf(span.stationIds.first(), span.stationIds.last()))
-        }
-        .values
-        .map { same -> same.maxBy { (_, span) -> span.tripDays } }
-        .toSet()
-    return spans.filter { it in listed }
 }

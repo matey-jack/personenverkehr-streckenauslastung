@@ -178,7 +178,7 @@ class PipelineTest {
     fun `a regional route has the same name in all steps, also if its variant is not regional`(@TempDir tmp: Path) {
         // The bus becomes a long-distance train stopping at Bdorf, as RE1 does.
         val rail = railWith(tmp, "routes", "B1,2,100,,700", "B1,2,RE1,,101")
-        assertEquals(mapOf("R1" to "RE1a", "B1" to "RE1b"), loadRoutes(rail).routes.associate { it.id to it.name })
+        assertEquals(mapOf("R1" to "RE1a", "B1" to "RE1b"), loadRoutes(rail).associate { it.id to it.name })
         assertEquals(mapOf("R1" to "RE1a"), loadTrips(rail, "r.route_type = 106").routes.mapValues { it.value.name })
     }
 
@@ -191,7 +191,7 @@ class PipelineTest {
             "T1,23:50:00,23:50:00,A:1,1",
             "T1,23:40:00,23:41:00,A:2,0\nT1,23:50:00,23:50:00,A:1,1",
         )
-        val span = loadRoutes(rail).routes.single().mainSpans.single()
+        val span = loadRoutes(rail).single().mainSpans.single()
         assertEquals(listOf("A", "B", "C"), span.stationIds)
         assertEquals(1L, span.intermediateStops.max)
         // Counted from leaving Aheim, not from its first platform.
@@ -217,7 +217,7 @@ class PipelineTest {
                 .map { (code, agency) -> routeType(code, agency).let { it.name to it.code } },
         )
         val rail = railWith(tmp, "agency", "DB Regio", "WESTbahn")
-        assertEquals("WESTbahn", loadRoutes(rail).routes.single().agency)
+        assertEquals("WESTbahn", loadRoutes(rail).single().agency)
         // Four regular trips are enough for a main route span.
         val groups = listOf(group("AB", 100, weeks(7, trips = 20)), group("AC", 28, weeks(7, trips = 4)))
         assertEquals(

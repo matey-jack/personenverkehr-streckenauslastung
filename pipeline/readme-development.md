@@ -16,7 +16,7 @@ particular to its output. What several steps share is in files of its own:
 - `RouteTypes.kt`: the type of a route (`RouteType`), which routes are regional or long-distance ones, and which agencies are left out.
 - `Routes.kt`: loads the routes with their trips. What is regular (`regularTrips`), the main route spans, the primary one first, and the typical stop sequence.
 - `TripLoading.kt`: loads single trips with their times, dates and stations, given which routes to load.
-- `ReportFormats.kt`: helpers for writing CSV reports, and for reading CSV files.
+- `ReportFormats.kt`: helpers for writing CSV reports.
 
 Things to watch out for:
 

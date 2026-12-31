@@ -24,7 +24,7 @@ import java.util.Locale
  */
 fun routeSpans(railDir: Path, outFile: Path) {
     outFile.toAbsolutePath().parent?.let { Files.createDirectories(it) }
-    val routes = loadRoutes(railDir).routes
+    val routes = loadRoutes(railDir)
     Files.newBufferedWriter(outFile).use { out ->
         out.write(
             "route_id,route_name,route_type,is_primary,regular_trips,share,num_trip_days," +
