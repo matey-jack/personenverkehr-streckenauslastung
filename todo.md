@@ -6,6 +6,12 @@ Each increment lives in exactly one todo file: one that concerns only the fronte
 Everything else is here. One that touches both the pipeline and the frontend stays here as a whole and is not cut into
 two parts.
 
+# WARNING: project transition from GTFS second guessing to using actual infrastructure data
+
+A lot of the old code still needs to be deleted and associated concepts removed from documentation and memory.
+We need to have a clear domain model and not leak any old stuff into it.
+
+
 # Next steps
 
  - remove old code for network derivation and merging.

@@ -4,14 +4,43 @@
 
 TODO: learn about the ERA RINF terminology
 
-## Timetable
+German railway lines have one or two tracks; several lines can run in parallel for a total of more than two tracks. In 
+that case each track on such a section belongs to exactly one of the lines. The lines will also often have their own 
+longitudinal reckoning. TODO: check if that is in the data. 
+
+## GTFS Timetable
+
+In an ideal world, all trips on a route would have the same stopping pattern and the same travel time, but in really 
+there's an abundance of differences. Since the route by itself does not have a path or stopping pattern or even its end 
+points associated with it, all of this has to be inferred from the trips. It's also an interesting challenge to 
+visualize the route variation. The current frontend does this by grouping trips according to which end points they 
+have. More important would be to group by the path take, but this comparison is not transitive when the end points can 
+vary. (A short trip can be on the path of two longer trips who themselves diverge in their prolongations.)
+
+The most variable part of a route is a stopping pattern 
+
+Maybe we'll keep the "route span" concept for now. Let's focus on the new infrastructure data first.
+
+## Pathing
+
+For local trains, I expect pathing ambiguities only near big railway hubs, where there might be lots of connecting 
+tracks in some places. But getting that wrong won't be visible on the map unless we zoom in. And I am not yet making 
+timetables for the hub stations, only for longer lines.
+
+For long-distance trains, we can still have ambiguities, but the line lengths, line speeds, and train speed and 
+acceleration model lets us find which path is fastest and that one is almost always taken. A notable exception is the 
+Stuttgart to Ulm line via Göppingen which is used temporarily while Stuttgart 21 is being built.
+
+As an additional pathing hint on mixed lines, we can see that slower trains have some waiting time in their trips when 
+a faster train is overtaking them.
+
 
 ## Train motion model
 
-It'd be great fun to have a full model of longitudinal train dynamics, but probably our infrastructure data isn't 
-precise enough to use that. To get the actual hard limits on buffer time between trains we'd need the positions of 
-signals, switches, and axle counters... so we leave that for another time. (Also, it wouldn't really work to discuss 
-this in English, since many rules and regulations vary by country and we'd need to use German to create an actual model 
+It'd be great fun to have a full model of longitudinal train dynamics, but probably our infrastructure data isn't
+precise enough to use that. To get the actual hard limits on buffer time between trains we'd need the positions of
+signals, switches, and axle counters... so we leave that for another time. (Also, it wouldn't really work to discuss
+this in English, since many rules and regulations vary by country, and we'd need to use German to create an actual model
 of the German railways.)
 
 To judge how much precision we need, let's consider how the data will be used:
@@ -29,7 +58,7 @@ This would actually not be too bad for long-distance trains, because they stop s
 changing line speeds (including passing through stations), so it's the power-dependent part of acceleration, not the 
 constant tractive effort region.
 
-Local and regional trains stop more often, but with modern electric locomotives there is only a 10 second difference 
+Local and regional trains stop more often, but with modern electric locomotives there is only a 10-second difference 
 between a high-adhesion S-Bahn train and a loco-hauled double-decker to reach 140 km/h.
 
 So, as much as I would like to have a model of train power and initial (maximal) acceleration, we probably wouldn't 
