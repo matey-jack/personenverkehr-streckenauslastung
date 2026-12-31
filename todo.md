@@ -14,6 +14,5 @@ We need to have a clear domain model and not leak any old stuff into it.
 
 # Next steps
 
- - remove old code for network derivation and merging.
  - fix links
- - convert the 
+ - convert the

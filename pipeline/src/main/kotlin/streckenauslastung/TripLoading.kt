@@ -17,14 +17,12 @@ internal class TimedTrip(val arrivals: List<Long>, val departures: List<Long>, v
 }
 
 /**
- * A trip as loaded: its [stations], [times], whether its service has a weekly
- * group, and the [dates] on which it runs.
+ * A trip as loaded: its [stations], [times] and the [dates] on which it runs.
  */
 internal class LoadedTrip(
     val routeId: String,
     val stations: List<String>,
     val times: TimedTrip,
-    val weekly: Boolean,
     val dates: List<LocalDate>,
 )
 
@@ -63,24 +61,18 @@ internal fun loadTrips(railDir: Path, routeCondition: String): LoadedTrips {
     openDuckDb().use { db ->
         createRailTables(db, railDir)
         db.forEachRow("""
-            WITH weekly AS (
-                SELECT service_id FROM ${p("calendar")}
-                WHERE '1' IN (monday::VARCHAR, tuesday::VARCHAR, wednesday::VARCHAR, thursday::VARCHAR,
-                              friday::VARCHAR, saturday::VARCHAR, sunday::VARCHAR)
-            ), stops AS (
+            WITH stops AS (
                 SELECT trip_id,
                        list(station_id ORDER BY pos) AS stations,
                        list(arrival_secs ORDER BY pos) AS arrivals,
                        list(departure_secs ORDER BY pos) AS departures
                 FROM trip_stops GROUP BY trip_id
             )
-            SELECT t.route_id, s.stations, s.arrivals, s.departures, sd.num_days,
-                   w.service_id IS NOT NULL AS weekly, sd.dates
+            SELECT t.route_id, s.stations, s.arrivals, s.departures, sd.num_days, sd.dates
             FROM ${p("trips")} t
             JOIN stops s USING (trip_id)
             JOIN service_days sd USING (service_id)
             JOIN rail_routes r USING (route_id)
-            LEFT JOIN weekly w USING (service_id)
             WHERE $routeCondition
             ORDER BY t.route_id, t.trip_id
         """) { rs ->
@@ -94,8 +86,7 @@ internal fun loadTrips(railDir: Path, routeCondition: String): LoadedTrips {
                 rs.getString(1),
                 (rs.getArray(2).array as Array<*>).map { it.toString() },
                 TimedTrip(arrivals, departures, rs.getLong(5)),
-                rs.getBoolean(6),
-                rs.getDates(7),
+                rs.getDates(6),
             )
         }
         db.forEachRow("SELECT route_id, short_name, route_type, agency_name, suffix FROM rail_routes") { rs ->

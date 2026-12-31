@@ -88,7 +88,6 @@ internal class Route(
     val type: RouteType,
     val groups: List<TripGroup>,
     stationNames: Map<String, String>,
-    val agency: String? = null,
     suffix: String = "",
 ) {
     /** The name shown to users. */
@@ -250,6 +249,6 @@ internal fun loadRoutes(railDir: Path): List<Route> {
         }
     }
     return rows.values.map {
-        Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.agency, it.info.suffix)
+        Route(it.id, it.info.shortName, it.info.type, it.groups, stationNames, it.info.suffix)
     }
 }

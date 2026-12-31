@@ -41,8 +41,8 @@ fixes, see "Findings". (Exception: `routeCounts` shows the route names as they a
 - **Days:** the days of a trip are those of its weekly pattern (`calendar`), without the removed and with the added
   dates (`calendar_dates`). Trips that run on no day are ignored, except in the reports of `tripGroups`.
 - **Route types:** the long-distance routes known only by their agency (see [RoutesAndHubs.md](RoutesAndHubs.md),
-  "Regional and long-distance routes") get a type of their own, "Other Long Distance", but keep their `route_type` code.
-  The same goes for the regional routes of the type "Railway" and "Other Regional".
+  "Regional and long-distance routes") count as long-distance ones, but keep their `route_type` code. In the same way,
+  some routes of the type "Railway" count as regional.
   This is defined in `RouteTypes.kt`.
 
 ## Findings

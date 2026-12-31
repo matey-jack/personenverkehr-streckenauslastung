@@ -201,7 +201,7 @@ class PipelineTest {
     }
 
     @Test
-    fun `the trains of long-distance agencies count as long-distance whatever their route type`(@TempDir tmp: Path) {
+    fun `the trains of long-distance agencies count as long-distance whatever their route type`() {
         assertEquals(
             listOf(true, true, false, true, false),
             listOf(101 to null, 103 to "SBB", 106 to "DB Regio", 106 to "WESTbahn", 106 to null)
@@ -210,20 +210,12 @@ class PipelineTest {
         val types = listOf(106 to "DB Regio", 106 to "WESTbahn", 100 to null, 101 to null)
         val regional = types.filter { (code, agency) -> routeType(code, agency).isRegional }
         assertEquals(listOf(106 to "DB Regio"), regional)
-        // The code stays the same, but the name tells them apart from the regional ones.
-        assertEquals(
-            listOf("Regional" to 106, "Other Long Distance" to 106, "High Speed" to 101),
-            listOf(106 to "DB Regio", 106 to "WESTbahn", 101 to "WESTbahn")
-                .map { (code, agency) -> routeType(code, agency).let { it.name to it.code } },
-        )
-        val rail = railWith(tmp, "agency", "DB Regio", "WESTbahn")
-        assertEquals("WESTbahn", loadRoutes(rail).single().agency)
         // Four regular trips are enough for a main route span.
         val groups = listOf(group("AB", 100, weeks(7, trips = 20)), group("AC", 28, weeks(7, trips = 4)))
         assertEquals(
             listOf(1, 2),
             listOf("DB Regio", "WESTbahn").map {
-                Route("R", "RE1", routeType(106, it), groups, emptyMap(), it).mainSpans.size
+                Route("R", "RE1", routeType(106, it), groups, emptyMap()).mainSpans.size
             },
         )
     }
@@ -304,7 +296,6 @@ class PipelineTest {
         assertEquals(listOf(true, false, false), types.map { it.isRegional })
         assertEquals(listOf(false, false, false), types.map { it.isLongDistance })
         assertEquals(listOf(false, false, true), types.map { it.isUnknownRailway })
-        assertEquals(listOf("Other Regional", "Railway", "Railway"), types.map { it.name })
         val withoutDigit = listOf("DB-Zug  (nicht VVS)", "Chemnitzer Modell")
         assertTrue(withoutDigit.all { routeType(100, it).isRegional && routeType(100, it + "1").isRegional })
         // The agency makes no difference for the other types.

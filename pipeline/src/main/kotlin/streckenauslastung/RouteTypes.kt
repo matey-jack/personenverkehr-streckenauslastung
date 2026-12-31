@@ -16,14 +16,6 @@ internal data class RouteType(
 
     /** Routes of the type "Railway" are regional only if they are "other regional" ones, and never long-distance. */
     val isRegional get() = isOtherRegional || (!isOtherLongDistance && code in regionalRouteTypes)
-
-    /** Null if the code does not occur in the German data. */
-    val name
-        get() = when {
-            isOtherLongDistance -> "Other Long Distance"
-            isOtherRegional -> "Other Regional"
-            else -> routeTypeNames[code]
-        }
 }
 
 /** The type of a route with the GTFS route_type [code] of the [agency]. */
@@ -32,16 +24,6 @@ internal fun routeType(code: Int, agency: String?) = RouteType(
     isOtherLongDistance = code !in longDistanceRouteTypes && agency in longDistanceAgencies,
     isOtherRegional = code == RAILWAY_ROUTE_TYPE && agency in regionalRailwayAgencies,
     isUnknownRailway = code == RAILWAY_ROUTE_TYPE && agency !in regionalRailwayAgencies + otherRailwayAgencies,
-)
-
-/** Names of the route types occurring in the German data, see `ExtendedGtfsRouteTypes.md`. */
-private val routeTypeNames = mapOf(
-    RAILWAY_ROUTE_TYPE to "Railway",
-    101 to "High Speed",
-    102 to "Long Distance",
-    103 to "Inter Regional",
-    106 to "Regional",
-    109 to "Suburban",
 )
 
 /**
