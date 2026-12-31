@@ -28,6 +28,13 @@ We need to have a clear domain model and not leak any old stuff into it.
    * I will keep running the old frontend in an old copy of this project, so that the code can be completely refactored 
      to the new data model.
 
+ - this is the point where we decide if we keep NodeJs and remove Kotlin. We should use it to also clean up the docs:
+   * do the remaining kebab-case renames
+   * remove README-old.md, salvaging anything good it still has
+   * recreate an index of documents in the main README.md
+   * create or update the glossary of infrastructure and timetable terms; especially the intersection between the ERA 
+     and Delfi data sets.
+
  - first draft of the pathing algorithm; and add the regional routes back to the frontend by extending the new 
    infrastructure data format.
 
