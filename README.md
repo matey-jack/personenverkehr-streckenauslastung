@@ -3,6 +3,12 @@ The idea behind this project is to answer questions like "How crowded is the Ger
 alone?" or "How much buffer is there on a given line between trains before a deplay of one spreads to others?" from 
 public data alone.
 
+We are doing the development using Domain-Driven Design, which means that we keep all terminology between code, 
+documentation, and external documents and industry-specific vocabulary in close sync. We also describe all inputs, 
+outputs, and algorithms in domain-terms first. Developers, including AI agents, are expected to understand the concepts 
+and point out discrepancies between what the code does and what railway terms usually mean. 
+
+
 The input data:
  - Railway infrastructure (RINF) descriptions from ERA.
  - GTFS timetables from Delfi.
