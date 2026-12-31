@@ -21,3 +21,19 @@ We need to have a clear domain model and not leak any old stuff into it.
      - entities and data fields that we need are line sections, junctions, stations; their positions, lengths, max 
        speed, and track count.
      - TODO: there might be more, I need to learn about the data model
+
+ - build a small infrastructure viewer: UX like the old regional network graph, but no routes, only infrastructure 
+   data. Hovering a line section should show all the attributes. Lines should have different styles according to 
+   number of tracks (single/double or parallel lines), electrification, max speed.
+   * I will keep running the old frontend in an old copy of this project, so that the code can be completely refactored 
+     to the new data model.
+
+ - first draft of the pathing algorithm; and add the regional routes back to the frontend by extending the new 
+   infrastructure data format.
+
+ - a long-distance filter: create a copy of the network with only stations where long-distance trips stop or where 
+   there paths diverge. All intermediate stations removed and virtual lines drawn wherever a long-distance trip has its 
+   path. Also add this to the frontend. 
+
+At that point, the old app's functionality will be restored, and we can proceed to actually add the timetables.
+
