@@ -23,6 +23,7 @@ timetables. But the operational timetables might show gaps that hint at schedule
 | [LongDistanceNetwork.md](LongDistanceNetwork.md) | the plan for the long-distance trains |
 | [NetworkMerging.md](NetworkMerging.md) | the plan for merging the regional and the long-distance network |
 | [DomainRethought.md](DomainRethought.md) | a proposal to rethink network derivation, trip pathing and merging, with new terms; nothing of it is decided |
+| [experiments/](experiments/ReadMe.md) | the scripts behind the numbers of that proposal |
 | [Timetable.md](Timetable.md) | the plan for the graphical timetables: content, passing times, train physics |
 | [web/Spec.md](web/Spec.md) | the pages of the frontend |
 | [Todo.md](Todo.md), [web/Todo.md](web/Todo.md) | open work |

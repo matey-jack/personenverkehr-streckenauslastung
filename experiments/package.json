@@ -1,0 +1,11 @@
+{
+  "name": "streckenauslastung-experiments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-data": "node prepareData.mjs"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.2"
+  }
+}
