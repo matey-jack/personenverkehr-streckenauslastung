@@ -63,7 +63,7 @@ for (const file of code) {
   }
 }
 
-const source = code.filter((file) => /^(pipeline|web)\/src\//.test(file)).map(read).join('\n')
+const source = code.filter((file) => /^(domain|pipeline|web)\/src\//.test(file)).map(read).join('\n')
 const names = [...read('domain-model.md').matchAll(/`([^`\n]+)`/g)].flatMap((match) => match[1].split('.')).filter((name) => name.length > 1)
 for (const name of new Set(names)) {
   if (!new RegExp(`\\b${name.replace(/\W/g, '\\$&')}\\b`).test(source)) {

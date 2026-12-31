@@ -86,7 +86,7 @@ fun main(args: Array<String>) {
     require(args.size == 2) { "usage: FilterRail <gtfs-dir> <out-dir>" }
     val gtfsDir = Path.of(args[0])
     require(gtfsDir.resolve("routes.txt").exists()) {
-        "No routes.txt in '$gtfsDir'. Download and unpack the GTFS data set first (see pipeline/README.md)."
+        "No routes.txt in '$gtfsDir'. Download and unpack the GTFS data set first (see pipeline-old/README.md)."
     }
     filterRail(gtfsDir, Path.of(args[1]))
 }

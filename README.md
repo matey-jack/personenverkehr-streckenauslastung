@@ -33,6 +33,13 @@ The program's output:
    whether they stop there or just pass through. This is our main tool to check how often we can expect our train 
    conductor to say "sorry for the delay; we are waiting for another train".
 
+The code is in these folders:
+ - [pipeline/](pipeline/README.md): TypeScript programs that turn the input data into the files the frontend shows.
+ - [web/](web/ReadMe.md): the frontend.
+ - `domain/`: the TypeScript code that both of them share.
+ - [pipeline-old/](pipeline-old/README.md): Kotlin programs that read the GTFS timetable. Parts of them will be ported
+   to `pipeline/`, then the folder will be deleted.
+
 The main challenge in getting from the input to the output is the "pathing of trains". This is trivial for local trains
 that stop at all stations; it requires simple searches for regional trains that stop at least at one station for every 
 line they use. But the same task is more tricky for long-distance trains which can go more than 100 km without 

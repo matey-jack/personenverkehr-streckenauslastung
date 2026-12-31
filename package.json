@@ -1,0 +1,24 @@
+{
+  "name": "personenverkehr-streckenauslastung",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "domain",
+    "pipeline",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "preview": "npm run preview -w web",
+    "check": "tsc -b && biome check",
+    "format": "biome check --write",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

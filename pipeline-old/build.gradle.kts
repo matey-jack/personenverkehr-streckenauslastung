@@ -40,7 +40,7 @@ tasks.test {
 }
 
 // Each step of the pipeline is a separately runnable program.
-// Paths are relative to pipeline/; override with -Pgtfs=... / -Pout=... if needed.
+// Paths are relative to pipeline-old/; override with -Pgtfs=... / -Pout=... if needed.
 fun registerStep(name: String, mainClass: String, description: String, args: () -> List<String>) =
     tasks.register<JavaExec>(name) {
         group = "pipeline"

@@ -21,7 +21,7 @@ Fun fact: I really had to run this only one time. Thereafter, I worked from the 
 ## Pre-processing
 
 The filtered data in `data/rail` is still the raw GTFS data, plus the columns described in
-[pipeline/README.md](pipeline/README.md), "Running". Every step of the pipeline applies the following rules when loading
+[pipeline-old/README.md](pipeline-old/README.md), "Running". Every step of the pipeline applies the following rules when loading
 it, so all their output agrees on stations, names and days. The rules are implemented once, in `Preprocessing.kt`, which also has the lists of fixes. For the reasons for the
 fixes, see "Findings". (Exception: `routeCounts` shows the route names as they are in the data.)
 

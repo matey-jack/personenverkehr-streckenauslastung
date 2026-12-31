@@ -1,10 +1,10 @@
-# Keeps the libraries and tools of both parts, Gradle plugins, Kotlin, Gradle itself and the GitHub
+# Keeps the libraries and tools of all parts, Gradle plugins, Kotlin, Gradle itself and the GitHub
 # Actions on their latest stable versions. The JDK is not a dependency here: it stays on the latest
-# LTS and is upgraded by hand (see pipeline/readme-development.md).
+# LTS and is upgraded by hand (see pipeline-old/readme-development.md).
 version: 2
 updates:
   - package-ecosystem: gradle
-    directory: /pipeline
+    directory: /pipeline-old
     schedule:
       interval: weekly
     groups:
@@ -13,7 +13,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /web
+    directory: /
     schedule:
       interval: weekly
     groups:

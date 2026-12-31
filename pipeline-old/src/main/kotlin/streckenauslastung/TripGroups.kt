@@ -7,7 +7,7 @@ import java.nio.file.Path
 import java.sql.Connection
 
 /**
- * Data exploration, first task (see pipeline/readme-development.md, "Data exploration"): for each rail route, group its
+ * Data exploration, first task (see pipeline-old/readme-development.md, "Data exploration"): for each rail route, group its
  * trips by the stations they serve and count the trips per group.
  *
  * Choices made here (to be reviewed):

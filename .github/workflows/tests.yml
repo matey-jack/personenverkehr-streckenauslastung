@@ -29,7 +29,7 @@ jobs:
       - name: Check the references to and between the documents
         run: node checkDocs.mjs
 
-  pipeline:
+  kotlin:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -45,7 +45,7 @@ jobs:
 
       # ktlint, compiler with warnings as errors, and unit tests.
       - name: Lint, compile and test
-        working-directory: pipeline
+        working-directory: pipeline-old
         run: ./gradlew check
 
       - name: Upload test report
@@ -54,15 +54,12 @@ jobs:
         with:
           name: reports
           path: |
-            pipeline/build/reports/tests/test/
-            pipeline/build/reports/ktlint/
+            pipeline-old/build/reports/tests/test/
+            pipeline-old/build/reports/ktlint/
 
-  web:
+  typescript:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@v7
 
@@ -70,7 +67,6 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Install the dependencies
         run: npm ci
@@ -81,5 +77,5 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build
+      - name: Build the frontend
         run: npm run build

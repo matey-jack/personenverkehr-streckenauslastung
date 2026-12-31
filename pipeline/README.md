@@ -1,43 +1,17 @@
 # Pipeline
 
-The Kotlin programs that turn the published timetable into the data of this project, and reports to check it.
-Everything below refers to this folder; run the commands in it.
-
-This project uses German [GTFS data from Delfi]. Since the dataset is 40 GB large, I did not commit it to the repository. Unpack it into the folder `20261109_fahrplaene_gesamtdeutschland_gtfs` to run the project.
-
-[GTFS data from Delfi]: https://www.opendata-oepnv.de/ht/de/organisation/delfi/startseite?tx_vrrkit_view%5Baction%5D=details&tx_vrrkit_view%5Bcontroller%5D=View&tx_vrrkit_view%5Bdataset_name%5D=deutschlandweite-sollfahrplandaten-gtfs&cHash=af4be4c0a9de59953fb9ee2325ef818f
-
-A condensed and compressed view of the data, however, is part of the repository, so that a lot of the code can be run without the download.
+The TypeScript programs that turn the input data into the files the frontend shows. There are no steps yet.
 
 ## Technology
 
-- **Kotlin** (on the JVM, Java 25) for all steps: data preparation, the train-physics model, fitting.
-- **[DuckDB](https://duckdb.org/)** (embedded, via JDBC) for filtering the GTFS CSV files and for exploration queries. It runs in memory; there is no database file.
-- **[Parquet](https://parquet.apache.org/)** files for intermediate results (compressed, columnar, readable by DuckDB, Python/Polars, pandas, …). Small human-facing reports are CSV.
-- **Gradle** with the wrapper (`./gradlew`), so no separate Gradle installation is needed. If no JDK 25 is installed, Gradle downloads one automatically.
+- **TypeScript**, run directly by Node.js.
+- **[DuckDB](https://duckdb.org/)** (embedded) for filtering and converting large files. It runs in memory; there is no
+  database file.
+- **[Parquet](https://parquet.apache.org/)** files for intermediate results.
 
-Why not H2: it is row-oriented and built for transactional workloads, slow at bulk imports and large aggregations, and its file format changes between major versions, which is bad for data files committed to the repository.
+## Input
 
-## Running
+The RINF exports from ERA are expected in `data/infrastructure/`, as `export-rinfkg.nq`, `export-ocr.nq` and
+`export-eralex.nq`. They are too large for the repository.
 
-Each pipeline step is a separate Gradle task (`./gradlew tasks --group pipeline` lists them). On Windows use `gradlew.bat` instead of `./gradlew`.
-
-| Task | Input | Output |
-|---|---|---|
-| `./gradlew filterRail` | `20261109_fahrplaene_gesamtdeutschland_gtfs/*.txt` | `data/rail/*.parquet`: routes with `route_type` 100–199 and their trips, stop_times, stops (incl. parent stations), calendar, calendar_dates, agency |
-| `./gradlew tripGroups` | `data/rail/*.parquet` | `data/reports/trip_groups.csv`: for each route, the groups of trips with the same sequence of stations; `data/reports/trip_groups_top.csv`: only the most frequent group of each route |
-| `./gradlew routeSpans` | `data/rail/*.parquet` | `data/reports/route_spans.csv`: the main route spans of each route, the primary one first (columns are described in `RouteSpans.kt`) |
-| `./gradlew specialRoutes` | `data/rail/*.parquet` | `data/reports/special_routes.csv`: the regional routes, and long-distance ones with a regional `route_type`, that have an unusual short name, with the ends and length of their longest trip (columns are described in `SpecialRoutes.kt`). To be checked with each new timetable for trains that belong in `agenciesNotRegional` or `foreignAgencies` in `RouteTypes.kt` |
-| `./gradlew routeCounts` | `data/rail/*.parquet` | stdout: the numbers of routes by short-name prefix (the part before the first digit) and `route_type`, by each of them alone, by prefix, `route_type` and agency, and by agency alone |
-
-Paths can be overridden, e.g. `./gradlew filterRail -Pgtfs=/path/to/gtfs -Pout=data/rail`.
-
-`./gradlew test` runs the tests against a tiny hand-made GTFS data set in `src/test/resources/mini_gtfs`.
-
-Static checks, CI and the rules for working on the pipeline are described in [readme-development.md](readme-development.md).
-
-Data conventions in the Parquet files:
-- All GTFS columns are kept as text, so IDs keep any leading zeros. Exceptions: `route_type` and `stop_sequence` are integers.
-- `stop_times` gets two extra columns `arrival_secs` / `departure_secs`: seconds since midnight of the service day. GTFS times can be 24:00:00 or later for trips running past midnight, so these can exceed 86400.
-
-GitHub rejects files over 100 MB. Check the size of `data/rail/*.parquet` before committing it.
+The setup and the checks are described in [../readme-development.md](../readme-development.md), "TypeScript".

@@ -1,0 +1,4 @@
+{
+  "files": [],
+  "references": [{ "path": "./domain" }, { "path": "./pipeline" }, { "path": "./web" }]
+}

@@ -24,7 +24,7 @@ The state shared by the views is in `src/state.ts`, as Preact Signals. Each netw
 own, which the views get as a parameter. The state is kept minimal: whatever can be computed from
 other state is a `computed`.
 
-The tests don't use the `mini_gtfs` of the pipeline, because it has only one line and no hub station. Instead there are:
+The tests don't use the `mini_gtfs` of `pipeline-old/`, because it has only one line and no hub station. Instead there are:
 
 - a small network written by hand (`src/testing/smallNetwork.ts`), which has the special cases;
 - checks on the committed data files of both networks (`src/data/committedFiles.test.ts`).
@@ -91,17 +91,6 @@ Hbf). How the viewer deals with long routes is in [Spec.md](Spec.md), "Overly lo
 - `public/` has only the data files, which are served in development and copied into the build. Other files, like the
   icon, are in `src/` and referred to by their path, so that Vite bundles them.
 - The site is deployed to a subfolder, so `base` is `'./'`. Fetch the data files relative to `import.meta.env.BASE_URL`.
-- `strict` is the default of the TypeScript version we use, so it is on without being set.
-- Files have LF line endings, also on Windows (`.gitattributes`), because Biome checks them.
-
-## Checks
-
-Before committing, run `npm run check` (types, formatting, lint) and `npm test`. `npm run format` fixes most findings of
-Biome.
-
-GitHub Actions runs both, and the build, on every pull request and every push to `main` (`../.github/workflows/tests.yml`). When Claude
-Code finishes a turn in which files of `web/` or the data files changed, a Stop hook
-(`../.claude/hooks/web-check.sh`) runs them too, without the build, and has Claude fix any failure.
 
 ## Deployment
 

@@ -24,10 +24,8 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Build the frontend
-        working-directory: web
         run: |
           npm ci
           npm run build
