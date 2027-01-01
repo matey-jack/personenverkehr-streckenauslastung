@@ -16,16 +16,39 @@ longitudinal reckoning.
 
 ## GTFS Timetable
 
-In an ideal world, all trips on a route would have the same stopping pattern and the same travel time, but in really 
-there's an abundance of differences. Since the route by itself does not have a path or stopping pattern or even its end 
-points associated with it, all of this has to be inferred from the trips. It's also an interesting challenge to 
-visualize the route variation. The current frontend does this by grouping trips according to which end points they 
-have. More important would be to group by the path take, but this comparison is not transitive when the end points can 
-vary. (A short trip can be on the path of two longer trips who themselves diverge in their prolongations.)
+### Grouping the trips within a route 
 
-The most variable part of a route is a stopping pattern 
+Purpose of the grouping: 
+1. previous experience has shown that some routes are better visualized as separate sub-routes (each corresponding to a 
+   set of trips); this should be kept and improved where possible. 
+2. it might be helpful to run the full pathing algorithm only for some representative trips and then path other trips 
+   on the same paths. Depending on the algorithms use, this can change the resulting path for some odd trips, for 
+   example to be more aligned with the more regular trips of their group.  
 
-Maybe we'll keep the "route span" concept for now. Let's focus on the new infrastructure data first.
+In an ideal world, all trips on a route would at least share the same path and only differ in travel time and omitting 
+some stops, including stops at the end which make the trip shorter. But in reality, trips vary in all those aspects. 
+Trip grouping should help us focus on the important variations for display and for pathing, while removing clutter that 
+comes from small variations.
+
+Here are the kinds of variations that trips within a route have:
+
+- The most variable part of a route is the travel times, which should probably not go into the grouping unless it 
+  affects the pathing of a trip. (Although we might decide that slower trips within a group will follow the same path 
+  as faster trips within that group. But then again, slower travel time could also mean that different trips are 
+  corresponding to different traction models, that is, different rolling stock.)   
+
+- The next most variable is the stopping pattern within trips of the same path. Probably those should go into the same 
+  group, unless omitting a stop combines with faster travel time and thus hints at a different path taken.
+
+- Then there's the "route span" concept, depending on the endpoints of the trip. This was used for display in the 
+  previous frontend (see Git tag `before-infrastructure-viewer`) and worked quite well!
+
+- The biggest difference between trips is when they take different paths, even when belonging to the same route. This 
+  should be the most important aspect for grouping trips, but the existence of a shorter trips makes this an ambiguous 
+  problem: the shorter trips might not even include the subsequence of stop that differs in two other trips, so they 
+  could belong to both groups. This means that comparing trips by path is not transitive, it doesn't lead to 
+  well-defined groups unless we add some more rules on handling this. 
+
 
 ## Pathing
 
