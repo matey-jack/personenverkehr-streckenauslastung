@@ -24,7 +24,7 @@ from other state is a `computed`.
 There are tests with a small map written by hand (`src/testing/smallMap.ts`), which has the special cases, and checks on
 the committed data files (`src/data/committedFiles.test.ts`).
 
-Before designing something new in the user interface, see [../GoodExamples.md](../GoodExamples.md) for what Robert likes.
+Before designing something new in the user interface, see [../good-examples.md](../good-examples.md) for what Robert likes.
 
 ## Things to watch out for in the data
 

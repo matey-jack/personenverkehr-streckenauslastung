@@ -22,4 +22,4 @@ Run these commands in the root folder, after the setup in [../readme-development
 
 The data files are in [public/](public/). They are written by the [pipeline](../pipeline/README.md).
 
-The rules for working on the frontend are in [ReadMeDevelopment.md](ReadMeDevelopment.md).
+The rules for working on the frontend are in [readme-development.md](readme-development.md).

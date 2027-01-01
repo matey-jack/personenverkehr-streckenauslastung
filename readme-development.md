@@ -1,7 +1,7 @@
 # Development
 
 Notes on how we work on the code, in the whole repository. Each part adds its own:
-[pipeline-old/readme-development.md](pipeline-old/readme-development.md) and [web/ReadMeDevelopment.md](web/ReadMeDevelopment.md).
+[pipeline-old/readme-development.md](pipeline-old/readme-development.md) and [web/readme-development.md](web/readme-development.md).
 
 ## TypeScript
 

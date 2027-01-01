@@ -11,7 +11,7 @@ What it does is in [Spec.md](Spec.md), "Infrastructure viewer".
 ### Make overlapping elements visible
 
 Some operational points have the same coordinates, which hides elements of the map, see
-[ReadMeDevelopment.md](ReadMeDevelopment.md), "Things to watch out for in the data".
+[readme-development.md](readme-development.md), "Things to watch out for in the data".
 
 - For the analyst, before implementing: design how this can look good, and add it to the spec.
 - Line sections that have the same coordinates at both ends are drawn side by side, also if they don't connect the same two
