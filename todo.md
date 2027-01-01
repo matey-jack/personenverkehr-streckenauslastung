@@ -27,20 +27,19 @@ prototype implementation before we do a huge cleanup round of the code and docum
 already settle, we do so as soon as that's clear.
 
 Ready items:
- - bringing the new definitions of "lines" and "crossover" into the TypeScript code (for Kotlin, we can do that when 
-   porting it, right?) 
+ - port the parquet trip loading from Kotlin
 
 Before porting anything from Kotlin, write a spec for that, based on the existing documentation and code. Then let the 
 user approve this spec.
 
-
-## List of Work areas
-
+Items to do in parallel:
  - analyze how the station names or IDs from RINF and GTFS can be matched. This should include station grouping and the 
    station naming fixes we already have in pipeline-old/ in Kotlin. 
 
  - analyze options for trip grouping within a route, with a focus of using this for pathing, because we can't get 
    feedback from the visualization side before the first implementation of pathing is done. 
+
+## List of Work areas
 
  - this is the point where we decide if we keep NodeJs and remove Kotlin. We should use it to also clean up the docs:
    * create or update the glossary of infrastructure and timetable terms; especially the intersection between the ERA 
@@ -48,7 +47,7 @@ user approve this spec.
 
  - areas of Kotlin code to be ported:
      - GTFS to parquet conversion
-     - parquet trip loading
+     - parquet trip loading, including the station name fixes
      - partitioning the routes into long-distance and regional – this is proven good and to be ported as is.
      - no trip grouping – we follow our own, new design.
      - no pathing – also completely new design.
@@ -67,6 +66,12 @@ user approve this spec.
 
  - once we have the long-distance routes, we can add a long-distance filter to the frontend (see 
    [web/spec.md](web/spec.md), "Abstracted long-distance mode")
+
+ - analyze what the operational points of the type "switch" are, and find a better term for them, or several. The 
+   hypothesis and what we know so far are in [rinf.md](rinf.md), "Operational points of the type switch". Worth checking:
+   the names that end in a switch number, the third number in the "StrUeb" names, and a sample on a track map.
+   Done when: the types in [domain-model.md](domain-model.md), "Infrastructure", have their final terms, and the code 
+   uses them.
 
 ## Work areas where Robert wants to think and write more before starting them
 

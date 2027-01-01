@@ -62,7 +62,7 @@ Header:
  - zoom and fit buttons, abstraction mode switch, search box.
  - elements to switch between "infrastructure details" and "routes"
 
-When "routes" are selected, the infrastructure is simplified: no colors for speeds, no crossovers, no technical changes.
+When "routes" are selected, the infrastructure is simplified: no colors for speeds, no switches, no technical changes.
 The legend is replaced by the sidebar with the route-list.
 
 TODO: merge the two obsolete sections. Keeping all the common parts and write as open questions where they diverge or 

@@ -18,7 +18,7 @@ The input data:
  - Railway infrastructure (RINF) descriptions from ERA.
  - GTFS timetables from Delfi.
 
-There's a glossary in the domain-model.md, but four terms you should know before reading on:
+There's a glossary in the domain-model.md, but these are the terms you should know before reading on:
 
 |English   |German   |source   |meaning   |
 |---|---|---|---|

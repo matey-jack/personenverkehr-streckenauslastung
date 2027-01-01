@@ -14,8 +14,19 @@ Our infrastructure data is from RINF, the register of the European Union Agency 
 they relate are in the [RINF visual glossary](rinf-glossary.html); it's an interative document: open it in a browser. 
 What else we know about the data is in [rinf.md](rinf.md).
 
-One change we make to the terminology: where ERA says "switch", this is probably a "crossover" (Überleitstelle), so we 
-use that term exclusively.
+RINF has these types of operational points:
+
+| Type             | German             | Meaning                                                                                  |
+| ---------------- | ------------------ | ---------------------------------------------------------------------------------------- |
+| station          | Bahnhof            | Has switches, so that trains can start, end, turn, or pass each other there.             |
+| passenger stop   | Haltepunkt         | Trains stop there for passengers, but can't change tracks.                               |
+| junction         | Abzweigstelle      | Trains can change from one line to another, outside of a station.                        |
+| switch           | (not known yet)    | Provisional: we keep RINF's term until we know what these points are.                    |
+| border point     | Grenze             | Where a line crosses the border of Germany. (Nothing actually happens here, the point is only there, because the data model needs one.) | 
+| technical change | Streckenwechsel    | Where one line ends and the track continues as another line. (Nothing physical here, as above.)                             |
+
+"Switch" is probably misleading, because it sounds like nothing more than a set of points (Weiche). What we know about
+these places is in [rinf.md](rinf.md), "Operational points of the type switch".
 
 Where a line crosses the German border, the data has a border point at which the line section of each country ends.
 Nearly all border points are in the data of both countries, with the same ID. For now, we only use what is marked as
