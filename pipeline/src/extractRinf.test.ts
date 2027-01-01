@@ -75,9 +75,9 @@ const LINES = [
     lineCategory: ['"P2"', '"F1"'],
     contactLineSystem: 'contact',
     gradientProfile: ['"-1.5(+42.5)"', '"+4.3(-0.361)"'],
-    notApplicable: 'maximumAltitude',
+    notApplicable: 'maximumBrakingDistance',
   }),
-  ...about('0080', 'contact', { maxTrainCurrent: '"600"' }),
+  ...about('0080', 'contact', { contactLineSystemType: '"Third Rail"' }),
   ...about('0080', 'track-o', { ...element('RunningTrack', 'track/2', 'v2027'), isPartOf: 'operationalPoint/x' }),
 ]
 
@@ -122,7 +122,10 @@ test('connects sections of line to operational points', async () => {
 
 test('separates section tracks from station tracks and reads their properties', async () => {
   expect(await read('stationTracks', 'id')).toEqual([['2']])
-  const columns = 'id, sectionOfLine, maximumPermittedSpeed, lineCategory, maxTrainCurrent, maximumAltitude'
-  expect(await read('sectionTracks', columns)).toEqual([['Bü_1', '4700_DE1_EU2', 160, ['F1', 'P2'], 600, null]])
+  const columns =
+    'id, sectionOfLine, maximumPermittedSpeed, lineCategory, contactLineSystemType, maximumBrakingDistance'
+  expect(await read('sectionTracks', columns)).toEqual([
+    ['Bü_1', '4700_DE1_EU2', 160, ['F1', 'P2'], 'Third Rail', null],
+  ])
   expect(await read('sectionTracks', 'gradientProfile[1].km, gradientProfile[1].gradient')).toEqual([[-0.361, 4.3]])
 })

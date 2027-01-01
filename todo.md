@@ -14,11 +14,10 @@ We need to have a clear domain model and not leak any old stuff into it.
 
 # Next steps
 
- - build a small infrastructure viewer: UX like the old regional network graph, but no routes, only infrastructure 
-   data. Hovering a line section should show all the attributes. Lines should have different styles according to 
-   number of tracks (single/double or parallel lines), electrification, max speed.
-   * I will keep running the old frontend in an old copy of this project, so that the code can be completely refactored 
-     to the new data model.
+ - build the infrastructure viewer, see [web/Spec.md](web/Spec.md), "Infrastructure viewer".
+   * First test whether SVG stays smooth with all line sections (almost 12,000) or whether we need a canvas.
+   * Upper limits of the speed classes: 60, 100, 120, 160, 200, 250 and 300 km/h.
+   * It replaces the network viewer. Remove that one's code, data files and documentation.
 
  - this is the point where we decide if we keep NodeJs and remove Kotlin. We should use it to also clean up the docs:
    * do the remaining kebab-case renames

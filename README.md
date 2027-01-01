@@ -13,17 +13,17 @@ The input data:
  - Railway infrastructure (RINF) descriptions from ERA.
  - GTFS timetables from Delfi.
 
-There's a glossary in the domain-model.md, but three terms you should know before reading on:
+There's a glossary in the domain-model.md, but four terms you should know before reading on:
 
 |English   |German   |source   |meaning   |
 |---|---|---|---|
 |trip   |Zugfahrt   |GTFS   |A train run with times, once per day on a specified number of days. (In an ideal world, many trips would run every day, but in practice, there are gaps, often filled by similar trips.)   |
 |route   |Linie   |GTFS   |A collection of related trips, ideally all taking the same path and stopping at mostly the same stations.   |
 |line   |Strecke   |RINF   |Sequence of line sections that share a line number. (Line numbers are officially assigned by the railway authority and well known in the industry.)   |
-|line section  |Streckenabschnitt   |TODO: RINF or own   |A section of track which connects stations or junctions. Every trip has to run accross a connected path of lines between the stations where it stops.   |
+|operational point   |Betriebsstelle   |RINF   |A named place on the network: a station, a stop, a junction, a switch or a border point.   |
+|line section  |Streckenabschnitt   |RINF ("section of line")   |The stretch of one line between two neighbouring operational points. Every trip has to run accross a connected path of lines between the stations where it stops.   |
 
-"Station", "Junction", "Path" and many other terms are in the Domain Model glossary. We often use "node" for station or 
-junction.
+"Station", "Junction", "Path" and many other terms are in the Domain Model glossary.
 
 The program's output:
  - railway network graphs on which the routes can be seen. We show several projections of the full graph of German 

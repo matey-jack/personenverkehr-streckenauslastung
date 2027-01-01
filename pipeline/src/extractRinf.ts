@@ -20,46 +20,14 @@ function columns(type: string, ...properties: string[]): Column[] {
 
 const renamed = (name: string, property: string): Column => ({ name, property, type: 'VARCHAR' })
 
+/** For the other properties, see rinf.md, "Properties we leave out". */
 const SECTION_TRACK_COLUMNS: Column[] = [
   renamed('sectionOfLine', 'isPartOf'),
-  ...columns('VARCHAR', 'trackId', 'trackDirection'),
-  ...columns('INTEGER', 'maximumPermittedSpeed'),
-  // The contact line
-  ...columns('VARCHAR', 'contactLineSystem.contactLineSystemType', 'contactLineSystem.energySupplySystem'),
-  ...columns('VARCHAR', 'contactLineSystem.conditionalRegenerativeBrake'),
-  ...columns('INTEGER', 'contactLineSystem.maxTrainCurrent', 'contactLineSystem.maxCurrentStandstillPantograph'),
-  ...columns('DOUBLE', 'contactLineSystem.minimumContactWireHeight', 'contactLineSystem.maximumContactWireHeight'),
-  ...columns('BOOLEAN', 'contactLineSystem.currentLimitationRequired', 'hasPhaseSeparation', 'hasSystemSeparation'),
-  ...columns('VARCHAR', 'otherPantographHead', 'tsiPantographHead', 'contactStripMaterial', 'permittedContactForce'),
-  ...columns('BOOLEAN', 'automaticDroppingDeviceRequired'),
-  // What the track can carry
-  ...columns('VARCHAR', 'wheelSetGauge', 'railInclination', 'temperatureRange'),
-  ...columns('VARCHAR[]', 'lineCategory', 'tenClassification', 'freightCorridor', 'gaugingProfile'),
-  ...columns('VARCHAR[]', 'partOfTENT.tentNetworkLevel', 'partOfTENT.typeOfTraffic'),
-  ...columns('VARCHAR[]', 'profileNumberSemiTrailers', 'profileNumberSwapBodies'),
-  ...columns('VARCHAR', 'trackLoadCapability.loadCapabilityLineCategory'),
-  ...columns('INTEGER', 'trackLoadCapability.loadCapabilitySpeed', 'minimumHorizontalRadius', 'cantDeficiency'),
-  ...columns('INTEGER', 'minimumWheelDiameter', 'maximumBrakingDistance'),
-  ...columns('DOUBLE', 'maximumAltitude', 'maximumTrainDeceleration'),
-  ...columns('VARCHAR', 'magneticBraking', 'eddyCurrentBraking'),
-  ...columns('BOOLEAN', 'hasBallast', 'hasLevelCrossings', 'hasSevereWeatherConditions', 'hasHotAxleBoxDetector'),
-  ...columns('BOOLEAN', 'isQuietRoute', 'tsiSwitchCrossing', 'switchProtectControlWarning', 'switchRadioSystem'),
-  // Train protection, detection and radio
-  ...columns('VARCHAR[]', 'protectionLegacySystem'),
-  ...columns('VARCHAR', 'etcs.etcsLevelType', 'etcs.etcsBaseline', 'etcs.etcsMVersion', 'etcs.etcsInfill'),
-  ...columns('VARCHAR', 'etcs.etcsSystemCompatibility', 'etcsDegradedSituation'),
-  ...columns('VARCHAR', 'safeConsistLengthInformationNecessary'),
-  ...columns('BOOLEAN', 'etcs.hasETCSRestrictionsConditions', 'etcs.hasEtcsNationalPacket44', 'gprsForETCS'),
-  ...columns('VARCHAR[]', 'trainDetectionSystem.trainDetectionSystemType'),
-  ...columns('VARCHAR[]', 'trainDetectionSystem.trainDetectionSystemSpecificCheck'),
-  ...columns('BOOLEAN', 'hasTSITrainDetection', 'gsmRNoCoverage', 'usesGroup555', 'publicNetworkRoaming'),
-  ...columns('VARCHAR', 'legacyRadioSystem', 'gsmRVersion', 'gsmRActiveMobiles', 'dataRadioCompatible'),
-  ...columns('VARCHAR', 'publicNetworkRoamingDetails'),
-  ...columns('VARCHAR[]', 'gsmROptionalFunctions', 'gsmrNetworkCoverage'),
-  // Paperwork
-  ...columns('BOOLEAN', 'localRulesOrRestrictions'),
-  ...columns('VARCHAR', 'localRulesOrRestrictionsDoc.documentUrl', 'specificInformation'),
-  ...columns('VARCHAR[]', 'verificationINF', 'verificationENE', 'verificationCCS'),
+  ...columns('VARCHAR', 'trackDirection'),
+  ...columns('INTEGER', 'maximumPermittedSpeed', 'minimumHorizontalRadius', 'maximumBrakingDistance'),
+  ...columns('VARCHAR', 'contactLineSystem.contactLineSystemType'),
+  ...columns('VARCHAR[]', 'lineCategory', 'protectionLegacySystem'),
+  ...columns('VARCHAR', 'etcs.etcsLevelType'),
 ]
 
 const STATION_TRACK_COLUMNS: Column[] = [
@@ -113,7 +81,9 @@ const MAX_LINE_BYTES = 2_000_000
  * - `operationalPointPositions`: the kilometre position `km` of an operational point on each of its lines
  * - `sectionsOfLine`, with `startKm` and `endKm`, the exact positions of its ends on the line
  * - `sectionTracks`: the tracks of the sections of line. `gradientProfile` has a gradient in mm/m for each `km` from
- *   which it applies. If one gradient applies to the entire track, its `km` is null.
+ *   which it applies. If one gradient applies to the entire track, its `km` is null. `lineCategory` has codes for the
+ *   kinds of traffic: P1 to P6 for passenger trains, F1 to F4 for freight trains.
+ *   For `maximumPermittedSpeed`, see rinf.md, "Maximum speed". A `minimumHorizontalRadius` of 99999 means straight.
  * - `stationTracks`: the tracks inside operational points
  * - `platformEdges`: the platform edges of the station tracks
  * - `tunnels`: the tunnels of the section tracks, with `startKm` and `endKm`

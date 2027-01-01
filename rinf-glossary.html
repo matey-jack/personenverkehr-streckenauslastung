@@ -109,11 +109,11 @@ ${t(115,306,'km 27.363','middle',s17)}${t(805,306,'km 31.994','middle',s17)}${t(
 ${t(460,334,'Kilometres increase from the start to the end of a section, which defines the direction of its tracks.','middle',s15)}`;
 
 const T=[
-['op','Operational point','Betriebsstelle','OperationalPoint','9,651','We often call it “node”',
+['op','Operational point','Betriebsstelle','OperationalPoint','9,651','',
  'A named place that matters for running trains: a station, a halt, a junction, or just the spot where two lines meet.',
  [['contains','tracks, which can have platform edges'],['lies at','a kilometre position on each line that touches it'],['is identified in train messages by','a primary location (not all have one)']],
  'opName, uopid (DE00TGO is Göppingen: the country, then DB\'s abbreviation TGO, padded with zeros), opType','TYPES'],
-['section','Section of line','Streckenabschnitt','SectionOfLine','11,861','We often call it “line section”',
+['section','Section of line','Streckenabschnitt','SectionOfLine','11,861','We call it “line section”',
  'The stretch of one line between two neighbouring operational points. Together, the sections are the edges of the network graph.',
  [['starts at / ends at','two operational points, in the direction of increasing kilometres'],['belongs to','exactly one line'],['has','one track (5,387 sections) or two (6,474)']],
  'lengthOfSectionOfLine, opStart, opEnd, nationalLine'],

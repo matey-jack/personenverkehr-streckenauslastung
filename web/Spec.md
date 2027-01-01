@@ -3,6 +3,37 @@
 The pages of the frontend. The aim and the architecture are in [../README.md](../README.md), the terms used
 here in [../domain-model.md](../domain-model.md).
 
+# Infrastructure viewer
+
+An interactive map of the entire German railway infrastructure. Its purpose is to check the data, so it shows everything
+that is in the data, including odd values.
+
+Map:
+- It is drawn from the coordinates of the operational points, without a background map. At the start, all of Germany is
+  fitted into the window.
+- The mouse wheel zooms around the mouse pointer, and so does pinching on a touchpad. Dragging pans the map. Buttons
+  zoom in and out and fit all of Germany again.
+- Each line section is a straight line between its two operational points. **Parallel line sections**, which connect the
+  same two operational points, are drawn side by side.
+- The style of a line section shows three properties at once, and a legend explains it:
+  - color: the maximum speed, in the classes `SPEED_CLASSES`, with a separate color if it is unknown
+  - width: one or two tracks
+  - dashed: not electrified
+- Stations, passenger stops, junctions, border points and technical changes are always drawn. Switches appear only from
+  the zoom level `SWITCH_ZOOM` on.
+
+Search:
+- A search box with autocomplete finds operational points by their name and lines by their number. Choosing one moves
+  the map there.
+
+Details:
+- Hovering over a line section shows a tooltip with the line number, the names of both operational points, the length,
+  the maximum speed, the number of tracks and the electrification. Over any of several parallel line sections, the
+  tooltip has these data for all of them.
+- Hovering over an operational point shows a tooltip with its name and type.
+- Clicking a line section opens a side panel with all attributes of this line section and its tracks, and highlights its
+  entire line.
+
 # Network viewer
 
 An interactive page to validate the two derived networks. The heading at the top left names the network shown and is also

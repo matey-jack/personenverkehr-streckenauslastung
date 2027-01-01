@@ -3,7 +3,8 @@
 ## Infrastructure
 
 Our infrastructure data is from RINF, the register of the European Union Agency for Railways (ERA). Its terms and how
-they relate are in the [RINF visual glossary](rinf-glossary.html); open it in a browser.
+they relate are in the [RINF visual glossary](rinf-glossary.html); open it in a browser. What else
+we know about the data is in [rinf.md](rinf.md).
 
 Where a line crosses the German border, the data has a border point at which the line section of each country ends.
 Nearly all border points are in the data of both countries, with the same ID. For now, we only use what is marked as
