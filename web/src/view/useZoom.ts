@@ -15,7 +15,7 @@ interface Drag {
 }
 
 /**
- * The transform to draw with, and the event handlers of the svg element that change it.
+ * The transform to draw with, and the event handlers of the element with the drawing that change it.
  * @param reachable the points between which the middle of the drawing can be moved, in kilometres
  */
 export function useZoom(zoom: Signal<Zoom | null>, fitted: Transform, reachable: Point[], size: Size) {
@@ -33,7 +33,7 @@ export function useZoom(zoom: Signal<Zoom | null>, fitted: Transform, reachable:
   }
 
   const handlers = {
-    onWheel(event: WheelEvent & { currentTarget: SVGSVGElement }) {
+    onWheel(event: WheelEvent & { currentTarget: Element }) {
       event.preventDefault() // Ctrl+wheel would zoom the page.
       const { x, y } = event.currentTarget.getBoundingClientRect()
       zoomBy(wheelFactor(event), { x: event.clientX - x, y: event.clientY - y })
@@ -43,15 +43,15 @@ export function useZoom(zoom: Signal<Zoom | null>, fitted: Transform, reachable:
       ignoreClick.current = false
       drag.current = { pointer: event.pointerId, last: { x: event.clientX, y: event.clientY }, started: false }
     },
-    onPointerMove(event: PointerEvent & { currentTarget: SVGSVGElement }) {
+    onPointerMove(event: PointerEvent & { currentTarget: Element }) {
       if (drag.current?.pointer !== event.pointerId) return
-      // Before the pointer is captured, it can be released outside of the graph.
+      // Before the pointer is captured, it can be released outside of the drawing.
       if (event.buttons === 0) return endDrag()
       const { last, started } = drag.current
       const by = { x: event.clientX - last.x, y: event.clientY - last.y }
       if (!started) {
         if (Math.hypot(by.x, by.y) < DRAG_THRESHOLD) return
-        // Not earlier, because this redirects the click from the hub station to the graph.
+        // Not earlier, because this redirects the click to the element with the drawing.
         event.currentTarget.setPointerCapture(event.pointerId)
         ignoreClick.current = true
       }

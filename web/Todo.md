@@ -2,10 +2,30 @@
 
 Increments to implement, test and review one at a time. The rules for todo files are in [../todo.md](../todo.md).
 
-# Regional network viewer
+# Infrastructure viewer
 
-What it does is in [Spec.md](Spec.md), "Network viewer". The design, the data and its
-pitfalls are in [ReadMeDevelopment.md](ReadMeDevelopment.md).
+What it does is in [Spec.md](Spec.md), "Infrastructure viewer".
+
+## Increments
+
+### Make overlapping elements visible
+
+Some operational points have the same coordinates, which hides elements of the map, see
+[ReadMeDevelopment.md](ReadMeDevelopment.md), "Things to watch out for in the data".
+
+- For the analyst, before implementing: design how this can look good, and add it to the spec.
+- Line sections that have the same coordinates at both ends are drawn side by side, also if they don't connect the same two
+  operational points. In the data valid from 2027, this concerns 118 line sections in 50 groups.
+- From a higher zoom level on, operational points at the same place are set slightly apart, so that each of them can be
+  seen and hovered over.
+- This can also show the 123 line sections between two operational points at the same place, which have no length now.
+
+Done when: every operational point and every line section can be seen and hovered over at some zoom level.
+
+# Route viewer
+
+What it does is in [Spec.md](Spec.md), "Route viewer". It is not built yet. The files named here are in the Git tag
+`before-infrastructure-viewer`, see [../todo.md](../todo.md), "Next steps".
 
 ## Increments
 
@@ -21,7 +41,7 @@ New idea:
 Old idea:
 - Draw the arrows with their labels where the paths are cut. (`select.ts` already cuts them.)
 - A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
-  `addsRoute` in `select.ts` and the rule in [Spec.md](Spec.md), "Network viewer".
+  `addsRoute` in `select.ts` and the rule in [Spec.md](Spec.md), "Route viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After

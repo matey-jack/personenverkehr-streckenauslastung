@@ -1,4 +1,4 @@
-import { type Bounds, MAX_PIXELS_PER_KM, type Size, type Transform } from './fit.ts'
+import { type Bounds, boundsOf, fitInto, MAX_PIXELS_PER_KM, type Size, type Transform } from './fit.ts'
 import type { Point } from './project.ts'
 
 /** How the drawing differs from the fitted one. Not in pixels, so that it stays right when the size changes. */
@@ -17,6 +17,15 @@ export function zoomed(fitted: Transform, zoom: Zoom | null, { width, height }: 
   if (!zoom) return fitted
   const scale = fitted.scale * zoom.factor
   return { scale, x: width / 2 - scale * zoom.center.x, y: height / 2 - scale * zoom.center.y }
+}
+
+/** The zoom with which the points fill the area, with a margin in pixels. */
+export function zoomTo(fitted: Transform, points: Point[], size: Size, margin: number): Zoom {
+  const { left, right, top, bottom } = boundsOf(points)
+  return {
+    factor: fitInto(points, size, margin).scale / fitted.scale,
+    center: { x: (left + right) / 2, y: (top + bottom) / 2 },
+  }
 }
 
 /** Zooms by the factor, within the limits. What is at the given pixel stays there. */

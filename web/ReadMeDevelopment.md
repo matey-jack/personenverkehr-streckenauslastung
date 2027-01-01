@@ -8,83 +8,30 @@ Notes on how we work on the TypeScript code, in addition to the project-wide one
 
 The steps from the data to the drawing are pure functions, tested without a browser. Only the last one is Preact:
 
-1. **Load and decode** (`src/data/`): fetch both files, check their format and version, and turn them into objects.
-   This also projects the coordinates to kilometres (`src/geo/`) and adds what the files leave out, like the number of
-   sections at each node.
-2. **Select** (`src/network/`): from the shown routes to what is shown of the network, and from the highlighted route to
-   what is highlighted of that. In the regional network, the shown routes follow from the selected hub stations,
-   in the long-distance network from the choice between Germany and the entire network.
-3. **Lay out** (`src/network/layout.ts`): from that to pieces of line with their geometry, still in kilometres.
-4. **Draw** (`src/view/`): each line section is drawn once, however many routes use it, with a wide invisible stroke on
-   top as the hover target. Only the highlighted route is drawn over it.
+1. **Load and decode** (`src/data/`): fetch the map data and turn it into objects that refer to each other by index. This
+   also projects the coordinates to kilometres (`src/geo/`) and finds the parallel line sections.
+2. **Style and lay out** (`src/infrastructure/`): from a line section to its color, width and dashes, and with the
+   current zoom to its position in pixels. The hit test uses the same positions.
+3. **Draw** (`src/view/`).
 
-Only the lines are scaled by an SVG transform. Stations are placed in pixels, so that they keep their size.
+The map is a canvas, because SVG is too slow for it: dragging all of Germany took about 60 ms per frame as SVG and 35 ms
+on a canvas. Each movement draws everything in sight again. Most of that time is spent by the browser on filling pixels and
+not in our code.
 
-The state shared by the views is in `src/state.ts`, as Preact Signals. Each network has a `Viewer` with a state of its
-own, which the views get as a parameter. The state is kept minimal: whatever can be computed from
-other state is a `computed`.
+The state shared by the views is in `src/state.ts`, as Preact Signals. The state is kept minimal: whatever can be computed
+from other state is a `computed`.
 
-The tests don't use the `mini_gtfs` of `pipeline-old/`, because it has only one line and no hub station. Instead there are:
-
-- a small network written by hand (`src/testing/smallNetwork.ts`), which has the special cases;
-- checks on the committed data files of both networks (`src/data/committedFiles.test.ts`).
+There are tests with a small map written by hand (`src/testing/smallMap.ts`), which has the special cases, and checks on
+the committed data files (`src/data/committedFiles.test.ts`).
 
 Before designing something new in the user interface, see [../GoodExamples.md](../GoodExamples.md) for what Robert likes.
 
-## The data files
-
-Each network has two files in `public/`, those of the long-distance network in the subfolder `long-distance/`. Their formats
-are described in `src/data/files.ts`.
-
 ## Things to watch out for in the data
 
-- A path or regular coverage is a flat list of numbers, three per run: line, from, to. The numbers are *positions on the line*,
-  not node indexes. In a path, `from > to` is normal.
-- The regular coverage of a route can have several runs on the same line, if there is a gap. It can also be empty, or miss a
-  part of the path of a main route span: a primary route span need not be regular.
-- `path` can be null, and `stops` can contain null. Few main route spans are affected, so this is easy to miss when testing. A route
-  with neither a path nor regular coverage is listed, but nothing of it can be drawn.
-- A route can have no main route span, if all of them are left out as duplicates of another route's. In the regional network, it is never listed,
-  only its regular coverage counts; in the long-distance network, it is listed by its name only, but not for Germany.
-- A main route span can pass a hub station without stopping. "Connected" means stopping there, so use `stops` and not `path`.
-- A path can use the same section twice, where a train reverses.
-- Junctions and terminals are not marked: count the sections at each node over the *whole* network, not over the part
-  that is shown.
-- Many hub stations are neither a junction nor a terminal.
-- Neither names of nodes nor names of routes are unique: routes in different regions can have the same name. Use the index as the key.
-- Most names of DB Fernverkehr's routes are only a number. Show names with `displayName`, which completes them, or
-  under the heading of their category with `nameInCategory`.
-- The name of a route includes the suffix of a variant: `a`, `b`, … or, if the short name ends with a letter, `-1`, `-2`, …
-  Letters can be missing, because all rail routes are numbered, not only the regional ones.
-- Two lines can connect the same two nodes. Drawn as straight lines, they would lie exactly on top of each other.
-
-## How much data there is
-
-Measured on the files of 2026-12-28, to judge what needs optimizing. This is the regional network; the long-distance one
-has only 593 nodes and 138 routes, but shows 334 of its 698 line sections at once for Germany, and 675 for the entire
-network:
-
-| | |
-|---|---|
-| Size of `network.json` / `routes.json` | 481 / 234 kB, gzipped 151 / 59 kB |
-| Nodes | 6458: 751 junctions, 279 terminals, 5428 stopping stations; all have coordinates |
-| Lines / line sections | 1413 / 6841 |
-| Routes / main route spans | 886 / 1313; 15 main route spans have no path, 66 routes have no regular coverage, and 14 have neither; 18 routes have no main route span |
-| Main route spans of one route that have a path | at most 7; 13 routes have more than 4, and on 9 routes more than 4 share a section |
-| Regional hub stations | 471, of which 99 are stopping stations |
-| Names (with suffix) shared by several routes | 180; the most frequent, S1 and S3, by 11 routes each |
-| Pairs of nodes connected by two lines | 12; there are no loops |
-| Main route spans passing a hub station without stopping | 122 |
-| Main route spans / routes on one section | at most 55 / 40, median 2 / 2 |
-| One hub station selected: line sections shown | median 70, at most 541 (Karlsruhe Hbf) |
-| One hub station selected: junctions, terminals and hub stations to label | median 19, at most 133 (Karlsruhe Hbf) |
-| One hub station selected: longer side of the drawing | median 137 km, at most 291 km (Nürnberg Hbf) |
-
-So everything can be decoded and indexed on loading, and one SVG element per piece of line is fine.
-
-The files leave out the few international trains that would stretch the drawing much further, like European Sleeper
-and WESTbahn (`excludedAgencies` in `network.json`). The longest line section left is 77 km (Dörfles-Esbach – Erfurt
-Hbf). How the viewer deals with long routes is in [Spec.md](Spec.md), "Overly long routes".
+- Names of operational points are not unique.
+- Several operational points can have the same coordinates. A line section between two of them has no length on the map, so
+  it can't be seen there. Line sections from them to the same neighbor lie exactly on top of each other, although they are
+  not parallel line sections.
 
 ## Setup
 

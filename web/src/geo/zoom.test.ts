@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { apply, fitInto } from './fit.ts'
 import type { Point } from './project.ts'
-import { limitCenter, pan, wheelFactor, type Zoom, zoomAround, zoomed } from './zoom.ts'
+import { limitCenter, pan, wheelFactor, type Zoom, zoomAround, zoomed, zoomTo } from './zoom.ts'
 
 const size = { width: 420, height: 220 }
 const points = [
@@ -68,4 +68,14 @@ test('turning the wheel back leads to the same scale', () => {
   expect(wheel(-3, 1)).toBeCloseTo(wheel(-99))
   expect(wheel(-100, 0, true) * wheel(100, 0, true)).toBeCloseTo(1)
   expect(wheel(-100, 0, true)).toBeLessThan(1.5)
+})
+
+test('zooms to points, which then fill the area', () => {
+  const target = [
+    { x: 0, y: 60 },
+    { x: 40, y: 70 },
+  ]
+  const zoom = zoomTo(fitted, target, size, 10)
+  expectClose(pixelOf(target[0], zoom), { x: 10, y: 60 })
+  expectClose(pixelOf(target[1], zoom), { x: 410, y: 160 })
 })

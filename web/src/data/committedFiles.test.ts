@@ -1,58 +1,30 @@
-import { describe, expect, test } from 'vitest'
-import longDistanceNetworkText from '../../public/long-distance/network.json?raw'
-import longDistanceRoutesText from '../../public/long-distance/routes.json?raw'
-import networkText from '../../public/network.json?raw'
-import routesText from '../../public/routes.json?raw'
-import { hopPaths } from '../network/hops.ts'
+import type { DetailsFile, MapFile } from '@streckenauslastung/domain'
+import { expect, test } from 'vitest'
+import detailsText from '../../public/infrastructure/details.json?raw'
+import mapText from '../../public/infrastructure/map.json?raw'
+import { POINT_STYLES, SPEED_CLASSES } from '../infrastructure/style.ts'
 import { decode } from './decode.ts'
-import { checkNetworkFile, checkRoutesFile } from './files.ts'
-import type { Run } from './model.ts'
 
-// Checks on the committed data files, to notice when their format doesn't match the frontend. They must hold for any data,
-// so they don't check numbers that change with the data set.
+// Checks on the committed data files, to notice when they don't match the frontend. They must hold for any data, so they
+// don't check numbers that change with the data set.
 
-describe.each([
-  ['regional', networkText, routesText],
-  ['long-distance', longDistanceNetworkText, longDistanceRoutesText],
-])('the %s network', (_, networkText, routesText) => {
-  const network = decode(checkNetworkFile(JSON.parse(networkText)), checkRoutesFile(JSON.parse(routesText)))
-  const { nodes, lines, routes, routeSpans, hubs } = network
+const map: MapFile = JSON.parse(mapText)
+const details: DetailsFile = JSON.parse(detailsText)
 
-  const startOf = (run: Run) => lines[run.line].nodes[run.from]
-  const endOf = (run: Run) => lines[run.line].nodes[run.to]
-  const paths = routeSpans.flatMap(({ stops, path }) => (path ? [{ stops, path }] : []))
+test('can be decoded and is not empty', () => {
+  const { points, sections } = decode(map)
+  expect(points).not.toHaveLength(0)
+  expect(sections).not.toHaveLength(0)
+})
 
-  test('no table is empty', () => {
-    for (const table of [nodes, lines, routes, routeSpans, hubs, paths]) expect(table).not.toHaveLength(0)
-  })
+test('each line section has details with the same number of tracks', () => {
+  expect(Object.keys(details)).toHaveLength(map.lineSections.length)
+  expect(map.lineSections.filter(({ id, trackCount }) => details[id]?.tracks.length !== trackCount)).toEqual([])
+})
 
-  test('all references exist', () => {
-    const isNode = (node: number) => nodes[node] !== undefined
-    expect(lines.filter((line) => !line.nodes.every(isNode))).toEqual([])
-    expect(lines.filter((line) => line.sections.length !== line.nodes.length - 1)).toEqual([])
-    expect(hubs.filter((hub) => !isNode(hub.node))).toEqual([])
-    expect(routeSpans.filter((span) => !span.stops.every((stop) => stop === null || isNode(stop)))).toEqual([])
-    const runs = [...routes.flatMap((route) => route.coverage), ...paths.flatMap(({ path }) => path)]
-    expect(runs.filter((run) => !isNode(startOf(run)) || !isNode(endOf(run)) || run.from === run.to)).toEqual([])
-  })
-
-  test('consecutive runs of a path meet', () => {
-    const broken = paths.filter(({ path }) => path.some((run, i) => i > 0 && startOf(run) !== endOf(path[i - 1])))
-    expect(broken).toEqual([])
-  })
-
-  test('each path starts and ends at the ends of its route span', () => {
-    const wrong = paths.filter(
-      ({ stops, path }) => startOf(path[0]) !== stops[0] || endOf(path[path.length - 1]) !== stops[stops.length - 1],
-    )
-    expect(wrong).toEqual([])
-  })
-
-  test('each path reaches all stops in order', () => {
-    const wrong = routeSpans.filter(({ stops, path }, span) => {
-      const reached = hopPaths(network, span).map(({ to }) => to)
-      return path && reached.join() !== stops.slice(1).join()
-    })
-    expect(wrong).toEqual([])
-  })
+test('the legend covers all types of operational points, speeds and numbers of tracks', () => {
+  expect(map.operationalPoints.filter(({ opType }) => !(opType in POINT_STYLES))).toEqual([])
+  const { limit } = SPEED_CLASSES[SPEED_CLASSES.length - 1]
+  expect(map.lineSections.filter((section) => (section.maximumPermittedSpeed ?? 0) > limit)).toEqual([])
+  expect(map.lineSections.filter(({ trackCount }) => trackCount !== 1 && trackCount !== 2)).toEqual([])
 })

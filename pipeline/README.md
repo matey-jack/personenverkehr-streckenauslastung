@@ -3,11 +3,13 @@
 The TypeScript programs that turn the input data into the files the frontend shows. Run them in the root folder of the
 repository:
 
-| Command                            | What it does                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `node pipeline/src/convertRinf.ts` | extracts the German infrastructure from the RINF export to `data/infrastructure/*.parquet` |
+| Command                                     | What it does                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `node pipeline/src/convertRinf.ts`          | extracts the German infrastructure from the RINF export to `data/infrastructure/*.parquet` |
+| `node pipeline/src/exportInfrastructure.ts` | converts these files to those of the frontend, `web/public/infrastructure/*.json`          |
 
-The output files are described at `extractRinf` in [src/extractRinf.ts](src/extractRinf.ts).
+The output files are described at `extractRinf` in [src/extractRinf.ts](src/extractRinf.ts), those of the frontend in
+[domain/src/index.ts](../domain/src/index.ts).
 
 ## Technology
 

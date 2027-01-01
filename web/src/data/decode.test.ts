@@ -1,95 +1,36 @@
-import { describe, expect, test } from 'vitest'
-import {
-  DIRECT,
-  DORF,
-  EASTERN,
-  FELD,
-  GABEL,
-  HUBSTADT,
-  KREUZ,
-  networkFile,
-  OST,
-  routesFile,
-  VIA_DORF,
-  WEST,
-  WESTERN,
-} from '../testing/smallNetwork.ts'
+import { expect, test } from 'vitest'
+import { smallMap } from '../testing/smallMap.ts'
 import { decode } from './decode.ts'
 
-const network = decode(networkFile, routesFile)
+const { points, sections, bundles, lines, corners } = decode(smallMap)
 
-test('counts the sections at each node', () => {
-  const counts = network.nodes.map((node) => node.sectionCount)
-  expect(counts[KREUZ]).toBe(3)
-  expect(counts[GABEL]).toBe(3)
-  expect([DORF, FELD, HUBSTADT].map((node) => counts[node])).toEqual([2, 2, 2])
-  expect([OST, WEST].map((node) => counts[node])).toEqual([1, 1])
-})
-
-test('projects the coordinates to kilometres', () => {
-  const [hub, west] = [HUBSTADT, WEST].map((node) => network.nodes[node].position)
-  expect(hub.x - west.x).toBeGreaterThan(205)
-  expect(hub.x - west.x).toBeLessThan(215)
-})
-
-test('turns columns into objects', () => {
-  expect(network.nodes[GABEL]).toMatchObject({ id: 'de:gabel', name: 'Gabel', isInGermany: true })
-  expect(network.lines[EASTERN].nodes).toEqual([GABEL, FELD, OST])
-  expect(network.lines[EASTERN].sections[1]).toMatchObject({ medianSecs: 5400, tripDays: 300 })
-  expect(network.routes[1]).toMatchObject({ id: 'rb2-north', name: 'RB2a', agency: 'Nordbahn', routeSpans: [1, 2] })
-  expect(network.hubs).toEqual([
-    { node: HUBSTADT, rank: 3 },
-    { node: GABEL, rank: 2 },
+test('replaces references by indexes', () => {
+  expect(sections.map(({ start, end }) => [start, end])).toEqual([
+    [0, 1],
+    [1, 2],
+    [1, 0],
+  ])
+  expect([...lines]).toEqual([
+    ['1000', [0, 1]],
+    ['2000', [2]],
   ])
 })
 
-test('turns flat runs into objects, keeping their direction', () => {
-  expect(network.routeSpans[1].path).toEqual([
-    { line: EASTERN, from: 1, to: 0 },
-    { line: VIA_DORF, from: 0, to: 2 },
-    { line: WESTERN, from: 0, to: 1 },
+test('groups parallel line sections, whatever their direction', () => {
+  expect(bundles).toEqual([[0, 2], [1]])
+  expect(sections.map(({ bundle, lane }) => [bundle, lane])).toEqual([
+    [0, -0.5],
+    [1, 0],
+    [0, 0.5],
   ])
 })
 
-test('keeps a missing path and a missing stop as null', () => {
-  expect(network.routeSpans[4]).toMatchObject({ path: null, stops: [HUBSTADT, null, KREUZ] })
+test('projects the coordinates and finds the corners', () => {
+  expect(points[1].position).toEqual({ x: 0, y: 0 })
+  expect(corners[0].x).toBe(points[0].position.x)
+  expect(corners[1].x).toBe(points[2].position.x)
 })
 
-describe('routes on a section', () => {
-  const section = (line: number, position: number) => network.lines[line].sections[position]
-
-  test('has the route spans by their path and the routes by their coverage', () => {
-    expect(section(VIA_DORF, 0)).toMatchObject({ routeSpans: [1], routes: [1] })
-    expect(section(VIA_DORF, 1)).toMatchObject({ routeSpans: [1, 2], routes: [1] })
-    expect(section(DIRECT, 0)).toMatchObject({ routeSpans: [0, 3], routes: [0, 2] })
-    expect(section(EASTERN, 0)).toMatchObject({ routeSpans: [0, 1], routes: [0, 1] })
-    expect(section(EASTERN, 1)).toMatchObject({ routeSpans: [0], routes: [0, 1] })
-    expect(section(WESTERN, 0)).toMatchObject({ routeSpans: [0, 1], routes: [0, 1, 3] })
-  })
-
-  test('has a route span only once if its path uses the section twice', () => {
-    const mainRouteSpans = {
-      ...routesFile.mainRouteSpans,
-      path: [[EASTERN, 2, 0, EASTERN, 0, 1], null, null, null, null],
-    }
-    const { lines } = decode(networkFile, { ...routesFile, mainRouteSpans })
-    expect(lines[EASTERN].sections.map((s) => s.routeSpans)).toEqual([[0], [0]])
-  })
-})
-
-test('leaves out the gaps in the coverage of a line', () => {
-  const coverage = routesFile.routes.coverage.with(0, [WESTERN, 0, 1, WESTERN, 2, 3])
-  const nodes = networkFile.lines.nodes.with(WESTERN, [GABEL, KREUZ, HUBSTADT, WEST])
-  const medianSecs = networkFile.lines.medianSecs.with(WESTERN, [1, 1, 1])
-  const tripDays = networkFile.lines.tripDays.with(WESTERN, [1, 1, 1])
-  const { lines } = decode(
-    { ...networkFile, lines: { nodes, medianSecs, tripDays } },
-    { ...routesFile, routes: { ...routesFile.routes, coverage } },
-  )
-  expect(lines[WESTERN].sections.map((section) => section.routes.includes(0))).toEqual([true, false, true])
-})
-
-test('rejects a node without coordinates', () => {
-  const nodes = { ...networkFile.nodes, lat: networkFile.nodes.lat.with(DORF, null) }
-  expect(() => decode({ ...networkFile, nodes }, routesFile)).toThrow('no coordinates for Dorf')
+test('fails if an operational point is missing', () => {
+  expect(() => decode({ ...smallMap, operationalPoints: smallMap.operationalPoints.slice(1) })).toThrow('A')
 })

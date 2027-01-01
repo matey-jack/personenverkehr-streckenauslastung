@@ -1,14 +1,6 @@
 :root {
   --accent: #1f5fbf;
   --accent-light: #dbe8fa;
-  /* Of the route spans of the highlighted route. Checked to be distinct from each other and from the accent color, also
-     with color blindness. */
-  --span-0: #d9480f;
-  --span-1: #0f9d8a;
-  --span-2: #86198f;
-  --span-3: #c99700;
-  /* Of the selected route while another one is hovered over. */
-  --band: #a9c4ec;
   --border: #8a8a8a;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
@@ -41,10 +33,13 @@ h1 {
 
 main {
   flex: 1;
-  display: flex;
-  flex-direction: column;
+  position: relative;
   min-height: 0;
-  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+main > p {
+  margin: 1rem;
 }
 
 .error {
@@ -56,60 +51,9 @@ button {
   font: inherit;
 }
 
-/* Heading and menu */
-
-.network-title {
-  display: block;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 0.25rem;
-  background: none;
-  color: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-h1 .network-title {
-  anchor-name: --network-title;
-  /* So that the text is aligned with the content below. */
-  margin-left: -0.5rem;
-}
-
-.network-menu .network-title {
-  width: 100%;
-}
-
-.network-title:hover {
-  background: var(--accent-light);
-}
-
-.network-title:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.network-title .arrow {
-  margin-left: 0.375rem;
-}
-
-/* The browser shows it above everything else. Its first title is exactly over the heading. */
-.network-menu {
-  --frame: 0.25rem;
-  position-anchor: --network-title;
-  inset: calc(anchor(top) - var(--frame)) auto auto calc(anchor(left) - var(--frame));
-  margin: 0;
-  padding: calc(var(--frame) - 1px);
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  color: inherit;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
-}
-
 /* Search box */
 
-.hub-search {
+.search {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -129,7 +73,7 @@ h1 .network-title {
 [role="listbox"],
 .no-match {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 100%;
   left: 0;
   right: 0;
@@ -147,439 +91,166 @@ h1 .network-title {
   cursor: pointer;
 }
 
+[role="option"] small {
+  color: #666;
+}
+
 [role="option"]:hover,
 [role="option"][aria-selected="true"] {
   background: var(--accent-light);
 }
 
-/* Selected hub stations */
+/* Map */
 
-.hub-pills,
-.hub-pills ul {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-}
-
-.hub-pills li {
-  display: flex;
-  align-items: center;
-  padding-left: 0.75rem;
-  border-radius: 1rem;
-  background: var(--accent-light);
-}
-
-.hub-pills li button {
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-
-.hub-pills li button:hover {
-  background: #fff;
-}
-
-/* Choice between Germany and the entire network */
-
-.area-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  border: none;
-  padding: 0;
-}
-
-/* Sidebar */
-
-.viewer {
-  flex: 1;
-  display: flex;
-  gap: 1rem;
-  min-height: 0;
-}
-
-.sidebar {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 14rem;
-}
-
-.route-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.route-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.route-button {
-  width: 100%;
-  padding: 0.125rem 0.5rem;
-  border: none;
-  border-radius: 0.25rem;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.route-button:hover {
-  background: var(--accent-light);
-}
-
-.route-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-/* Light, so that the colors of the route spans stand out. */
-.route-button[aria-pressed="true"] {
-  background: #f7f7f7;
-  box-shadow: inset 0 0 0 2px #555;
-}
-
-/*
- * The strip in front of the end stations is as high as their text, also if that wraps. So it shows which lines belong
- * together, and for the highlighted route, it is the legend of the graph.
- */
-.route-list small {
-  display: block;
-  margin: 0.25rem 0;
-  border-left: 0.25rem solid var(--span-color, #ccc);
-  padding-left: 0.375rem;
-  line-height: 1.25;
-}
-
-/* The long-distance list is denser: the name of a route is beside its route spans. */
-.sidebar.long-distance {
-  width: 18rem;
-}
-
-.category-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--border);
-}
-
-.category-tab {
-  flex: 1;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-bottom: 3px solid transparent;
-  background: none;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.category-tab:hover {
-  background: var(--accent-light);
-}
-
-.category-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.category-tab[aria-current="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
-}
-
-/* The names of a category are as wide as the longest one. */
-.category {
-  font-size: 0.78125rem;
-  line-height: 1.25;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-
-.category + .category {
-  margin-top: 0.375rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.375rem;
-}
-
-.category li {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: start;
-}
-
-.category .route-button {
-  padding: 0.125rem 0.375rem;
-}
-
-.category small {
-  margin: 0;
-  font-size: inherit;
-}
-
-/* The number of these is MAX_COLORED_SPANS. */
-.color-0 {
-  --span-color: var(--span-0);
-}
-
-.color-1 {
-  --span-color: var(--span-1);
-}
-
-.color-2 {
-  --span-color: var(--span-2);
-}
-
-.color-3 {
-  --span-color: var(--span-3);
-}
-
-.color-behind {
-  --span-color: var(--band);
-}
-
-/* Graph */
-
-.graph {
-  flex: 1;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
+.map {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
 }
 
-.graph svg {
+.map > canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   user-select: none;
   touch-action: none;
 }
 
-.graph line {
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.line {
-  stroke: #777;
-  stroke-width: 2;
-}
-
-.hover-target {
-  stroke: transparent;
-  stroke-width: 12;
-}
-
-.station-target {
-  fill: transparent;
-}
-
-.stopping-station {
-  fill: #555;
-}
-
-.junction,
-.terminal {
-  fill: #fff;
-  stroke: #333;
-  stroke-width: 2;
-}
-
-.hub,
-.station {
-  fill: #fff;
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-
-.hub-button {
+.map > canvas.clickable {
   cursor: pointer;
-  outline: none;
 }
 
-.hub-button[aria-disabled="true"] {
-  cursor: default;
-}
-
-/* Selecting it would add nothing. */
-.hub-button[aria-disabled="true"] .hub {
-  stroke: #9db4d6;
-}
-
-.hub-button[aria-pressed="true"] .hub {
-  fill: var(--accent);
-  stroke: var(--accent);
-}
-
-/* Everything that is not on the highlighted route. */
-.dimmed .line {
-  stroke: #ddd;
-}
-
-.dimmed .stopping-station:not(.on-route) {
-  fill: #ccc;
-}
-
-.dimmed :is(.junction, .terminal):not(.on-route) {
-  stroke: #ccc;
-}
-
-.dimmed .hub-button .hub:where(:not(.on-route)) {
-  stroke: #ccd8ea;
-}
-
-:where(.dimmed) .hub-button[aria-pressed="true"] .hub:where(:not(.on-route)) {
-  fill: #ccd8ea;
-}
-
-.dimmed .station:not(.on-route) {
-  stroke: #ccd8ea;
-}
-
-.station.stop {
-  fill: var(--accent);
-}
-
-.path,
-.coverage {
-  stroke: var(--span-color);
-  pointer-events: none;
-}
-
-.path {
-  stroke-width: 5;
-}
-
-/* Side by side with other route spans. */
-.path.shared {
-  stroke-width: 3;
-}
-
-.coverage {
-  stroke-width: 2;
-}
-
-/* The selected route behind the hovered one. Wider than that, so that both are visible where they overlap. */
-.band {
-  stroke: var(--band);
-  stroke-width: 12;
-  pointer-events: none;
-}
-
-/* From one stop to the next, over the path. */
-.hovered-hop {
-  stroke: #1a1a1a;
-  stroke-width: 9;
-  pointer-events: none;
-}
-
-.hub-button:focus-visible .hub {
-  stroke: #000;
-}
-
-/* Not a selected one: right after the click that selected it, it would look as if it were not. */
-.hub-button[aria-disabled="false"][aria-pressed="false"]:hover .hub {
-  fill: var(--accent-light);
-}
-
-.graph svg:active {
+.map > canvas:active {
   cursor: grabbing;
 }
 
 .zoom-buttons {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 0.5rem;
+  left: 0.5rem;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(2rem, auto);
   gap: 0.25rem;
 }
 
-.tooltip {
+.legend {
   position: absolute;
-  max-width: 16rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  max-height: calc(100% - 4rem);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: 0.25rem;
-  background: #fff;
-  font-size: 0.875rem;
-  /* The mouse can get over it. */
-  pointer-events: none;
+  background: rgb(255 255 255 / 90%);
+  font-size: 0.8125rem;
 }
 
-/* Its routes can be clicked. Over the tooltip about the hop, if there isn't enough space for both. */
-.tooltip.routes {
-  z-index: 1;
-  pointer-events: auto;
-}
-
-.tooltip-route {
-  margin: 0 -0.125rem;
-  padding: 0 0.125rem;
-  border: none;
-  border-radius: 0.25rem;
-  background: none;
-  color: inherit;
-  font: inherit;
+.legend summary {
   cursor: pointer;
+  font-weight: 700;
 }
 
-.tooltip-route:hover {
-  background: var(--accent-light);
-  text-decoration: underline;
+.legend h2 {
+  margin: 0.375rem 0 0.125rem;
+  font-size: inherit;
 }
 
-.tooltip-route:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-.tooltip-route[aria-pressed="true"] {
-  /* Not bold, which would move the names after it. */
-  background: #f7f7f7;
-  box-shadow: 0 0 0 2px #555;
-}
-
-.tooltip .not-shown {
-  color: #767676;
-}
-
-/* Beside the sidebar, which would cut it off if it were not fixed to the window. */
-.tooltip.agency {
-  position: fixed;
-  z-index: 1;
-}
-
-.tooltip ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
+.legend ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.hop + .hop {
-  margin-top: 0.5rem;
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.3;
 }
 
-.hop ol {
+.tooltip {
+  position: absolute;
+  max-width: 22rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: #fff;
+  font-size: 0.875rem;
+  /* The mouse reaches the map below it. */
+  pointer-events: none;
+  /* Above the side panel. */
+  z-index: 1;
+}
+
+.tooltip-section + .tooltip-section {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+
+/* Side panel. It lies over the map, so that opening it doesn't move the line section away from the mouse. */
+
+.side-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(26rem, 100%);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  border-left: 1px solid var(--border);
+  background: #fff;
+  font-size: 0.875rem;
+}
+
+.side-panel .close {
+  float: right;
+  width: 2rem;
+  height: 2rem;
+}
+
+.side-panel h2 {
   margin: 0;
-  padding-left: 1rem;
+  font-size: 1.125rem;
+}
+
+.side-panel p {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.side-panel h3 {
+  margin: 1rem 0 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+  font-size: 1rem;
+}
+
+.side-panel dl {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.125rem 0.5rem;
+  margin: 0;
+}
+
+.side-panel dt {
+  color: #555;
+}
+
+.side-panel dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.side-panel ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.tooltip hr {
-  margin: 0.25rem 0;
-  border: none;
-  border-top: 1px solid var(--border);
+.side-panel .tunnel + .tunnel {
+  margin-top: 0.375rem;
 }

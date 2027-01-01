@@ -34,7 +34,9 @@ Details:
 - Clicking a line section opens a side panel with all attributes of this line section and its tracks, and highlights its
   entire line.
 
-# Network viewer
+# Route viewer
+
+Not built yet.
 
 An interactive page to validate the two derived networks. The heading at the top left names the network shown and is also
 the menu that switches between them: it has an arrow, and clicking it shows the title of the other network below, with a

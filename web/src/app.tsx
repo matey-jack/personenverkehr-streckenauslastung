@@ -1,49 +1,28 @@
-import { currentViewer } from './state.ts'
-import { AreaChoice } from './view/AreaChoice.tsx'
-import { HubPills } from './view/HubPills.tsx'
-import { HubSearch } from './view/HubSearch.tsx'
-import { NetworkGraph } from './view/NetworkGraph.tsx'
-import { NetworkMenu } from './view/NetworkMenu.tsx'
-import { RouteList } from './view/RouteList.tsx'
+import type { Viewer } from './state.ts'
+import { InfrastructureMap } from './view/InfrastructureMap.tsx'
+import { SearchBox } from './view/SearchBox.tsx'
+import { SidePanel } from './view/SidePanel.tsx'
 
-export function App() {
-  const viewer = currentViewer.value
-  const { kind, selectedHubs, selection, shownRoutes, highlight, highlightBehind } = viewer
-  const state = viewer.loading.value
-  const network = state.status === 'loaded' ? state.network : null
+export function App({ viewer }: { viewer: Viewer }) {
+  const state = viewer.infrastructure.value
   return (
     <>
       <header>
-        <NetworkMenu />
-        {network &&
-          kind === 'regional' &&
-          (selectedHubs.value.length === 0 ? (
-            <HubSearch viewer={viewer} network={network} />
-          ) : (
-            <HubPills viewer={viewer} network={network} />
-          ))}
-        {network && kind === 'long-distance' && <AreaChoice viewer={viewer} />}
+        <h1>German railway infrastructure</h1>
+        {state.status === 'loaded' && <SearchBox viewer={viewer} infrastructure={state.content} />}
       </header>
       <main>
-        {state.status === 'loading' && <p>Loading the network…</p>}
+        {state.status === 'loading' && <p>Loading the infrastructure…</p>}
         {state.status === 'failed' && (
           <p class="error" role="alert">
-            The network can't be shown: {state.message}
+            The infrastructure can't be shown: {state.message}
           </p>
         )}
-        {selection.value && (
-          // The key keeps elements and tooltips of one network from being reused for the other.
-          <div class="viewer" key={kind}>
-            <div class={`sidebar ${kind}`}>
-              <RouteList viewer={viewer} routes={shownRoutes.value} />
-            </div>
-            <NetworkGraph
-              viewer={viewer}
-              {...selection.value}
-              highlight={highlight.value}
-              highlightBehind={highlightBehind.value}
-            />
-          </div>
+        {state.status === 'loaded' && (
+          <>
+            <InfrastructureMap viewer={viewer} infrastructure={state.content} />
+            <SidePanel viewer={viewer} infrastructure={state.content} />
+          </>
         )}
       </main>
     </>

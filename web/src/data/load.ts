@@ -1,18 +1,18 @@
+import type { DetailsFile, MapFile } from '@streckenauslastung/domain'
 import { decode } from './decode.ts'
-import { checkNetworkFile, checkRoutesFile } from './files.ts'
-import type { Network, NetworkKind } from './model.ts'
+import type { Infrastructure } from './model.ts'
 
-/** Where the data files of each network are, relative to the page. */
-const FOLDERS: Record<NetworkKind, string> = { regional: '', 'long-distance': 'long-distance/' }
+// The messages of the errors thrown here can be shown to the user.
 
-/** Fetches and decodes both data files of a network. The message of an error it throws can be shown to the user. */
-export async function loadNetwork(kind: NetworkKind): Promise<Network> {
-  const folder = FOLDERS[kind]
-  const [network, routes] = await Promise.all([fetchJson(`${folder}network.json`), fetchJson(`${folder}routes.json`)])
-  return decode(checkNetworkFile(network), checkRoutesFile(routes))
+export async function loadInfrastructure(): Promise<Infrastructure> {
+  return decode(await fetchJson<MapFile>('infrastructure/map.json'))
 }
 
-async function fetchJson(name: string): Promise<unknown> {
+export function loadDetails(): Promise<DetailsFile> {
+  return fetchJson('infrastructure/details.json')
+}
+
+async function fetchJson<Content>(name: string): Promise<Content> {
   let response: Response
   try {
     response = await fetch(import.meta.env.BASE_URL + name)
