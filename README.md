@@ -1,7 +1,11 @@
+# Personenverkehr Streckenauslastung
 
 The idea behind this project is to answer questions like "How crowded is the German rail network from passenger trains 
 alone?" or "How much buffer is there on a given line between trains before a delay of one spreads to others?" from 
 public data alone.
+
+Most lines also carry freight trains, which are not in the published timetables. But gaps between the passenger trains 
+might hint at scheduled paths for freight trains.
 
 We are doing the development using Domain-Driven Design, which means that we keep all terminology between code, 
 documentation, and external documents and industry-specific vocabulary in close sync. We also describe all inputs, 

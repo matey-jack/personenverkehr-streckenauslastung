@@ -43,7 +43,6 @@ user approve this spec.
    feedback from the visualization side before the first implementation of pathing is done. 
 
  - this is the point where we decide if we keep NodeJs and remove Kotlin. We should use it to also clean up the docs:
-   * remove README-old.md, salvaging anything good it still has
    * create or update the glossary of infrastructure and timetable terms; especially the intersection between the ERA 
      and Delfi data sets.
 

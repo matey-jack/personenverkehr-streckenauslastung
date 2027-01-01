@@ -73,4 +73,6 @@ File names are in kebab-case, except `CLAUDE.md` and
 
 ## Specs
 
+- Robert writes specs and docs before the implementation, often in the present tense, even for things that are not
+  implemented yet.
 - A definition enters a spec when Robert asks for it, concisely; it may be labelled provisional.
