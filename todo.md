@@ -2,7 +2,7 @@
 
 Increments to implement, test and review one at a time.
 
-Each increment lives in exactly one todo file: one that concerns only the frontend goes to [web/Todo.md](web/Todo.md).
+Each increment lives in exactly one todo file: one that concerns only the frontend goes to [web/todo.md](web/todo.md).
 Everything else is here. One that touches both the pipeline and the frontend stays here as a whole and is not cut into
 two parts.
 
@@ -27,8 +27,6 @@ prototype implementation before we do a huge cleanup round of the code and docum
 already settle, we do so as soon as that's clear.
 
 Ready items:
- - *.md filename cleanup: the remaining kebab-case renames
-   * recreate an index of documents in the main README.md
  - bringing the new definitions of "lines" and "crossover" into the TypeScript code (for Kotlin, we can do that when 
    porting it, right?) 
 
@@ -68,8 +66,8 @@ user approve this spec.
      `Tooltip.tsx`, with what they need of `tooltipState.ts` and `web/src/geo/place.ts` (tooltips beside a path and with
      clickable names).
 
- - once we have the long-distance routes, we can add a long-distance filter to the frontend (see "Abstracted 
-   long-distance mode" in web/spec.md)
+ - once we have the long-distance routes, we can add a long-distance filter to the frontend (see 
+   [web/spec.md](web/spec.md), "Abstracted long-distance mode")
 
 ## Work areas where Robert wants to think and write more before starting them
 

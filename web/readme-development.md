@@ -1,8 +1,8 @@
 # Development of the frontend
 
 Notes on how we work on the TypeScript code, in addition to the project-wide ones in
-[../readme-development.md](../readme-development.md). What the pages do is in [Spec.md](Spec.md), the open work in
-[Todo.md](Todo.md).
+[../readme-development.md](../readme-development.md). What the pages do is in [spec.md](spec.md), the open work in
+[todo.md](todo.md).
 
 ## Design
 

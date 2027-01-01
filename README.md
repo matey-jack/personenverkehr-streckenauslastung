@@ -8,7 +8,6 @@ documentation, and external documents and industry-specific vocabulary in close 
 outputs, and algorithms in domain-terms first. Developers, including AI agents, are expected to understand the concepts 
 and point out discrepancies between what the code does and what railway terms usually mean. 
 
-
 The input data:
  - Railway infrastructure (RINF) descriptions from ERA.
  - GTFS timetables from Delfi.
@@ -35,7 +34,7 @@ The program's output:
 
 The code is in these folders:
  - [pipeline/](pipeline/README.md): TypeScript programs that turn the input data into the files the frontend shows.
- - [web/](web/ReadMe.md): the frontend.
+ - [web/](web/README.md): the frontend.
  - `domain/`: the TypeScript code that both of them share.
  - [pipeline-old/](pipeline-old/README.md): Kotlin programs that read the GTFS timetable. Parts of them will be ported
    to `pipeline/`, then the folder will be deleted.
@@ -50,3 +49,19 @@ paths.
 A smaller challenge is to estimate the times at which trains pass at stations or junctions where they don't stop. To 
 help with this and the pathing problem, we use a simplified physical model of train speeds and accelerations. (And we 
 avoid saying "acceleration or braking" by seeing the latter as negative acceleration.)
+
+## Documents
+
+| Document                                                     | Content                                                                            |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [domain-model.md](domain-model.md)                           | our terms and the models of routes, paths and train motion: start here             |
+| [rinf-glossary.html](rinf-glossary.html)                     | the terms of the infrastructure data and how they relate (open it in a browser)    |
+| [rinf.md](rinf.md)                                           | what else we know about the infrastructure data                                    |
+| [gtfs-data.md](gtfs-data.md)                                 | the published timetable: filtering, pre-processing, and what is odd about the data |
+| [extended-gtfs-route-types.md](extended-gtfs-route-types.md) | the list of the GTFS route types, including the extended ones                      |
+| [timetable-output.md](timetable-output.md)                   | the plan for the content of the graphical timetables                               |
+| [web/spec.md](web/spec.md)                                   | the pages of the frontend                                                          |
+| [good-examples.md](good-examples.md)                         | designs that Robert likes, as a model for new ones                                 |
+| [todo.md](todo.md), [web/todo.md](web/todo.md)               | open work                                                                          |
+| [future-ideas.md](future-ideas.md)                           | ideas that are not planned yet                                                     |
+| [readme-development.md](readme-development.md)               | rules for working on the project; `pipeline-old/` and `web/` have their own, too   |

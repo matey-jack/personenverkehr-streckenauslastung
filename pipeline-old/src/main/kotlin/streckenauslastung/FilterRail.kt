@@ -9,7 +9,7 @@ import kotlin.io.path.exists
 /**
  * Basic data filtering (see gtfs-data.md, "Filtering").
  *
- * Keeps only routes with route_type 100..199 (rail, see ExtendedGtfsRouteTypes.md), then the trips, stop_times,
+ * Keeps only routes with route_type 100..199 (rail, see extended-gtfs-route-types.md), then the trips, stop_times,
  * stops, calendar data and agencies that belong to them. Output: one Parquet file per GTFS table in [outDir].
  *
  * All CSV columns are read as text (all_varchar) because GTFS IDs may have leading zeros and

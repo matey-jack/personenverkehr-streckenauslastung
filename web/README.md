@@ -2,7 +2,7 @@
 
 The web pages that show the railway infrastructure and the routes on it. So far, there is one page, the
 infrastructure viewer.
-What the pages do is in [Spec.md](Spec.md), the next steps are in [Todo.md](Todo.md).
+What the pages do is in [spec.md](spec.md), the next steps are in [todo.md](todo.md).
 
 ## Technology
 

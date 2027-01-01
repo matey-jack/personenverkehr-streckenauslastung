@@ -7,7 +7,7 @@ the document that describes it. An entry is added when Robert says so.
 
 ### Sidebar of the long-distance network
 
-Described in [web/Spec.md](web/Spec.md), "Long-distance network".
+Described in [web/spec.md](web/spec.md), "OBSOLETE Long-distance network".
 
 - **Dense, but easy to scan:** a route and its first route span share a line, and the names are in a column of their own.
   The font is only slightly smaller; the rest of the space comes from a wider sidebar.

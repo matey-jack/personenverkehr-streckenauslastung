@@ -4,7 +4,7 @@ Increments to implement, test and review one at a time. The rules for todo files
 
 # Infrastructure viewer
 
-What it does is in [Spec.md](Spec.md), "Infrastructure viewer".
+What it does is in [spec.md](spec.md), "Infrastructure viewer".
 
 ## Increments
 
@@ -24,8 +24,8 @@ Done when: every operational point and every line section can be seen and hovere
 
 # Route viewer
 
-What it does is in [Spec.md](Spec.md), "Route viewer". It is not built yet. The files named here are in the Git tag
-`before-infrastructure-viewer`, see [../todo.md](../todo.md), "Next steps".
+What it does is in [spec.md](spec.md), "Route viewer". It is not built yet. The files named here are in the Git tag
+`before-infrastructure-viewer`, see [../todo.md](../todo.md), "List of Work areas".
 
 ## Increments
 
@@ -41,7 +41,7 @@ New idea:
 Old idea:
 - Draw the arrows with their labels where the paths are cut. (`select.ts` already cuts them.)
 - A hub station that adds no route, but with which a cut path or coverage is drawn further, has to be clickable: extend
-  `addsRoute` in `select.ts` and the rule in [Spec.md](Spec.md), "Route viewer".
+  `addsRoute` in `select.ts` and the rule in [spec.md](spec.md), "Route viewer".
 - Below the graph, the list of the main route spans that were cut, with their abridged stop order.
 
 Done when: for München Hbf, RE2 is cut on its way to Hof, with an arrow labeled "Hof Hbf", and is in the list. After

@@ -13,7 +13,7 @@ We use the column on the left, from `agency` to `stops`, plus `calendar` and `ca
 ## Filtering
 
 We filter all routes by the route_type, keeping only types 100 to 199, see
-[ExtendedGtfsRouteTypes.md](ExtendedGtfsRouteTypes.md). We then filter all trips, keeping only ones relating to the
+[extended-gtfs-route-types.md](extended-gtfs-route-types.md). We then filter all trips, keeping only ones relating to the
 retained route_ids. And then similarly filter stop_times, stops, and so on.
 
 Fun fact: I really had to run this only one time. Thereafter, I worked from the filtered data only.

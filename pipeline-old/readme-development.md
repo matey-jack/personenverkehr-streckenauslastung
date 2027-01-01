@@ -5,7 +5,7 @@ Notes on how we work on the Kotlin code, in addition to the project-wide ones in
 ## Dependency versions
 
 - The ktlint version is set in `gradle/libs.versions.toml`, the one place where Dependabot can see it.
-- JDK: the latest LTS release. Dependabot doesn't touch it; upgrade it by hand every few years, when a new LTS comes out (`jvmToolchain(...)` in `build.gradle.kts`, `java-version` in the workflows in `../.github/workflows/`, and the ReadMe).
+- JDK: the latest LTS release. Dependabot doesn't touch it; upgrade it by hand every few years, when a new LTS comes out (`jvmToolchain(...)` in `build.gradle.kts`, `java-version` in the workflows in `../.github/workflows/`, and the README).
 
 ## Where to find what
 

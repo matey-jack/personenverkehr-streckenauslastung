@@ -1,7 +1,7 @@
 # Graphical timetable
 
 What the graphical timetable of a line contains. 
-How it is presented is in [web/Spec.md](web/Spec.md), "Graphical timetable". 
+How it is presented is in [web/spec.md](web/spec.md), "Graphical timetable". 
 Nothing of this is implemented yet.
 
 ## Content
