@@ -25,13 +25,13 @@ export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, ou
   await fillElectrificationGaps(db, join(inDir, 'sectionTracks.parquet'), join(inDir, 'electrificationGaps.json'))
 
   // The map shows one value for all tracks of a line section.
-  const differing = await query<{ sectionOfLine: string }>(`
-    SELECT sectionOfLine FROM filledSectionTracks GROUP BY sectionOfLine
+  const differing = await query<{ lineSection: string }>(`
+    SELECT lineSection FROM filledSectionTracks GROUP BY lineSection
     HAVING count(DISTINCT coalesce(maximumPermittedSpeed::VARCHAR, '')) > 1
       OR count(DISTINCT coalesce(contactLineSystemType, '')) > 1
-    ORDER BY sectionOfLine`)
+    ORDER BY lineSection`)
   if (differing.length > 0) {
-    const ids = differing.map((row) => row.sectionOfLine).join(', ')
+    const ids = differing.map((row) => row.lineSection).join(', ')
     throw new Error(`The tracks of these line sections differ in maximum speed or electrification: ${ids}`)
   }
 
@@ -42,7 +42,7 @@ export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, ou
     lineSections: await query<LineSection>(`
       SELECT s.id, lineId, opStart, opEnd, lengthOfSectionOfLine, count(t.id)::INTEGER AS trackCount,
         any_value(maximumPermittedSpeed) AS maximumPermittedSpeed, any_value(contactLineSystemType) AS contactLineSystemType
-      FROM ${table('sectionsOfLine')} s LEFT JOIN filledSectionTracks t ON t.sectionOfLine = s.id
+      FROM ${table('lineSections')} s LEFT JOIN filledSectionTracks t ON t.lineSection = s.id
       GROUP BY ALL ORDER BY lineId, any_value(startKm), s.id`),
   }
 
@@ -51,20 +51,20 @@ export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, ou
     (tunnel) => tunnel.sectionTrack,
   )
   const tracks = Map.groupBy(
-    await query<Omit<SectionTrack, 'tunnels'> & { sectionOfLine: string }>(
+    await query<Omit<SectionTrack, 'tunnels'> & { lineSection: string }>(
       `SELECT * FROM filledSectionTracks ORDER BY id`,
     ),
-    (track) => track.sectionOfLine,
+    (track) => track.lineSection,
   )
   const sections = await query<Omit<LineSectionDetails, 'tracks'> & { id: string }>(
-    `SELECT id, solNature, startKm, endKm FROM ${table('sectionsOfLine')} ORDER BY id`,
+    `SELECT id, solNature, startKm, endKm FROM ${table('lineSections')} ORDER BY id`,
   )
   const details: DetailsFile = Object.fromEntries(
     sections.map(({ id, ...section }) => [
       id,
       {
         ...section,
-        tracks: (tracks.get(id) ?? []).map(({ sectionOfLine: _, ...track }) => ({
+        tracks: (tracks.get(id) ?? []).map(({ lineSection: _, ...track }) => ({
           ...track,
           tunnels: (tunnels.get(track.id) ?? []).map(({ sectionTrack: _, ...tunnel }) => tunnel),
         })),

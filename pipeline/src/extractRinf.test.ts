@@ -114,16 +114,15 @@ test('adds the offset to the kilometric post, also a negative one', async () => 
   ])
 })
 
-test('connects sections of line to operational points', async () => {
-  expect(await read('sectionsOfLine', 'lineId, opStart, opEnd, lengthOfSectionOfLine, startKm, endKm')).toEqual([
+test('connects line sections to operational points', async () => {
+  expect(await read('lineSections', 'lineId, opStart, opEnd, lengthOfSectionOfLine, startKm, endKm')).toEqual([
     ['4700', 'DE1', 'EU2', 3, 41.956, 44.994],
   ])
 })
 
 test('separates section tracks from station tracks and reads their properties', async () => {
   expect(await read('stationTracks', 'id')).toEqual([['2']])
-  const columns =
-    'id, sectionOfLine, maximumPermittedSpeed, lineCategory, contactLineSystemType, maximumBrakingDistance'
+  const columns = 'id, lineSection, maximumPermittedSpeed, lineCategory, contactLineSystemType, maximumBrakingDistance'
   expect(await read('sectionTracks', columns)).toEqual([
     ['Bü_1', '4700_DE1_EU2', 160, ['F1', 'P2'], 'Third Rail', null],
   ])

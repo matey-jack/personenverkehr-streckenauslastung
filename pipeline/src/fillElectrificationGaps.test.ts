@@ -17,7 +17,7 @@ beforeEach(async () => {
       SELECT * FROM (VALUES
         ('a', 'gap', NULL, 250), ('b', 'gap', NULL, 250), ('c', 'other gap', NULL, 40),
         ('d', 'known', 'Third Rail', 100), ('e', 'partly known', 'Not electrified', 50), ('f', 'partly known', NULL, 50)
-      ) AS t (id, sectionOfLine, contactLineSystemType, maximumPermittedSpeed)
+      ) AS t (id, lineSection, contactLineSystemType, maximumPermittedSpeed)
     ) TO ${sqlPath(join(dir, 'tracks.parquet'))} (FORMAT parquet)`)
 })
 afterEach(async () => {
@@ -25,9 +25,9 @@ afterEach(async () => {
   await rm(dir, { recursive: true })
 })
 
-const fill = async (...entries: [sectionOfLine: string, contactLineSystemType: string | null][]) => {
-  const gaps = entries.map(([sectionOfLine, contactLineSystemType]) => ({
-    sectionOfLine,
+const fill = async (...entries: [lineSection: string, contactLineSystemType: string | null][]) => {
+  const gaps = entries.map(([lineSection, contactLineSystemType]) => ({
+    lineSection,
     contactLineSystemType,
     note: 'A note',
     sources: ['A source'],

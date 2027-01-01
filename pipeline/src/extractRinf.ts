@@ -22,7 +22,7 @@ const renamed = (name: string, property: string): Column => ({ name, property, t
 
 /** For the other properties, see rinf.md, "Properties we leave out". */
 const SECTION_TRACK_COLUMNS: Column[] = [
-  renamed('sectionOfLine', 'isPartOf'),
+  renamed('lineSection', 'isPartOf'),
   ...columns('VARCHAR', 'trackDirection'),
   ...columns('INTEGER', 'maximumPermittedSpeed', 'minimumHorizontalRadius', 'maximumBrakingDistance'),
   ...columns('VARCHAR', 'contactLineSystem.contactLineSystemType'),
@@ -40,7 +40,7 @@ const OPERATIONAL_POINT_COLUMNS: Column[] = [
   ...columns('VARCHAR', 'opName', 'opType', 'primaryLocation.primaryLocationCode'),
 ]
 
-const SECTION_OF_LINE_COLUMNS: Column[] = [
+const LINE_SECTION_COLUMNS: Column[] = [
   ...columns('VARCHAR', 'nationalLine.lineId', 'opStart', 'opEnd', 'solNature'),
   ...columns('DOUBLE', 'lengthOfSectionOfLine'),
 ]
@@ -63,7 +63,7 @@ const ALL_COLUMNS = [
   ...SECTION_TRACK_COLUMNS,
   ...STATION_TRACK_COLUMNS,
   ...OPERATIONAL_POINT_COLUMNS,
-  ...SECTION_OF_LINE_COLUMNS,
+  ...LINE_SECTION_COLUMNS,
   ...PLATFORM_EDGE_COLUMNS,
   ...TUNNEL_COLUMNS,
 ]
@@ -79,8 +79,8 @@ const MAX_LINE_BYTES = 2_000_000
  *
  * - `operationalPoints`, with `lat` and `long`
  * - `operationalPointPositions`: the kilometre position `km` of an operational point on each of its lines
- * - `sectionsOfLine`, with `startKm` and `endKm`, the exact positions of its ends on the line
- * - `sectionTracks`: the tracks of the sections of line. `gradientProfile` has a gradient in mm/m for each `km` from
+ * - `lineSections`, with `startKm` and `endKm`, the exact positions of its ends on the line
+ * - `sectionTracks`: the tracks of the line sections. `gradientProfile` has a gradient in mm/m for each `km` from
  *   which it applies. If one gradient applies to the entire track, its `km` is null. `lineCategory` has codes for the
  *   kinds of traffic: P1 to P6 for passenger trains, F1 to F4 for freight trains.
  *   For `maximumPermittedSpeed`, see rinf.md, "Maximum speed". A `minimumHorizontalRadius` of 99999 means straight.
@@ -127,9 +127,9 @@ async function writeOutput(db: DuckDBConnection, outDir: string): Promise<string
       SELECT DISTINCT id AS operationalPoint, lineId, km
       FROM operational_point_position WHERE lineId IS NOT NULL
       ORDER BY lineId, km, operationalPoint`,
-    sectionsOfLine: `
+    lineSections: `
       SELECT e.*, x.startKm, x.endKm
-      FROM (${pivot('SectionOfLine', SECTION_OF_LINE_COLUMNS)}) e LEFT JOIN extent x USING (id)
+      FROM (${pivot('SectionOfLine', LINE_SECTION_COLUMNS)}) e LEFT JOIN extent x USING (id)
       ORDER BY lineId, startKm, id`,
     sectionTracks: `
       SELECT e.*, g.gradientProfile

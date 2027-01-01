@@ -7,7 +7,7 @@ import { sqlPath } from './duckDb.ts'
  *
  * [gapsFile] is maintained by hand. It is a JSON array with these properties for each line section:
  *
- * - `sectionOfLine`: its `id`
+ * - `lineSection`: its `id`
  * - `contactLineSystemType`: the value for all its tracks, one that RINF uses for other tracks
  * - `note`: what to know about the value, for example since when or until when it applies
  * - `sources`: where the value is from
@@ -23,14 +23,14 @@ export async function fillElectrificationGaps(
   await db.run(`
     CREATE OR REPLACE TEMP TABLE electrificationGap AS
     SELECT * FROM read_json(${sqlPath(gapsFile)}, format = 'array',
-      columns = {sectionOfLine: 'VARCHAR', contactLineSystemType: 'VARCHAR'})`)
+      columns = {lineSection: 'VARCHAR', contactLineSystemType: 'VARCHAR'})`)
 
   const problems = await db.runAndReadAll(`
-    SELECT sectionOfLine || ': ' || problem FROM (
-      SELECT sectionOfLine, CASE
-        WHEN count(*) OVER (PARTITION BY sectionOfLine) > 1 THEN 'has several entries'
-        WHEN sectionOfLine NOT IN (SELECT sectionOfLine FROM ${tracks}) THEN 'has no tracks in RINF'
-        WHEN sectionOfLine IN (SELECT sectionOfLine FROM ${tracks} WHERE contactLineSystemType IS NOT NULL)
+    SELECT lineSection || ': ' || problem FROM (
+      SELECT lineSection, CASE
+        WHEN count(*) OVER (PARTITION BY lineSection) > 1 THEN 'has several entries'
+        WHEN lineSection NOT IN (SELECT lineSection FROM ${tracks}) THEN 'has no tracks in RINF'
+        WHEN lineSection IN (SELECT lineSection FROM ${tracks} WHERE contactLineSystemType IS NOT NULL)
           THEN 'has a value in RINF'
         WHEN contactLineSystemType IS NULL OR contactLineSystemType NOT IN (
           SELECT contactLineSystemType FROM ${tracks} WHERE contactLineSystemType IS NOT NULL
@@ -45,5 +45,5 @@ export async function fillElectrificationGaps(
   await db.run(`
     CREATE OR REPLACE TEMP TABLE filledSectionTracks AS
     SELECT t.* REPLACE (coalesce(t.contactLineSystemType, g.contactLineSystemType) AS contactLineSystemType)
-    FROM ${tracks} t LEFT JOIN electrificationGap g USING (sectionOfLine)`)
+    FROM ${tracks} t LEFT JOIN electrificationGap g USING (lineSection)`)
 }

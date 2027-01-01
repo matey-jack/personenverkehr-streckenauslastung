@@ -1,6 +1,6 @@
 [
   {
-    "sectionOfLine": "4280_DERML N_DE00RSG",
+    "lineSection": "4280_DERML N_DE00RSG",
     "contactLineSystemType": "Overhead contact line (OCL)",
     "note": "In service since December 2025.",
     "sources": [
@@ -9,7 +9,7 @@
     ]
   },
   {
-    "sectionOfLine": "4280_DE00RSG_DE00RHL",
+    "lineSection": "4280_DE00RSG_DE00RHL",
     "contactLineSystemType": "Overhead contact line (OCL)",
     "note": "The section with the Katzenbergtunnel, in service since December 2012.",
     "sources": [
@@ -18,7 +18,7 @@
     ]
   },
   {
-    "sectionOfLine": "4717_DETSU P_DE00TSU",
+    "lineSection": "4717_DETSU P_DE00TSU",
     "contactLineSystemType": "Overhead contact line (OCL)",
     "note": "As planned. Part of Stuttgart 21 and not in service at the beginning of 2027, although RINF has it as valid.",
     "sources": [
@@ -27,7 +27,7 @@
     ]
   },
   {
-    "sectionOfLine": "9560_DE0MSFL_DE0MSFG",
+    "lineSection": "9560_DE0MSFL_DE0MSFG",
     "contactLineSystemType": "Not electrified",
     "note": "Electrification is planned, with construction in the early 2030s.",
     "sources": [
@@ -36,7 +36,7 @@
     ]
   },
   {
-    "sectionOfLine": "9581_DE00NGZ_DE0NGZG",
+    "lineSection": "9581_DE00NGZ_DE0NGZG",
     "contactLineSystemType": "Not electrified",
     "note": "Battery trains are planned for December 2034, with an overhead line only in Viechtach station.",
     "sources": [

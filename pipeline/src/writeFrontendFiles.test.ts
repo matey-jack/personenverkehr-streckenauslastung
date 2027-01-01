@@ -18,7 +18,7 @@ beforeEach(async () => {
      AS t (id, opName, opType, primaryLocationCode, lat, long)`,
   )
   await writeTable(
-    'sectionsOfLine',
+    'lineSections',
     `SELECT '4700_DE1_DE2' AS id, '4700' AS lineId, 'DE1' AS opStart, 'DE2' AS opEnd, 'Regular SoL' AS solNature,
        1.5::DOUBLE AS lengthOfSectionOfLine, 3.0::DOUBLE AS startKm, 4.5::DOUBLE AS endKm`,
   )
@@ -42,7 +42,7 @@ const writeTable = (name: string, query: string) =>
 const writeTracks = (speedA: number | null, speedB: number | null) =>
   writeTable(
     'sectionTracks',
-    `SELECT id, '4700_DE1_DE2' AS sectionOfLine, direction AS trackDirection, speed::INTEGER AS maximumPermittedSpeed,
+    `SELECT id, '4700_DE1_DE2' AS lineSection, direction AS trackDirection, speed::INTEGER AS maximumPermittedSpeed,
        300 AS minimumHorizontalRadius, 1000 AS maximumBrakingDistance, 'Third Rail' AS contactLineSystemType,
        ['F1', 'P3'] AS lineCategory, NULL::VARCHAR[] AS protectionLegacySystem, '2' AS etcsLevelType,
        [{'km': 3.0::DOUBLE, 'gradient': -4.3::DOUBLE}] AS gradientProfile
@@ -104,7 +104,7 @@ test('writes the details with the tunnels at their track', async () => {
 })
 
 test('fails if an electrification gap to fill is none', async () => {
-  const gaps = [{ sectionOfLine: '4700_DE1_DE2', contactLineSystemType: 'Third Rail' }]
+  const gaps = [{ lineSection: '4700_DE1_DE2', contactLineSystemType: 'Third Rail' }]
   await writeFile(join(dir, 'electrificationGaps.json'), JSON.stringify(gaps))
   await expect(writeFrontendFiles(db, dir, join(dir, 'out'))).rejects.toThrow('has a value in RINF')
 })
