@@ -11,19 +11,22 @@ import type {
   Tunnel,
 } from '@streckenauslastung/domain'
 import { sqlPath } from './duckDb.ts'
+import { fillElectrificationGaps } from './fillElectrificationGaps.ts'
 
 /**
- * Writes `map.json` and `details.json` to [outDir], see `MapFile` and `DetailsFile`. [inDir] has the files written by
- * `extractRinf`. They are two files because the details are much larger and only needed for a line section that the user
- * selects.
+ * Writes `map.json` and `details.json` to [outDir], see `MapFile` and `DetailsFile`. They are two files because the details
+ * are much larger and only needed for a line section that the user selects. [inDir] has the files written by `extractRinf`,
+ * and `electrificationGaps.json`, see `fillElectrificationGaps`.
  */
 export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, outDir: string): Promise<string[]> {
   const table = (name: string) => sqlPath(join(inDir, `${name}.parquet`))
   const query = async <Row>(sql: string) => (await db.runAndReadAll(sql)).getRowObjectsJson() as Row[]
 
+  await fillElectrificationGaps(db, join(inDir, 'sectionTracks.parquet'), join(inDir, 'electrificationGaps.json'))
+
   // The map shows one value for all tracks of a line section.
   const differing = await query<{ sectionOfLine: string }>(`
-    SELECT sectionOfLine FROM ${table('sectionTracks')} GROUP BY sectionOfLine
+    SELECT sectionOfLine FROM filledSectionTracks GROUP BY sectionOfLine
     HAVING count(DISTINCT coalesce(maximumPermittedSpeed::VARCHAR, '')) > 1
       OR count(DISTINCT coalesce(contactLineSystemType, '')) > 1
     ORDER BY sectionOfLine`)
@@ -39,7 +42,7 @@ export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, ou
     lineSections: await query<LineSection>(`
       SELECT s.id, lineId, opStart, opEnd, lengthOfSectionOfLine, count(t.id)::INTEGER AS trackCount,
         any_value(maximumPermittedSpeed) AS maximumPermittedSpeed, any_value(contactLineSystemType) AS contactLineSystemType
-      FROM ${table('sectionsOfLine')} s LEFT JOIN ${table('sectionTracks')} t ON t.sectionOfLine = s.id
+      FROM ${table('sectionsOfLine')} s LEFT JOIN filledSectionTracks t ON t.sectionOfLine = s.id
       GROUP BY ALL ORDER BY lineId, any_value(startKm), s.id`),
   }
 
@@ -49,7 +52,7 @@ export async function writeFrontendFiles(db: DuckDBConnection, inDir: string, ou
   )
   const tracks = Map.groupBy(
     await query<Omit<SectionTrack, 'tunnels'> & { sectionOfLine: string }>(
-      `SELECT * FROM ${table('sectionTracks')} ORDER BY id`,
+      `SELECT * FROM filledSectionTracks ORDER BY id`,
     ),
     (track) => track.sectionOfLine,
   )

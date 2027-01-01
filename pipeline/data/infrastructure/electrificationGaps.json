@@ -1,0 +1,47 @@
+[
+  {
+    "sectionOfLine": "4280_DERML N_DE00RSG",
+    "contactLineSystemType": "Overhead contact line (OCL)",
+    "note": "In service since December 2025.",
+    "sources": [
+      "DB press release of 25 June 2025 on the track works, which mentions the overhead line: https://www.deutschebahn.com/de/presse/presse-regional/pr-stuttgart-de/aktuell/presseinformationen/Wichtiges-Etappenziel-erreicht-Deutsche-Bahn-stellt-Gleisbau-fuer-die-Strecke-Muellheim-und-Auggen-fertig-13418940",
+      "OpenStreetMap, for example https://www.openstreetmap.org/way/245396672"
+    ]
+  },
+  {
+    "sectionOfLine": "4280_DE00RSG_DE00RHL",
+    "contactLineSystemType": "Overhead contact line (OCL)",
+    "note": "The section with the Katzenbergtunnel, in service since December 2012.",
+    "sources": [
+      "Wikipedia, infobox and section on the overhead line: https://de.wikipedia.org/wiki/Ausbau-_und_Neubaustrecke_Karlsruhe%E2%80%93Basel and https://de.wikipedia.org/wiki/Katzenbergtunnel",
+      "OpenStreetMap, for example https://www.openstreetmap.org/way/5117969"
+    ]
+  },
+  {
+    "sectionOfLine": "4717_DETSU P_DE00TSU",
+    "contactLineSystemType": "Overhead contact line (OCL)",
+    "note": "As planned. Part of Stuttgart 21 and not in service at the beginning of 2027, although RINF has it as valid.",
+    "sources": [
+      "Planning approval of 16 May 2007 for section 1.6a, page 263, which equips the tracks with 15 kV but doesn't name the line number: https://www.eba.bund.de/SharedDocs/Downloads/DE/PF/Beschluesse/Baden_W/bis_2020/23_Stg21_1_6_Zuf_Obertuerkheim.pdf?__blob=publicationFile&v=2",
+      "OpenStreetMap, as under construction, for example https://www.openstreetmap.org/way/1258805091"
+    ]
+  },
+  {
+    "sectionOfLine": "9560_DE0MSFL_DE0MSFG",
+    "contactLineSystemType": "Not electrified",
+    "note": "Electrification is planned, with construction in the early 2030s.",
+    "sources": [
+      "Infrastructure description of the Tegernsee-Bahn of 21 October 2021, page 4, for the line beyond the boundary: https://www.tegernsee-bahn.de/wp-content/uploads/2021/11/00_07_Okt.-2021-ERegG-Anlage-VI_Infrastrukturbeschreibung.pdf",
+      "OpenStreetMap, also for the part that belongs to DB, for example https://www.openstreetmap.org/way/1578899995"
+    ]
+  },
+  {
+    "sectionOfLine": "9581_DE00NGZ_DE0NGZG",
+    "contactLineSystemType": "Not electrified",
+    "note": "Battery trains are planned for December 2034, with an overhead line only in Viechtach station.",
+    "sources": [
+      "Bavarian ministry of transport, press release of 8 November 2024: https://www.stmb.bayern.de/med/pressemitteilungen/pressearchiv/2024/154a/index.php",
+      "OpenStreetMap, for example https://www.openstreetmap.org/way/99199573"
+    ]
+  }
+]

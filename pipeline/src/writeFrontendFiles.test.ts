@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DuckDBConnection } from '@duckdb/node-api'
@@ -23,6 +23,7 @@ beforeEach(async () => {
        1.5::DOUBLE AS lengthOfSectionOfLine, 3.0::DOUBLE AS startKm, 4.5::DOUBLE AS endKm`,
   )
   await writeTracks(160, 160)
+  await writeFile(join(dir, 'electrificationGaps.json'), '[]')
   await writeTable(
     'tunnels',
     `SELECT 'tunnel' AS id, 'b' AS sectionTrack, 'Tunnel A' AS tunnelIdentification, NULL::VARCHAR AS rollingStockFireCategory,
@@ -100,6 +101,12 @@ test('writes the details with the tunnels at their track', async () => {
     { id: 'a', trackDirection: 'N', ...track, tunnels: [] },
     { id: 'b', trackDirection: 'O', ...track, tunnels: [tunnel] },
   ])
+})
+
+test('fails if an electrification gap to fill is none', async () => {
+  const gaps = [{ sectionOfLine: '4700_DE1_DE2', contactLineSystemType: 'Third Rail' }]
+  await writeFile(join(dir, 'electrificationGaps.json'), JSON.stringify(gaps))
+  await expect(writeFrontendFiles(db, dir, join(dir, 'out'))).rejects.toThrow('has a value in RINF')
 })
 
 test.each([

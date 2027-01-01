@@ -20,6 +20,11 @@ The output files are described at `extractRinf` in [src/extractRinf.ts](src/extr
 
 ## Input
 
+`data/infrastructure/electrificationGaps.json` has the electrification of the few line sections for which RINF has none,
+with the sources. `exportInfrastructure.ts` adds it, and not `convertRinf.ts`, so that the Parquet files have only what is
+in RINF and a new entry doesn't need the RINF export. The format is described at `fillElectrificationGaps` in
+[src/fillElectrificationGaps.ts](src/fillElectrificationGaps.ts).
+
 The RINF exports from ERA are expected in `data/infrastructure/`, as `export-rinfkg.nq`, `export-ocr.nq` and
 `export-eralex.nq`. They are too large for the repository. Only `export-rinfkg.nq` is used.
 
