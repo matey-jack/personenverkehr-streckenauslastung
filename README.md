@@ -12,6 +12,8 @@ documentation, and external documents and industry-specific vocabulary in close 
 outputs, and algorithms in domain-terms first. Developers, including AI agents, are expected to understand the concepts 
 and point out discrepancies between what the code does and what railway terms usually mean. 
 
+## Inputs and Outputs 
+
 The input data:
  - Railway infrastructure (RINF) descriptions from ERA.
  - GTFS timetables from Delfi.
@@ -53,6 +55,32 @@ paths.
 A smaller challenge is to estimate the times at which trains pass at stations or junctions where they don't stop. To 
 help with this and the pathing problem, we use a simplified physical model of train speeds and accelerations. (And we 
 avoid saying "acceleration or braking" by seeing the latter as negative acceleration.)
+
+## Why is my train delayed again? – or – How crowded is the line my train is running on?
+
+Just like with cars, the most crowding of trains happens at intersections. Just like a car waiting for opposing traffic 
+when turning left, trains basically have to do the same. And just like with cars, the solution is an overpass or 
+underpass like on a highway interchange. Unfortunately, our infrastructure data is not detailed enough to see if any 
+junction or station entry / exit does have this grade separation. Only if you happen to know a certain point in your 
+personal railway network, you can look at our operational timetables and see how much time there is between two trains 
+passing over the same piece of track. 
+TODO: maybe we can come up with a special junction view to visualize this. 
+
+But there's one other important thing that we can actually see very nicely in this app's timetables. And that's the 
+distance between trains that follow each other. And on single-tracked lines, also the time between one train using the 
+line and then the next using it in the opposite direction. And more importantly on single-tracked lines: if one train 
+is delayed, can the other advance anyways, and both pass each other in a different station than the planned on?
+
+For trains following each other, we often talk of the headway time – that is how long it takes between two trains 
+passing at the same point. But actually, the limit is the train distance on the spacial axis: each train covers a 
+section of track called a "block" (which is usually delimited by axle counters which sense when trains pass between 
+blocks). The distance between two trains is roughly one block length plus braking distance plus a few other smaller 
+values. Graphical timetables can show very nicely that the headways shrink when trains have different speeds. And 
+slower trains being overtaking while waiting in a station always adds a dependency between the timetables that will 
+transfer delays from one train to the other. 
+
+In other words: the whole point of the app is to show very clearly how adding more trains to the network, directly 
+contributes to stronger propagation of delays. (And making some trains faster, does so, too.)
 
 ## Documents
 
