@@ -1,20 +1,34 @@
 # Domain Model
 
+The application and documentation aims to use a unified model where all relevant terms from ERA's RINF data set as well 
+as the standardized GTFS terminology are part of our domain vocabulary. If there are conflicting uses of the term, we 
+will decide how to deal with them. This document won't repeat all existing RINF and GTFS definitions; the most 
+important ones are already in the README.md and the rest is defined in the documents linked from there or below.
+
+In addition to the pre-existing terminology, we will add our own, notably "trip groups" and "trip paths" (or just 
+"paths") which we'll define here. 
+
 ## Infrastructure
 
 Our infrastructure data is from RINF, the register of the European Union Agency for Railways (ERA). Its terms and how
-they relate are in the [RINF visual glossary](rinf-glossary.html); open it in a browser. What else
-we know about the data is in [rinf.md](rinf.md).
+they relate are in the [RINF visual glossary](rinf-glossary.html); it's an interative document: open it in a browser. 
+What else we know about the data is in [rinf.md](rinf.md).
+
+One change we make to the terminology: where ERA says "switch", this is probably a "crossover" (Überleitstelle), so we 
+use that term exclusively.
 
 Where a line crosses the German border, the data has a border point at which the line section of each country ends.
 Nearly all border points are in the data of both countries, with the same ID. For now, we only use what is marked as
 German in the input data, so our network ends at the border points.
 
 German railway lines have one or two tracks; several lines can run in parallel for a total of more than two tracks. In 
-that case each track on such a section belongs to exactly one of the lines. Each line also has its own 
-longitudinal reckoning.
+that case each track on such a section belongs to exactly one of the lines. Each line also has its own longitudinal 
+reckoning. 
 
 ## GTFS Timetable
+
+TODO: make or find a better data model explanation than ![GtfsClassDiagram.svg](GtfsClassDiagram.svg); something in the 
+Visual Glossary style (with strong verbs or phrases linking the entities) would be nice.
 
 ### Grouping the trips within a route 
 

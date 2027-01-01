@@ -33,8 +33,9 @@ This project keeps a linear history: we don't do merges, and there are no merge 
 
 - To bring a branch up to date with `main`, rebase it onto `main` instead of merging `main` into it:
   `git fetch origin && git rebase origin/main`
-- After rebasing a branch that was already pushed, push it with `git push --force-with-lease`. This refuses to overwrite commits on the remote that you haven't fetched yet. Only rewrite a branch that nobody else has commits on.
-- Pull requests go into `main` by rebasing (or squashing), not with a merge commit.
+- After rebasing a branch that was already pushed, push it with `git push --force-with-lease`. 
+  This refuses to overwrite commits on the remote that you haven't fetched yet. Only rewrite a branch that nobody else has commits on.
+- Pull requests go into `main` by rebasing, not squashing and not with a merge commit.
 
 This applies to Claude Code sessions as well.
 

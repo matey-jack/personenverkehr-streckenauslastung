@@ -49,17 +49,6 @@ selecting a hub station further north on it, it is drawn further.
 
 After this, the viewer is complete.
 
-### POSTPONE: straight mode
-
-- A toggle between the current drawing, with one piece per line section, and straight lines between the nodes: lines are
-  cut at each hub station and wherever a path of a shown main route span starts, ends, turns or is cut. If two pieces connect
-  the same two points, they are bent apart.
-- A regular coverage that ends within a straight piece is drawn up to the matching fraction of its length.
-- TODO before implementing: probably we should keep all junctions or at least some junctions when doing this.
-
-Done when: the tooltip of a straight piece lists the routes of all its sections, and both lines between Bremerhaven-Wulsdorf
-and Buxtehude can be told apart in both modes.
-
 ### POSTPONE: Labels and transition
 
 - Labels for all nodes. Where they would overlap, the more important one stays: selected hub stations, then other hub

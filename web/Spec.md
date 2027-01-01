@@ -34,26 +34,42 @@ Details:
 - Clicking a line section opens a side panel with all attributes of this line section and its tracks, and highlights its
   entire line.
 
+## Abstracted long-distance mode
+
+This mode only shows stops, stations, and junctions where long-distance trips stop or where their paths diverge.
+(It should filter rare trips the same way that's done in the route viewer.)
+
+All intermediate stations are removed and "abstract lines" drawn between wherever a long-distance trip has its path. 
+Add a switch for this with three options: "full", "long-distance only", and "switch automatically on zoom". 
+
+Once we add regional routes to the viewer, we might create a partially abstracted network: wherever a displayed 
+regional route passes, show the full data (except switches, they show/hide with their zoom level threshold). Everywhere 
+else show the abstracted network. 
+
 # Route viewer
 
 Not built yet.
 
-An interactive page to validate the two derived networks. The heading at the top left names the network shown and is also
-the menu that switches between them: it has an arrow, and clicking it shows the title of the other network below, with a
-frame around both. The heading itself doesn't move. Clicking the other title switches to its network. Clicking the
-current one or outside of the frame just closes the menu. Each network is loaded when it is first shown, and keeps its
-selection, highlighted route and zoom while the other one is shown. The page starts with the regional network.
-
-- **Regional network:** the user selects a set of hub stations, and the page shows the network of the regional routes
-  that have a main route span connected to one of them. These are the **shown routes**.
-- **Long-distance network:** the user chooses between only Germany and the entire network. What differs from the
-  following is in "Long-distance network" below.
+The new route view will overlay the routes on the infrastructure map. The network map is the same, no matter what set 
+of routes is shown. There is one set of long-distance routes, defined as in the old version (see Git tag) of the app. 
+And there will be many sets of regional routes, either somehow fixed, or created dynamically by selecting stations and 
+then showing all the routes which pass there. All routes shown in the map will be listed in the sidebar, with grouping 
+tabs as in the old long-distance view. We'll never show all long-distance routes, because those are just too many and 
+overlapping names are very confusing.
 
 Header:
- - When no hub station is selected, this shows a search box (labeled "starting hub station") for hub stations with 
-   autocomplete. (Sort the stations by rank, display top N matching.)
- - As soon as the first hub station is selected, display no search box, only the list of hub stations as pills (with 
-   some background color and an X icon next to each). Additionally, a "clear all" button.
+ - Title "Germany Railway Network"
+ - zoom and fit buttons, abstraction mode switch, search box.
+ - elements to switch between "infrastructure details" and "routes"
+
+When "routes" are selected, the infrastructure is simplified: no colors for speeds, no crossovers, no technical changes.
+The legend is replaced by the sidebar with the route-list.
+
+TODO: merge the two obsolete sections. Keeping all the common parts and write as open questions where they diverge or 
+contradict the new data model.
+
+
+## OBSOLETE Regional network
 
 Main area:
 - The network is drawn as SVG using the station coordinates: the line sections in the regular coverage of the shown
@@ -113,7 +129,7 @@ Behavior:
    replaces it. Clicking the background closes it, and so does everything that changes or moves the drawing.
  - Hovering over a station shows a tooltip with its name instead. Junctions and terminals have a larger area for this.
 
-## Long-distance network
+## OBSOLETE Long-distance network
 
 It is shown like the regional one, except for this:
 

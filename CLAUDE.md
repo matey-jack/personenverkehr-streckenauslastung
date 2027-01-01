@@ -13,6 +13,24 @@ scripting needs.
 After finishing a larger work item, suggest whether the next item is better done in this session or a new one, 
 with a one-line reason.
 
+# Collaboration with the user
+
+Claude may work on large tasks autonomously, but the user wants to have a say on:
+ - changes to the model and scope of the application, including assumptions and simplifications of reality.
+ - user-visible features.
+ - work order, so that big questions can be settled early in development (both the user's questions and those that 
+   Claude finds).
+
+When working on strategic files like model, specs, or the todo list, leave your edits uncommitted for the user to 
+review first.
+
+Claude may work fully autonomously on writing the code for the implementation. You should commit such changes directly. 
+For a large task that has all required information in specs and the todo list (or even a feature-specific todo list), 
+you may make several commits in a row, and you may autonomously start subsessions for implementation. (I guess it's 
+best to do this sequentially to avoid merging and duplicated work that wastes precious tokens. Right?)
+
+For large architectural changes, addition of dependencies, or changes to the tech stack, get feedback from the user.
+Decide with the user which such changes should have their rationale documented.
 
 # Agent roles
 

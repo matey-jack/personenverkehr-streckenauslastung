@@ -1,6 +1,6 @@
 
 The idea behind this project is to answer questions like "How crowded is the German rail network from passenger trains 
-alone?" or "How much buffer is there on a given line between trains before a deplay of one spreads to others?" from 
+alone?" or "How much buffer is there on a given line between trains before a delay of one spreads to others?" from 
 public data alone.
 
 We are doing the development using Domain-Driven Design, which means that we keep all terminology between code, 
